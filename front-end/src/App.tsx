@@ -53,11 +53,6 @@ function calcularEdges(nodos : materiaNode[]) : Edge[] {
   });
 }
 
-/**
- * TODO: Organizar código ahora que se entiende el orden de las cosas
- * @returns 
- */
-
 function App() {
 
   const [materias, setMaterias] = useState<materiaNode[]>([]);

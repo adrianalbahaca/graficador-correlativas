@@ -60,12 +60,11 @@ def api_materias():
 def hola():
     materias = obtener_carrera()
 
-    # TODO: Procesar adecuadamente las materias para usar JSONify y pasarlo a
-    # React
-
     # materias es una lista de diccionarios con las claves "codigo", "nombre", y "correlativas"
     # La última es una lista de códigos de materias correlativas
     # Todas contienen Strings
+
+    # TODO: Descifrar un sistema de usuarios para guardar las correlativas por persona
 
     return "<p>Por ahora, esto está escrito. Después, debe de reemplazarse con la página</p>"
 
