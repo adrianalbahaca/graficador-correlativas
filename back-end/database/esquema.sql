@@ -1,6 +1,27 @@
+-- =====================================================================
+-- Esquema de la base de materias y correlativas.
+--
+-- Novedades:
+--   - Opción 2: requisitos especiales de una materia que no se expresan
+--     como una flecha entre dos materias. Por ejemplo:
+--       * "todas las materias hasta el 7.º cuatrimestre"
+--       * "todas las materias restantes"
+--   - Opción A: requisitos globales que se aplican a todas las materias
+--     dentro de un rango de cuatrimestres. Por ejemplo:
+--       * "desde 4.º año, tener aprobado el Examen de Inglés"
+--
+-- Si ya tenías una base vieja, recreala antes de cargar el plan:
+--   rm database/mapa.db
+--   sqlite3 database/mapa.db < database/esquema.sql
+-- =====================================================================
+
 CREATE TABLE materia(
   codigo TEXT PRIMARY KEY,
-  nombre TEXT NOT NULL
+  nombre TEXT NOT NULL,
+  -- Cuatrimestre en el que se dicta la materia (1 a 10).
+  -- Es necesario para resolver el requisito "todas_hasta_cuatrimestre".
+  -- Puede quedar NULL si un plan no lo informa.
+  cuatrimestre INTEGER CHECK (cuatrimestre BETWEEN 1 AND 10)
 ) STRICT;
 
 CREATE TABLE correlativas(
@@ -14,4 +35,50 @@ CREATE TABLE correlativas(
     ON UPDATE CASCADE
     ON DELETE CASCADE,
   CHECK (codigo_materia <> codigo_correlativa)
+) STRICT;
+
+-- Requisitos que no se pueden expresar como una correlativa simple.
+--
+-- Tipos:
+--   todas_hasta_cuatrimestre: todas las materias con cuatrimestre <= parametro.
+--   todas_restantes:          todas las demás materias de la base (menos la propia).
+--
+-- estado_minimo:
+--   'regular'  -> alcanza con que la materia esté regular o aprobada.
+--   'aprobada' -> hace falta que la materia esté aprobada.
+CREATE TABLE requisito(
+  codigo_materia TEXT PRIMARY KEY,
+  tipo TEXT NOT NULL CHECK (tipo IN ('todas_hasta_cuatrimestre', 'todas_restantes')),
+  parametro INTEGER,
+  estado_minimo TEXT NOT NULL DEFAULT 'regular'
+    CHECK (estado_minimo IN ('regular', 'aprobada')),
+  FOREIGN KEY(codigo_materia) REFERENCES materia(codigo)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE
+) STRICT;
+
+-- Requisitos globales (Opción A): se aplican a todas las materias cuyo
+-- cuatrimestre esté dentro del rango [desde_cuatrimestre, hasta_cuatrimestre].
+-- Si `hasta_cuatrimestre` es NULL, no hay límite superior.
+--
+-- Ejemplo para LCC TO 2024:
+--   codigo_requerido = 'R-314'
+--   desde_cuatrimestre = 7
+--   hasta_cuatrimestre = NULL
+--   estado_minimo = 'aprobada'
+--   descripcion = 'Requiere: Inglés aprobado'
+CREATE TABLE requisito_global(
+  id INTEGER PRIMARY KEY,
+  codigo_requerido TEXT NOT NULL,
+  desde_cuatrimestre INTEGER NOT NULL
+    CHECK (desde_cuatrimestre BETWEEN 1 AND 10),
+  hasta_cuatrimestre INTEGER
+    CHECK (hasta_cuatrimestre BETWEEN 1 AND 10),
+  estado_minimo TEXT NOT NULL
+    CHECK (estado_minimo IN ('regular', 'aprobada')),
+  descripcion TEXT NOT NULL,
+  FOREIGN KEY(codigo_requerido) REFERENCES materia(codigo)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+  CHECK (hasta_cuatrimestre IS NULL OR hasta_cuatrimestre >= desde_cuatrimestre)
 ) STRICT;

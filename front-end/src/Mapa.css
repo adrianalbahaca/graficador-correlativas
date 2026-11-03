@@ -128,6 +128,24 @@
   overflow-wrap: break-word; /* parte las palabras muy largas en vez de salirse */
 }
 
+/* Opción 2: texto chico para el requisito especial (por ejemplo,
+   "Requiere: materias hasta 7.º cuatrimestre"). Usamos `p.` para ganarle
+   en especificidad a `.nodo-materia p`, que define el tamaño del nombre. */
+.nodo-materia p.nodo-materia__requisito {
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.2;
+  opacity: 0.8;
+}
+
+/* Opción A: contenedor de todos los requisitos (especial + globales).
+   Usa menos separación entre líneas para que entren en la tarjeta. */
+.nodo-materia__requisitos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nodo-materia {
     transition: none;
