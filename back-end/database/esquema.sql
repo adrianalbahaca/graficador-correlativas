@@ -42,10 +42,10 @@ CREATE TABLE correlativas(
 -- Tipos:
 --   todas_hasta_cuatrimestre: todas las materias con cuatrimestre <= parametro.
 --   todas_restantes:          todas las demás materias de la base (menos la propia).
---
 -- estado_minimo:
 --   'regular'  -> alcanza con que la materia esté regular o aprobada.
 --   'aprobada' -> hace falta que la materia esté aprobada.
+
 CREATE TABLE requisito(
   codigo_materia TEXT PRIMARY KEY,
   tipo TEXT NOT NULL CHECK (tipo IN ('todas_hasta_cuatrimestre', 'todas_restantes')),
@@ -57,7 +57,7 @@ CREATE TABLE requisito(
     ON DELETE CASCADE
 ) STRICT;
 
--- Requisitos globales (Opción A): se aplican a todas las materias cuyo
+-- Requisitos globales: se aplican a todas las materias cuyo
 -- cuatrimestre esté dentro del rango [desde_cuatrimestre, hasta_cuatrimestre].
 -- Si `hasta_cuatrimestre` es NULL, no hay límite superior.
 --

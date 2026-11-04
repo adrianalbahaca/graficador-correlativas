@@ -12,9 +12,9 @@ DB_PATH = Path(__file__).parent / "database" / "mapa.db"
 
 
 def requisitos_globales_para(cuatrimestre, filas_globales):
-    """Devuelve los requisitos globales que le aplican a un cuatrimestre.
-
-    Opción A: una regla global se aplica a todas las materias cuyo cuatrimestre
+    """
+    Devuelve los requisitos globales que le aplican a un cuatrimestre.
+    Una regla global se aplica a todas las materias cuyo cuatrimestre
     esté dentro de [desde_cuatrimestre, hasta_cuatrimestre]. Si `hasta` es
     None, no hay límite superior. Ejemplo: desde 4.º año, Inglés aprobado.
     """
@@ -35,8 +35,8 @@ def requisitos_globales_para(cuatrimestre, filas_globales):
 
 
 def obtener_carrera():
-    """Devuelve las materias con sus correlativas y requisitos.
-
+    """
+    Devuelve las materias con sus correlativas y requisitos.
     Formato de cada materia:
         {
             "codigo": "R-421",
@@ -57,18 +57,18 @@ def obtener_carrera():
     """
     with sqlite3.connect(DB_PATH) as con:
         # Consultas separadas: así no se repiten filas cuando una materia tiene
-        # varias correlativas. Antes se hacía un LEFT JOIN y había que deduplicar.
+        # varias correlativas
         filas_materias = con.execute(
             "SELECT codigo, nombre, cuatrimestre FROM materia ORDER BY codigo"
         ).fetchall()
         filas_correlativas = con.execute(
             "SELECT codigo_materia, codigo_correlativa FROM correlativas"
         ).fetchall()
-        # Requisitos especiales de una materia (Opción 2).
+        # Requisitos especiales de una materia
         filas_requisitos = con.execute(
             "SELECT codigo_materia, tipo, parametro, estado_minimo FROM requisito"
         ).fetchall()
-        # Requisitos globales por rango de cuatrimestres (Opción A).
+        # Requisitos globales por rango de cuatrimestres
         filas_globales = con.execute(
             "SELECT codigo_requerido, desde_cuatrimestre, hasta_cuatrimestre, "
             "estado_minimo, descripcion FROM requisito_global"
@@ -123,10 +123,6 @@ def hola():
     # TODO: Descifrar un sistema de usuarios para guardar las correlativas por persona
 
     return "<p>Por ahora, esto está escrito. Después, debe de reemplazarse con la página</p>"
-
-
-# TODO: La idea es procesar la base de datos de MATERIAS, cargarla como un objeto de algún tipo
-# Luego, lo paso como JSX o como se haga al React
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)

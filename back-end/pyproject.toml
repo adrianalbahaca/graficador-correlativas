@@ -1,0 +1,26 @@
+[project]
+name = "back-end"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Adrian Albahaca", email = "adrian.albahaca@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "blinker==1.9.0",
+    "click==8.5.0",
+    "flask==3.1.3",
+    "flask-cors==6.0.5",
+    "itsdangerous==2.2.0",
+    "jinja2==3.1.6",
+    "markupsafe==3.0.4",
+    "werkzeug==3.1.9",
+]
+
+[project.scripts]
+back-end = "back_end:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
