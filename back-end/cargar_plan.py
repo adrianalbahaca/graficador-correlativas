@@ -59,10 +59,13 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent / "database" / "mapa.db"
+from config import Config
+from db import asignar_carrera_defecto, migrar
+
+DB_PATH = Config.DB_PATH
 
 # Tipos de requisito que entiende el frontend. Si agregás uno nuevo, actualizá
-# también `Requisito` en front-end/src/types/Materia.ts y `esCursable` en App.tsx.
+# también `Requisito` en front-end/src/types/Materia.ts y `esCursable` en front-end/src/mapa/estados.ts.
 TIPOS_REQUISITO = {"todas_hasta_cuatrimestre", "todas_restantes"}
 ESTADOS_MINIMOS = {"regular", "aprobada"}
 
@@ -338,6 +341,8 @@ def cargar(materias, correlativas, requisitos, requisitos_globales=None):
                     "cuatrimestre = excluded.cuatrimestre",
                     (codigo, datos["nombre"], datos["cuatrimestre"]),
                 )
+            # Las materias nuevas quedan en la carrera por defecto (hoy, LCC).
+            asignar_carrera_defecto(con, Config.CARRERA_DEFECTO)
             for codigo, lista in correlativas.items():
                 con.execute(
                     "DELETE FROM correlativas WHERE codigo_materia = ?", (codigo,)
@@ -425,6 +430,9 @@ def main():
     if not DB_PATH.exists():
         sys.exit(f"No encuentro la base en {DB_PATH}. ¿Ya corriste el esquema?")
 
+    # Primero llevamos la base al esquema actual (carreras, usuarios, progreso).
+    # Es idempotente y no borra datos.
+    migrar(DB_PATH, Config.CARRERA_DEFECTO)
     verificar_esquema()
 
     materias, correlativas, requisitos, errores = leer_plan(ruta)

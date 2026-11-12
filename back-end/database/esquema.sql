@@ -14,6 +14,15 @@
 --   rm database/mapa.db
 --   sqlite3 database/mapa.db < database/esquema.sql
 -- =====================================================================
+--
+-- Usuarios, carreras y progreso (versión 1 del esquema):
+--   Las tablas carrera, usuario y progreso, y la columna materia.carrera_id,
+--   NO están en este archivo: las agrega la migración
+--   database/migraciones/001_usuarios_carreras_progreso.sql, que se aplica
+--   sola al arrancar app.py (o a mano con `python migrar.py`). Así una base
+--   nueva y una que ya tenía datos terminan con el mismo esquema, sin borrar
+--   nada.
+-- =====================================================================
 
 CREATE TABLE materia(
   codigo TEXT PRIMARY KEY,

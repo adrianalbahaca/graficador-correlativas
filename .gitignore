@@ -18,3 +18,7 @@ dist/
 
 # Sistema
 .DS_Store
+
+# Back-end: clave de sesión local y copias de seguridad de la base
+back-end/instance/
+*.respaldo-*
