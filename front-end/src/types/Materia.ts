@@ -21,7 +21,7 @@ export interface Materia {
 // desde ningún lado (ver back-end/models.py, ESTADOS).
 export type Estado = 'pendiente' | 'regular' | 'aprobada'
 
-// Tipos de requisito que entiende el backend (ver cargar_plan.py y esquema.sql).
+// Tipos de requisito que entiende el backend (ver esquema.sql).
 export type TipoRequisito = 'todas_hasta_cuatrimestre' | 'todas_restantes'
 
 // 'regular' acepta regular o aprobada (criterio actual del mapa).

@@ -107,8 +107,7 @@ def migrar(db_path: Path, carrera_defecto: str = "LCC", avisar=print) -> int:
         )
 
     if version >= VERSION_ESQUEMA:
-        # Igual nos aseguramos de que no queden materias sin carrera
-        # (cargar_plan.py ya lo hace, pero por las dudas).
+        # Igual nos aseguramos de que no queden materias sin carrera.
         with closing(conectar(db_path)) as con, con:
             asignar_carrera_defecto(con, carrera_defecto)
         return version

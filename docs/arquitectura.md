@@ -33,7 +33,6 @@ back-end/
 ├── db.py             conexión SQLite por pedido + migraciones (PRAGMA user_version)
 ├── models.py         consultas SQL y reglas de validación (usuarios, carreras, materias, progreso)
 ├── migrar.py         migración a mano: python migrar.py
-├── cargar_plan.py    carga el plan desde CSV (migra antes y asigna la carrera)
 ├── routes/
 │   ├── __init__.py   registrar_rutas(app): registra todos los blueprints
 │   ├── comun.py      ayudas: error(), json_entrada() (exige JSON), carrera_pedida()

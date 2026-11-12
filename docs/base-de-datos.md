@@ -63,7 +63,7 @@ La migración inserta LCC: «Licenciatura en Ciencias de la Computación», plan
 
 ### `materia.carrera_id`
 
-`INTEGER REFERENCES carrera(id) ON UPDATE CASCADE ON DELETE RESTRICT`. Puede ser NULL a nivel de esquema. La migración, el arranque y `cargar_plan.py` asignan la carrera por defecto a toda materia que no tenga.
+`INTEGER REFERENCES carrera(id) ON UPDATE CASCADE ON DELETE RESTRICT`. Puede ser NULL a nivel de esquema. La migración y el arranque asignan la carrera por defecto a toda materia que no tenga.
 
 ## Migración
 
@@ -78,7 +78,6 @@ La versión del esquema se guarda en `PRAGMA user_version`:
 
 - **Automática:** cada vez que arranca `app.py` (`crear_app` llama a `db.migrar`).
 - **Manual:** `python migrar.py` desde `back-end/`.
-- `cargar_plan.py` también migra antes de cargar.
 
 **Qué hace `db.migrar`:**
 
@@ -95,20 +94,8 @@ La versión del esquema se guarda en `PRAGMA user_version`:
 - **No borra datos:** no hay `DROP` ni `DELETE` en la migración.
 - **Si falla a mitad de camino:** se puede volver a correr sin problema, y además está el respaldo.
 
-**Base nueva desde cero:**
+**Carga del plan:**
 
-```
-cd back-end
-sqlite3 database/mapa.db < database/esquema.sql
-python cargar_plan.py ../lcc.csv ../lcc_requisitos_globales.csv   # migra y carga LCC
-```
+`cargar_plan.py` (cargaba el plan de LCC desde `lcc.csv`) se quitó: fue temporal y la base de LCC ya está cargada. Se va a rediseñar cuando haya varias carreras. Para recuperarlo: `git show 59a91d3:back-end/cargar_plan.py`.
 
-Esto también deja un respaldo, porque la base nueva arranca en la versión 0. Los respaldos (`*.respaldo-*`) están en `.gitignore`. Se pueden borrar a mano cuando ya no hagan falta.
-
-## Carga del plan (`cargar_plan.py`)
-
-El formato de los CSV no cambió (ver el docstring del archivo). Lo nuevo:
-
-- Antes de cargar llama a `migrar()`.
-- Después de insertar las materias, asigna la carrera por defecto a las que no tengan.
-- Sigue sin borrar materias que no estén en el CSV, porque eso borraría el progreso de los usuarios (ON DELETE CASCADE).
+Los respaldos (`*.respaldo-*`) están en `.gitignore`. Se pueden borrar a mano cuando ya no hagan falta.
