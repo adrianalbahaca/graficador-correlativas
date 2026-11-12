@@ -1,76 +1,50 @@
 /* =====================================================================
-   Mapa.css — estilos del mapa de correlativas
+   Mapa.css — estilos del mapa de correlativas (grafo de /mapa)
    =====================================================================
 
-   Este archivo reemplaza a NodoMateria.css. Va de lo general a lo particular:
+   Va de lo general a lo particular:
 
-     1. Paleta y medidas          (acá se cambian los colores del mapa)
+     1. Medidas                   (los colores están en index.css)
      2. Fondo del mapa
      3. Tarjeta de materia: base
      4. Tarjeta: un bloque por estado
-     5. Botones de la tarjeta
+     5. Botones y nota de la tarjeta
      6. Líneas entre materias (edges)
      7. Puntos de conexión (handles)
-     8. Espacio para crecer       (controles, minimapa, leyenda)
+     8. Leyenda y zoom
+     9. Etiquetas de fila         ("1.º año, 1.º cuatrimestre")
 
    CÓMO SE LEE CSS (lo mínimo):
      - Un bloque tiene la forma  selector { propiedad: valor; }
      - `.nodo-materia` (con punto) es una CLASE: afecta a todo elemento que la tenga.
-       En App.tsx, className="nodo-materia nodo-materia--libre" le pone dos clases.
-     - Lo que empieza con `--` es una VARIABLE. Se declara una vez
-       (--mapa-azul: #4262e2;) y se usa donde haga falta con var(--mapa-azul).
-       Cambiás el valor en un solo lugar y cambia en todos los usos.
+       En components/TarjetaMateria.tsx, className="nodo-materia nodo-materia--cursable"
+       le pone dos clases.
+     - Lo que empieza con `--` es una VARIABLE. Se declara una vez y se usa con
+       var(--nombre). Los colores del tema (claro y oscuro) son variables de
+       index.css: --estado-cursable-borde, --mapa-linea, etc. Cambiás el valor
+       ahí y cambia en todos lados, en los dos temas.
      - Si dos reglas se pisan, gana la más específica; si empatan, gana la que viene después.
 
    REGLAS DE ORO PARA EDITAR:
-     1. Empezá siempre por la sección 1. Casi todo lo que querés cambiar está ahí.
-     2. Un cambio por vez, y mirá el resultado antes del siguiente.
-     3. Probá primero en el inspector de Firefox (clic derecho > Inspeccionar):
-        ahí podés cambiar valores en vivo, y cuando algo te guste lo copiás acá.
+     1. Los colores se cambian en index.css (tokens). Acá, formas y medidas.
+     2. Un cambio por vez, y mirá el resultado (en claro y en oscuro) antes del siguiente.
+     3. Probá primero en el inspector de Firefox (clic derecho > Inspeccionar).
 
    IMPORTANTE (dos cosas que rompen en silencio):
-     - En App.tsx, este archivo se importa DESPUÉS del CSS de React Flow:
+     - En mapa/Grafo.tsx, este archivo se importa DESPUÉS del CSS de React Flow:
          import '@xyflow/react/dist/style.css'
-         import './Mapa.css'
+         import '../Mapa.css'
        Si va antes, los cambios de las secciones 2, 6 y 7 no se aplican.
-     - Las medidas de la tarjeta (--mapa-nodo-ancho y --mapa-nodo-alto) tienen que
-       coincidir con las constantes `ancho` y `alto` de App.tsx, porque Dagre usa
-       esos números para separar los nodos.
+     - Las medidas de la tarjeta (--mapa-nodo-ancho y --mapa-nodo-alto, en
+       index.css) tienen que coincidir con ANCHO_NODO y ALTO_NODO de
+       mapa/layout.ts, porque el layout por cuatrimestre usa esos números.
    ===================================================================== */
 
 
 /* =====================================================================
-   1. PALETA Y MEDIDAS
+   1. MEDIDAS
+   --mapa-nodo-ancho, --mapa-nodo-alto y --mapa-radio están en index.css.
    ===================================================================== */
-
-:root {
-  /* Tus resaltadores. Los colores se escriben en hexadecimal: #rrggbb */
-  --mapa-malva: #eab0fd;
-  --mapa-violeta: #9940ba;
-  --mapa-azul: #4262e2;
-
-  /* Medidas de la tarjeta (ver aviso de arriba) */
-  --mapa-nodo-ancho: 200px;
-  --mapa-nodo-alto: 260px;
-  --mapa-radio: 14px; /* qué tan redondeadas son las esquinas */
-
-  /* Colores del tema claro */
-  --mapa-lienzo: #f8f7fa; /* fondo del mapa */
-  --mapa-puntos: #cfccd6; /* puntitos de la grilla */
-  --mapa-linea: #8d8a99; /* líneas entre materias */
-  --mapa-linea-grosor: 1.5; /* grosor de las líneas (sin unidad) */
-  --mapa-texto: #26222b; /* letra cuando el fondo de la tarjeta es transparente */
-}
-
-/* Colores del tema oscuro: se aplican solo si el sistema está en modo oscuro */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --mapa-lienzo: #16171d;
-    --mapa-puntos: #3a3d48;
-    --mapa-linea: #7b7f8c;
-    --mapa-texto: #e8e4ee;
-  }
-}
 
 
 /* =====================================================================
@@ -87,27 +61,27 @@
 
 /* =====================================================================
    3. TARJETA DE MATERIA: BASE
-   Lo que comparten los cuatro estados. Los colores no están acá: cada estado
-   (sección 4) define sus variables --nodo-fondo, --nodo-borde, etc., y esta
-   regla las usa. El valor que va después de la coma es el que se usa si el
-   estado no define esa variable.
+   Lo que comparten los cuatro estados. Los colores los pone cada estado
+   (sección 4) con variables --nodo-*. El valor después de la coma se usa si
+   el estado no define esa variable.
    ===================================================================== */
 
 .nodo-materia {
   width: var(--mapa-nodo-ancho);
   height: var(--mapa-nodo-alto);
   box-sizing: border-box; /* el borde y el relleno cuentan dentro del ancho y alto */
+  position: relative; /* para ubicar la nota arriba a la derecha */
 
   /* Contenido centrado, uno debajo de otro */
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px; /* espacio entre el nombre y los botones */
-  padding: 16px; /* espacio entre el borde y el contenido */
+  gap: 10px;
+  padding: 16px;
 
   background: var(--nodo-fondo, transparent);
-  color: var(--nodo-texto, var(--mapa-texto));
+  color: var(--nodo-texto, var(--color-texto));
   border: var(--nodo-grosor, 2px) var(--nodo-estilo, solid) var(--nodo-borde);
   border-radius: var(--mapa-radio);
   box-shadow: 0 0 0 4px var(--nodo-halo, transparent); /* aro de color por fuera */
@@ -122,13 +96,13 @@
 /* Nombre de la materia */
 .nodo-materia p {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.25;
   overflow-wrap: break-word; /* parte las palabras muy largas en vez de salirse */
 }
 
-/* Opción 2: texto chico para el requisito especial (por ejemplo,
+/* Opción 2 y A: texto chico para los requisitos especiales (por ejemplo,
    "Requiere: materias hasta 7.º cuatrimestre"). Usamos `p.` para ganarle
    en especificidad a `.nodo-materia p`, que define el tamaño del nombre. */
 .nodo-materia p.nodo-materia__requisito {
@@ -138,8 +112,6 @@
   opacity: 0.8;
 }
 
-/* Opción A: contenedor de todos los requisitos (especial + globales).
-   Usa menos separación entre líneas para que entren en la tarjeta. */
 .nodo-materia__requisitos {
   display: flex;
   flex-direction: column;
@@ -155,8 +127,12 @@
 
 /* =====================================================================
    4. TARJETA: UN BLOQUE POR ESTADO
-   Los nombres (--bloqueada, --libre, --regular, --aprobada) tienen que
-   coincidir con los valores de EstadoVisual en App.tsx.
+   Los nombres (--bloqueada, --cursable, --regular, --aprobada) tienen que
+   coincidir con EstadoVisual de mapa/tipos.ts.
+   Los colores salen de los tokens --estado-* de index.css, que ya cambian
+   solos en el tema oscuro. (Antes había una regla oscura `.nodo-materia--libre`
+   que nunca se aplicaba porque la clase real es `--cursable`: con los tokens
+   ya no hace falta una regla aparte.)
    Variables que se pueden definir en cada estado:
      --nodo-fondo   color de relleno (o un patrón)
      --nodo-borde   color del borde
@@ -169,76 +145,57 @@
 /* Bloqueada: faltan correlativas. Apagada y con borde rayado, como las
    líneas que le faltan. */
 .nodo-materia--bloqueada {
-  --nodo-fondo: #f3f4f6;
-  --nodo-borde: #b4bac4;
-  --nodo-texto: #565d6b;
+  --nodo-fondo: var(--estado-bloqueada-fondo);
+  --nodo-borde: var(--estado-bloqueada-borde);
+  --nodo-texto: var(--estado-bloqueada-texto);
   --nodo-estilo: dashed;
 }
 
-/* Libre (habilitada: se puede cursar o rendir libre): el malva casi
-   transparente, con borde grueso para que resalte.
-   color-mix(...) mezcla el color con transparencia: 20% = bien clarito. */
+/* Cursable (habilitada): el malva casi transparente, con borde grueso y aro
+   para que resalte. */
 .nodo-materia--cursable {
-  --nodo-fondo: color-mix(in srgb, var(--mapa-malva) 20%, transparent);
-  --nodo-borde: var(--mapa-violeta);
+  --nodo-fondo: var(--estado-cursable-fondo);
+  --nodo-borde: var(--estado-cursable-borde);
+  --nodo-texto: var(--estado-cursable-texto);
   --nodo-grosor: 3px;
-  --nodo-halo: color-mix(in srgb, var(--mapa-violeta) 20%, transparent);
+  --nodo-halo: var(--estado-cursable-halo);
 }
 
-/* Regular: rayas diagonales azules, todavía sin completar.
-   Las tres variables de abajo controlan las rayas. */
+/* Regular: rayas diagonales azules, todavía sin completar. */
 .nodo-materia--regular {
   --raya-grosor: 6px; /* ancho de cada raya */
   --raya-espacio: 8px; /* hueco entre rayas */
-  --raya-opacidad: 28%; /* qué tan fuertes se ven */
 
   --nodo-fondo: repeating-linear-gradient(
     135deg, /* ángulo: 135deg da rayas como "/" y 45deg como "\" */
-    color-mix(in srgb, var(--mapa-azul) var(--raya-opacidad), transparent) 0
+    color-mix(in srgb, var(--color-resaltador-azul) var(--estado-regular-raya-opacidad), transparent) 0
       var(--raya-grosor),
     transparent var(--raya-grosor) calc(var(--raya-grosor) + var(--raya-espacio))
   );
-  --nodo-borde: var(--mapa-azul);
+  --nodo-borde: var(--estado-regular-borde);
+  --nodo-texto: var(--estado-regular-texto);
 }
 
-/* Aprobada: el mismo azul con relleno completo. La letra es blanca porque
-   sobre este azul el negro no se lee bien. */
+/* Aprobada: el mismo azul con relleno completo y letra blanca. */
 .nodo-materia--aprobada {
-  --nodo-fondo: var(--mapa-azul);
-  --nodo-borde: color-mix(in srgb, var(--mapa-azul) 80%, black);
-  --nodo-texto: #ffffff;
-}
-
-/* Tema oscuro: solo se redefine lo que cambia */
-@media (prefers-color-scheme: dark) {
-  .nodo-materia--bloqueada {
-    --nodo-fondo: #1d1f26;
-    --nodo-borde: #424753;
-    --nodo-texto: #9ca3b0;
-  }
-
-  .nodo-materia--libre {
-    --nodo-fondo: color-mix(in srgb, var(--mapa-malva) 14%, transparent);
-    --nodo-borde: var(--mapa-malva);
-    --nodo-halo: color-mix(in srgb, var(--mapa-malva) 30%, transparent);
-  }
-
-  .nodo-materia--regular {
-    --raya-opacidad: 55%;
-    --nodo-borde: color-mix(in srgb, var(--mapa-azul) 70%, white);
-  }
-
-  .nodo-materia--aprobada {
-    --nodo-borde: color-mix(in srgb, var(--mapa-azul) 70%, white);
-  }
+  --nodo-fondo: var(--estado-aprobada-fondo);
+  --nodo-borde: var(--estado-aprobada-borde);
+  --nodo-texto: var(--estado-aprobada-texto);
 }
 
 
 /* =====================================================================
-   5. BOTONES DE LA TARJETA
+   5. BOTONES Y NOTA DE LA TARJETA
    `currentColor` significa "el color de letra de la tarjeta": así los botones
    se adaptan solos a cada estado.
    ===================================================================== */
+
+.nodo-materia__btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
 
 .nodo-materia button {
   font: inherit; /* usa la misma tipografía que el resto, no la del navegador */
@@ -252,63 +209,192 @@
 }
 
 .nodo-materia button:hover {
-  background: rgba(127, 127, 127, 0.18);
+  background: var(--btn-hover-overlay);
 }
 
-/* El aro que aparece al navegar con el teclado. No lo saques: es accesibilidad. */
-.nodo-materia button:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-
-/* Los botones de una materia bloqueada no hacen nada (el guard está en el
-   código): esto es solo el aviso visual. */
-.nodo-materia--bloqueada button {
+/* Los botones de una materia bloqueada están deshabilitados: esto es el aviso visual. */
+.nodo-materia--bloqueada button,
+.nodo-materia button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.nodo-materia--bloqueada button:hover { background: transparent; }
+
+/* Nota de la aprobada, arriba a la derecha ("8" o "Sin nota") */
+.nodo-materia__nota {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--nota-chip-fondo);
+  border: 1.5px solid var(--nota-chip-borde);
+  border-radius: 999px;
+  padding: 2px 8px;
+  letter-spacing: 0.02em;
+}
+
+.nodo-materia__nota--sin {
+  font-weight: 600;
+  font-size: 11px;
+  opacity: 0.9;
 }
 
 
 /* =====================================================================
    6. LÍNEAS ENTRE MATERIAS (EDGES)
-   El color y el grosor salen de la sección 1. La línea rayada de las
-   correlativas que faltan se define en App.tsx (strokeDasharray).
+   La línea rayada de las correlativas que faltan y la punta de flecha se
+   definen en mapa/aristas.ts.
    ===================================================================== */
 
 .react-flow {
   --xy-edge-stroke-default: var(--mapa-linea);
-  --xy-edge-stroke-width-default: var(--mapa-linea-grosor);
-  --xy-edge-stroke-selected-default: var(--mapa-violeta);
+  --xy-edge-stroke-width-default: 1.5;
+  --xy-edge-stroke-selected-default: var(--color-resaltador-violeta);
 }
 
 
 /* =====================================================================
    7. PUNTOS DE CONEXIÓN (HANDLES)
    Son los puntitos arriba y abajo de cada tarjeta, de donde nacen las líneas.
-   Descomentá el bloque para esconderlos (siguen funcionando, solo no se ven).
+   Están escondidos (como en el boceto): siguen funcionando, solo no se ven.
    ===================================================================== */
 
-/*
 .react-flow__handle {
   opacity: 0;
 }
-*/
 
 
 /* =====================================================================
-   8. ESPACIO PARA CRECER
-   Cuando agregues más piezas, sus estilos van acá. Ejemplos de los
-   selectores que usa la librería (descomentá y adaptá):
+   8. LEYENDA Y ZOOM (de bocetos-v3-oscuro/tokens.css)
    ===================================================================== */
 
-/* Botones de zoom (<Controls />)
-.react-flow__controls-button { }
-*/
+.leyenda-float {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  background: var(--leyenda-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: var(--sombra-card);
+  font-size: 12px;
+  z-index: 15;
+  backdrop-filter: blur(6px);
+  color: var(--color-texto);
+}
 
-/* Minimapa (<MiniMap />)
-.react-flow__minimap { }
-*/
+.leyenda-float h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-texto-secundario);
+}
 
-/* Leyenda de estados (un componente tuyo, con className="leyenda")
-.leyenda { }
-*/
+.leyenda-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.leyenda-item:last-child { margin-bottom: 0; }
+
+.leyenda-swatch {
+  width: 18px;
+  height: 14px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.leyenda-swatch.bloqueada {
+  background: var(--estado-bloqueada-fondo);
+  border: 1.5px dashed var(--estado-bloqueada-borde);
+}
+
+.leyenda-swatch.cursable {
+  background: var(--estado-cursable-fondo);
+  border: 2px solid var(--estado-cursable-borde);
+}
+
+.leyenda-swatch.regular {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-resaltador-azul) var(--estado-regular-raya-opacidad), transparent) 0 3px,
+    transparent 3px 7px
+  );
+  border: 1.5px solid var(--estado-regular-borde);
+}
+
+.leyenda-swatch.aprobada {
+  background: var(--estado-aprobada-fondo);
+  border: 1.5px solid var(--estado-aprobada-borde);
+}
+
+/* Controles de zoom (mapa/ControlesZoom.tsx) */
+.zoom-controls {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--sombra-card);
+}
+
+.zoom-controls button {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-bottom: 1px solid var(--color-borde);
+  background: transparent;
+  color: var(--color-texto);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.zoom-controls button:last-child { border-bottom: none; }
+.zoom-controls button:hover { background: var(--btn-hover-overlay); }
+
+/* Crédito de React Flow: discreto, arriba a la derecha */
+.react-flow__attribution {
+  background: transparent;
+  opacity: 0.6;
+}
+
+.react-flow__attribution a { color: var(--color-texto-secundario); }
+
+
+/* =====================================================================
+   9. ETIQUETAS DE FILA
+   El texto a la izquierda de cada fila ("1.º año, 1.º cuatrimestre").
+   Es un nodo de React Flow (mapa/EtiquetaFila.tsx); su ancho y alto los pone
+   mapa/layout.ts (ANCHO_ETIQUETA y ALTO_NODO), así queda centrado con la fila.
+   El trazo malva detrás del texto es el resaltador (.hl de index.css).
+   ===================================================================== */
+
+.etiqueta-fila {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end; /* pegada a la fila, del lado derecho */
+  pointer-events: none; /* no tapa clics ni arrastres del mapa */
+}
+
+.etiqueta-fila__texto {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  white-space: nowrap; /* "1.º año, 1.º cuatrimestre" en una sola línea */
+  color: var(--color-texto);
+}

@@ -1,10 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>mapa-carrera</title>
+    <title>Mapa de Carrera</title>
+    <script>
+      // Aplica el tema elegido antes de pintar, para que no parpadee
+      // (la misma clave que src/theme/tema.ts).
+      try {
+        var t = localStorage.getItem('mapa-carrera:tema');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
