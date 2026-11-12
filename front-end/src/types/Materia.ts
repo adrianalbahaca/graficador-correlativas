@@ -4,6 +4,9 @@ export interface Materia {
   codigo: string;
   correlativas: string[];
   aprobada: Estado;
+  // Nota de la materia aprobada (1 a 10). null = pendiente, regular o
+  // "aprobada sin nota" (no entra en el promedio).
+  nota: number | null;
   // Nuevo (Opción 2): cuatrimestre en el que se dicta la materia.
   // Se usa para resolver el requisito "todas_hasta_cuatrimestre".
   cuatrimestre: number | null;
@@ -14,7 +17,9 @@ export interface Materia {
   requisitosGlobales: RequisitoGlobal[];
 }
 
-export type Estado = 'pendiente' | 'regular' | 'aprobada' | 'libre'
+// Estados que se guardan en el backend. 'libre' se sacó: no se podía asignar
+// desde ningún lado (ver back-end/models.py, ESTADOS).
+export type Estado = 'pendiente' | 'regular' | 'aprobada'
 
 // Tipos de requisito que entiende el backend (ver cargar_plan.py y esquema.sql).
 export type TipoRequisito = 'todas_hasta_cuatrimestre' | 'todas_restantes'
