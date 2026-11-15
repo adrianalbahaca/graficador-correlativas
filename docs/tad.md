@@ -453,7 +453,7 @@ Con estos dos errores, como con el encabezado roto, no se informan errores de fi
 
 ## 8. CarreraElegida (front)
 
-**Paquete E; decisiones D23 (`<select>` nativo), D24, D26 y D27 tomadas por Pedro el 15/11/2026.** Módulo puro `front-end/src/dominio/carreras.ts` (sin React ni DOM; `localStorage` solo en `leerCarreraGuardada` y `guardarCarrera`). `contarCambiosSinGuardar` vive en `dominio/notas.ts`, junto al borrador. Pruebas: `dominio/carreras.test.ts` y `dominio/notas.test.ts` (CA-105).
+**Paquete E; decisiones D23 (`<select>` nativo), D24, D26, D27 y D28 tomadas por Pedro el 15/11/2026.** Módulo puro `front-end/src/dominio/carreras.ts` (sin React ni DOM; `localStorage` solo en `leerCarreraGuardada` y `guardarCarrera`). `contarCambiosSinGuardar` y `rebasarBorrador` viven en `dominio/notas.ts`, junto al borrador. Pruebas: `dominio/carreras.test.ts` y `dominio/notas.test.ts` (CA-105); el panel, en `notas/PanelNotas.test.tsx` (CA-107).
 
 ### 8.1 Valores
 
@@ -474,16 +474,17 @@ El `<select>` es nativo: teclado, búsqueda por letra y lista los da el navegado
 
 | Operación | Firma | Pre | Post |
 |---|---|---|---|
-| `textoOpcion` | `(carrera: Carrera, cantidad: number) → string` | `cantidad ≥ 1`. | «{codigo} · {nombre}» si `cantidad ≥ 2`; «{codigo}» si `cantidad = 1` (así el `<select>` cerrado con una sola carrera muestra lo mismo que hoy y las capturas no cambian). |
-| `motivoSelectorDeshabilitado` | `({guardando: boolean, dialogoAbierto: boolean}) → string \| null` | — | «Esperá a que termine de guardar.» si `guardando`; si no, «Respondé el aviso abierto antes de cambiar de carrera.» si `dialogoAbierto`; si no, `null` (habilitado). El panel abierto **no** deshabilita. Con motivo: `<select disabled>`, el motivo en el `title` de la píldora y en `aria-describedby` del `<select>`. |
+| `textoOpcion` | `(carrera: Carrera, cantidad: number) → string` | `cantidad ≥ 1`. | «{codigo} · {nombre}» si `cantidad ≥ 2`; «{codigo}» si `cantidad = 1` (así el `<select>` cerrado con una sola carrera muestra lo mismo que hoy y las capturas sin un diálogo abierto no cambian). |
+| `motivoSelectorDeshabilitado` | `({guardando: boolean, dialogoAbierto: boolean}) → string \| null` | — | «Esperá a que termine de guardar.» si `guardando` (un guardado **o** una vista previa `POST /api/progreso/vista-previa` en curso); si no, «Respondé el aviso abierto antes de cambiar de carrera.» si `dialogoAbierto` (`ModalNota`, `ModalCascada` avisada con `onCascadaAbierta`, o `ModalCambioCarrera`); si no, `null` (habilitado). El panel abierto **no** deshabilita. Con motivo: `<select disabled>` con `opacity: 0.6` y `cursor: not-allowed` **siempre** (también con un diálogo abierto, D28); el motivo en el `title` de la píldora y en `aria-describedby` del `<select>`. |
 
-**Invariantes del selector:** el `value` del `<select>` es siempre el código de la URL (si no se navega, React lo repone en el render siguiente: un cambio cancelado vuelve a mostrar la carrera actual). Con motivo ≠ `null` el `<select>` tiene `disabled` y no puede emitir `change`. Elegir la carrera actual no llama a `onElegir`.
+**Invariantes del selector:** el `value` del `<select>` es siempre el código de la URL (si no se navega, React lo repone en el render siguiente: un cambio cancelado vuelve a mostrar la carrera actual). Con motivo ≠ `null` el `<select>` tiene `disabled`, `opacity: 0.6` y `cursor: not-allowed`, y no puede emitir `change`. Elegir la carrera actual no llama a `onElegir`. Con teclado, el `<select>` muestra el aro de `:focus-visible` (`focus-visible:outline-solid`; `getComputedStyle(select).outlineStyle === "solid"`); sin foco no dibuja el aro.
 
 ### 8.4 Confirmación al cambiar de carrera (D27)
 
 | Operación | Firma | Pre | Post |
 |---|---|---|---|
-| `contarCambiosSinGuardar` (en `notas.ts`) | `(materias: Materia[], borrador: Borrador) → number` | — | Cantidad de materias `m` con fila en `borrador` que difiere de `borradorInicial(materias)[m.codigo]` en `estado`, en `nota.trim()` o en `sinNota`. Cuenta las filas inválidas. `0` si el borrador es igual a lo guardado. Siempre `≥ cambiosDelBorrador(...).length`. |
+| `contarCambiosSinGuardar` (en `notas.ts`) | `(materias: Materia[], borrador: Borrador) → number` | — | Cantidad de materias `m` con fila en `borrador` que difiere de `borradorInicial(materias)[m.codigo]` en `estado`, en `nota.trim()` o en `sinNota`. La comparación es **literal**: mira esos tres campos aunque la fila no sea Aprobada. Cuenta las filas inválidas. `0` si el borrador es igual a lo guardado (una fila que se cambió y se revirtió por completo, mismos tres campos, no cuenta). Puede ser **mayor** que `cambiosDelBorrador(...).length` (ese solo manda lo que Guardar enviaría; Regular y Pendiente no llevan nota). Siempre `≥ cambiosDelBorrador(...).length`. |
+| `rebasarBorrador` (en `notas.ts`) | `(borrador: Borrador, antes: Materia[], ahora: Materia[]) → Borrador` | — | Si lo guardado cambia con el panel abierto (por ejemplo, al regularizar desde una tarjeta): para cada materia de `ahora`, si su fila en `borrador` está **tocada** (difiere de `borradorInicial(antes)` en `estado`, `nota` o `sinNota`) se conserva; si no, queda `borradorInicial(ahora)[m.codigo]`. Las materias que solo están en `ahora` arrancan con lo guardado nuevo; las que ya no están se caen. |
 | `textoConfirmacionCambio` | `(n: number, actual: string, nueva: string) → {titulo, cuerpo, seguir, descartar}` | `n ≥ 1`; `actual ≠ nueva`. | `titulo` = «¿Cambiar de carrera?»; `cuerpo` = n = 1: «Tenés 1 cambio sin guardar en {actual}. Si cambiás a {nueva}, se descarta.»; n ≥ 2: «Tenés {n} cambios sin guardar en {actual}. Si cambiás a {nueva}, se descartan.»; `seguir` = «Seguir en {actual}»; `descartar` = «Descartar y cambiar». |
 
 **Flujo** (lo arma `MapaPagina`; ver [especificación §12.7](especificacion.md#127-confirmación-al-cambiar-de-carrera-vista-previa-y-cascada-d27)): `onElegir(nueva)` → si `motivoSelectorDeshabilitado(...) ≠ null`, nada; si `n = 0`, cambiar; si `n ≥ 1`, abrir `ModalCambioCarrera` con `textoConfirmacionCambio(n, actual, nueva)`. «Descartar y cambiar» → cerrar panel, `navigate('/mapa/' + nueva)`, `guardarCarrera(nueva)`, foco al `<select>` (que ya muestra `nueva`). «Seguir en {actual}», `Esc` o clic en el fondo → cerrar el diálogo, sin tocar panel, borrador ni URL; el `<select>` controlado vuelve a mostrar `actual`; foco al `<select>`.
@@ -493,10 +494,11 @@ El `<select>` es nativo: teclado, búsqueda por letra y lista los da el navegado
 - `elegirCarrera(...).codigo === null` **si y solo si** `carreras.length === 0`.
 - Si `codigo !== null`, siempre es uno de los códigos de `carreras` (nunca se navega a una carrera que no existe).
 - La comparación de códigos es exacta (distingue mayúsculas): `"lcc"` no es `"LCC"`. La búsqueda por letra es la nativa del `<select>`.
-- `elegirCarrera`, `textoOpcion`, `motivoSelectorDeshabilitado`, `textoConfirmacionCambio` y `contarCambiosSinGuardar` son puras; la página les pasa `leerCarreraGuardada()`.
+- `elegirCarrera`, `textoOpcion`, `motivoSelectorDeshabilitado`, `textoConfirmacionCambio`, `contarCambiosSinGuardar` y `rebasarBorrador` son puras; la página les pasa `leerCarreraGuardada()`.
 - **Separación por carrera (vale para TAD §4):** toda operación de `Progreso` recibe una carrera y solo lee o escribe filas de `progreso` cuyas `materia_id` son de esa carrera. Para dos carreras A ≠ B, ninguna operación sobre A cambia el progreso de B. `vista_previa(A, …)` solo devuelve códigos de A en `faltantes`, `afectadas` y `errores`.
 - **Estado del front al cambiar de carrera:** apenas cambia `codigo`, `useProgreso` vale `{cargando: true, materias: [], error: null}`; ninguna respuesta pedida para la carrera anterior modifica ese estado; el panel está cerrado.
-- Nunca hay dos diálogos abiertos a la vez: con un diálogo abierto el selector está deshabilitado.
+- Nunca hay dos diálogos abiertos a la vez: con un diálogo abierto (incluye la cascada del panel, avisada con `onCascadaAbierta`) el selector está deshabilitado y atenuado (D28).
+- **Borrador con el panel abierto:** si las materias guardadas pasan de `antes` a `ahora`, el borrador queda en `rebasarBorrador(borrador, antes, ahora)`.
 - Un cambio de carrera nunca hace `PUT /api/progreso/`: descartar es solo del front.
 
 ### 8.6 Casos límite (filas de las pruebas)
@@ -524,7 +526,9 @@ El `<select>` es nativo: teclado, búsqueda por letra y lista los da el navegado
 
 **`textoConfirmacionCambio`:** `(1, "LCC", "IE")` → cuerpo «Tenés 1 cambio sin guardar en LCC. Si cambiás a IE, se descarta.», `seguir` «Seguir en LCC»; `(3, "LCC", "IE")` → «Tenés 3 cambios sin guardar en LCC. Si cambiás a IE, se descartan.». `n = 0` no cumple la pre (con 0 no se pregunta).
 
-**`contarCambiosSinGuardar`:** borrador igual a lo guardado → `0`; R-111 de aprobada 8 a regular → `1`; además R-112 con nota «11» (inválida) y R-113 con «Sin nota» tildado → `3`; una nota «8 » (con espacio) sobre un 8 guardado → no cuenta.
+**`contarCambiosSinGuardar`:** borrador igual a lo guardado → `0`; R-111 de aprobada 8 a regular → `1`; además R-112 con nota «11» (inválida) y R-113 con «Sin nota» tildado → `3`; una nota «8 » (con espacio) sobre un 8 guardado → no cuenta; R-112 (regular) pasa a Aprobada con nota «9» y vuelve a Regular → `1` (la nota «9» quedó en la fila; `cambiosDelBorrador` da `0`, porque Regular no lleva nota).
+
+**`rebasarBorrador`:** con A y B guardadas (A pendiente, B regular) y un borrador que no tocó A y sí tocó B (B a aprobada con nota «7»): si ahora A está regular, B aprobada 9 y aparece C pendiente → A queda regular (sigue lo guardado), B conserva aprobada «7», C arranca pendiente. Si el borrador no tenía ninguna fila tocada, el resultado es `borradorInicial(ahora)`. Si `ahora` solo tiene C, el resultado solo tiene C.
 
 ### 8.7 Mensajes exactos y singular/plural
 
@@ -533,9 +537,9 @@ El `<select>` es nativo: teclado, búsqueda por letra y lista los da el navegado
 | Cargando la lista | «Cargando las carreras…» | lienzo, `role="status"` |
 | Lista vacía | «Todavía no hay ninguna carrera cargada.» + «Se carga con `python importar_plan.py` (ver el README).» | lienzo, `role="status"` |
 | Error de la lista | El mensaje de `ErrorApi` | lienzo, `role="alert"` |
-| Código inexistente en la URL | «La carrera {X} no existe; se muestra {Y}.» | aviso que se cierra, `role="status"` |
-| Guardando | «Esperá a que termine de guardar.» | `title` de la píldora y `aria-describedby` del `<select disabled>` |
-| Diálogo abierto | «Respondé el aviso abierto antes de cambiar de carrera.» | `title` de la píldora y `aria-describedby` del `<select disabled>` |
+| Código inexistente en la URL | «La carrera {X} no existe; se muestra {Y}.» | misma caja de aviso del lienzo, colores neutros, `role="status"`, se cierra con × (`aria-label="Cerrar aviso"`); viaja en el estado de la redirección |
+| Guardando (incluye una vista previa en curso) | «Esperá a que termine de guardar.» | `title` de la píldora y `aria-describedby` del `<select disabled>` (atenuado, D28) |
+| Diálogo abierto (incluye la cascada del panel) | «Respondé el aviso abierto antes de cambiar de carrera.» | `title` de la píldora y `aria-describedby` del `<select disabled>` (atenuado, D28) |
 | Etiqueta del `<select>` | «Carrera» | `<label class="sr-only" htmlFor>` |
 | `title` habilitado | «Carrera activa: {nombre} (plan {plan})» | píldora |
 | Opción | «{codigo} · {nombre}» (dos o más carreras) o «{codigo}» (una) | `<option>` |
