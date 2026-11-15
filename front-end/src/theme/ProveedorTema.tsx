@@ -14,7 +14,9 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
     return () => consulta.removeEventListener('change', alCambiar)
   }, [])
 
-  useEffect(() => { aplicarTema(elegido) }, [elegido])
+  useEffect(() => {
+    aplicarTema(elegido)
+  }, [elegido])
 
   const tema = elegido ?? sistema
 

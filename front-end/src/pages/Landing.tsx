@@ -11,26 +11,40 @@ export function Landing() {
   return (
     <>
       <BarraSuperior>
-        {usuario
-          ? <Link className="btn btn--ghost btn--sm" to="/mapa">Ir a mi mapa</Link>
-          : <Link className="btn btn--ghost btn--sm" to="/ingresar">Ingresar</Link>}
+        {usuario ? (
+          <Link className="btn btn--ghost btn--sm" to="/mapa">
+            Ir a mi mapa
+          </Link>
+        ) : (
+          <Link className="btn btn--ghost btn--sm" to="/ingresar">
+            Ingresar
+          </Link>
+        )}
       </BarraSuperior>
 
       <main>
         <section className="landing-hero">
           <div>
-            <h1>Sabé qué podés <Resaltado>cursar</Resaltado></h1>
+            <h1>
+              Sabé qué podés <Resaltado>cursar</Resaltado>
+            </h1>
             <p className="sub">
-              Mirás el plan de LCC marcado como con resaltador, cargás las notas de lo que ya aprobaste
-              y el mapa te muestra qué materias tenés habilitadas.
+              Mirás el plan de LCC marcado como con resaltador, cargás las notas de lo que ya aprobaste y el
+              mapa te muestra qué materias tenés habilitadas.
             </p>
             <div className="cta-row">
               {usuario ? (
-                <Link className="btn btn--primary" to="/mapa">Ir a mi mapa</Link>
+                <Link className="btn btn--primary" to="/mapa">
+                  Ir a mi mapa
+                </Link>
               ) : (
                 <>
-                  <Link className="btn btn--primary" to="/ingresar?modo=crear">Crear cuenta</Link>
-                  <Link className="btn btn--secondary" to="/ingresar">Ya tengo cuenta</Link>
+                  <Link className="btn btn--primary" to="/ingresar?modo=crear">
+                    Crear cuenta
+                  </Link>
+                  <Link className="btn btn--secondary" to="/ingresar">
+                    Ya tengo cuenta
+                  </Link>
                 </>
               )}
             </div>
@@ -46,7 +60,9 @@ export function Landing() {
         </section>
 
         <section className="steps">
-          <h2>Cómo <Resaltado color="azul">funciona</Resaltado></h2>
+          <h2>
+            Cómo <Resaltado color="azul">funciona</Resaltado>
+          </h2>
           <div className="steps-grid">
             <article className="step-card">
               <span className="step-num">Paso 1</span>
@@ -56,19 +72,25 @@ export function Landing() {
             <article className="step-card">
               <span className="step-num">Paso 2</span>
               <h3>Cargás tus notas</h3>
-              <p>Marcás regulares y aprobadas por cuatrimestre. Podés cargar la nota o dejar “aprobada sin nota”.</p>
+              <p>
+                Marcás regulares y aprobadas por cuatrimestre. Podés cargar la nota o dejar “aprobada sin
+                nota”.
+              </p>
             </article>
             <article className="step-card">
               <span className="step-num">Paso 3</span>
               <h3>El mapa te guía</h3>
-              <p>Se resaltan las materias cursables según correlativas. Explorás el plan como un papel marcado a mano.</p>
+              <p>
+                Se resaltan las materias cursables según correlativas. Explorás el plan como un papel marcado
+                a mano.
+              </p>
             </article>
           </div>
         </section>
 
         <p className="note-lcc">
-          <strong>Por ahora está disponible LCC</strong> (Licenciatura en Ciencias de la Computación, plan TO 2024).
-          Otras carreras pueden sumarse después.
+          <strong>Por ahora está disponible LCC</strong> (Licenciatura en Ciencias de la Computación, plan TO
+          2024). Otras carreras pueden sumarse después.
         </p>
       </main>
     </>

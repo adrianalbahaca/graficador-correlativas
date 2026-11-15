@@ -37,7 +37,7 @@
    ===================================================================== */
 
 :root,
-[data-theme="light"] {
+[data-theme='light'] {
   --color-fondo: #f8f7fa;
   --color-superficie: #ffffff;
   --color-superficie-elevada: #ffffff;
@@ -99,11 +99,11 @@
   --mapa-nodo-ancho: 200px;
   --mapa-nodo-alto: 260px;
   --mapa-radio: 14px;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
 
 /* Oscuro explícito */
-[data-theme="dark"] {
+[data-theme='dark'] {
   --color-fondo: #12131a;
   --color-superficie: #1c1e26;
   --color-superficie-elevada: #24262f;
@@ -126,7 +126,11 @@
   --hl-violeta-opacidad-centro: 34%;
   --hl-link-opacidad-extremos: 30%;
   --hl-link-opacidad-centro: 48%;
-  --btn-secundario-fondo: color-mix(in srgb, var(--color-resaltador-malva) 28%, var(--color-superficie-elevada));
+  --btn-secundario-fondo: color-mix(
+    in srgb,
+    var(--color-resaltador-malva) 28%,
+    var(--color-superficie-elevada)
+  );
   --btn-ghost-fondo: color-mix(in srgb, var(--color-resaltador-malva) 22%, transparent);
 
   --estado-bloqueada-fondo: #1d1f26;
@@ -166,7 +170,7 @@
 
 /* Preferencia del sistema cuando no hay data-theme explícito */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme='light']) {
     --color-fondo: #12131a;
     --color-superficie: #1c1e26;
     --color-superficie-elevada: #24262f;
@@ -186,7 +190,11 @@
     --hl-violeta-opacidad-centro: 34%;
     --hl-link-opacidad-extremos: 30%;
     --hl-link-opacidad-centro: 48%;
-    --btn-secundario-fondo: color-mix(in srgb, var(--color-resaltador-malva) 28%, var(--color-superficie-elevada));
+    --btn-secundario-fondo: color-mix(
+      in srgb,
+      var(--color-resaltador-malva) 28%,
+      var(--color-superficie-elevada)
+    );
     --btn-ghost-fondo: color-mix(in srgb, var(--color-resaltador-malva) 22%, transparent);
     --estado-bloqueada-fondo: #1d1f26;
     --estado-bloqueada-borde: #424753;
@@ -245,16 +253,21 @@ img {
   max-width: 100%;
 }
 
-
 #root {
   min-height: 100vh;
 }
 
 /* Controles nativos (inputs, checkboxes, scroll) en el tema que corresponde */
-:root { color-scheme: light; }
-[data-theme="dark"] { color-scheme: dark; }
+:root {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { color-scheme: dark; }
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+  }
 }
 
 /* Aro de foco visible al navegar con teclado. No lo saques: es accesibilidad. */
@@ -286,7 +299,7 @@ button:disabled,
 }
 
 .hl::before {
-  content: "";
+  content: '';
   position: absolute;
   left: -0.1em;
   right: -0.06em;
@@ -343,7 +356,7 @@ button:disabled,
 }
 
 .hl-link::after {
-  content: "";
+  content: '';
   position: absolute;
   left: -0.04em;
   right: -0.04em;
@@ -379,7 +392,9 @@ button:disabled,
   position: relative;
   color: var(--color-texto);
   background: transparent;
-  transition: transform 120ms ease, filter 120ms ease;
+  transition:
+    transform 120ms ease,
+    filter 120ms ease;
   border-radius: 0;
 }
 
@@ -394,7 +409,7 @@ button:disabled,
 }
 
 .btn--primary::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -411,7 +426,7 @@ button:disabled,
 }
 
 .btn--secondary::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -429,7 +444,7 @@ button:disabled,
 }
 
 .btn--ghost::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 4px 2px;
   z-index: -1;
@@ -467,16 +482,32 @@ button:disabled,
   filter: none;
 }
 
-.btn--icon .icon-sun { display: none; }
-.btn--icon .icon-moon { display: inline; }
-[data-theme="dark"] .btn--icon .icon-sun { display: inline; }
-[data-theme="dark"] .btn--icon .icon-moon { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .btn--icon .icon-sun { display: inline; }
-  :root:not([data-theme="light"]) .btn--icon .icon-moon { display: none; }
+.btn--icon .icon-sun {
+  display: none;
 }
-[data-theme="light"] .btn--icon .icon-sun { display: none; }
-[data-theme="light"] .btn--icon .icon-moon { display: inline; }
+.btn--icon .icon-moon {
+  display: inline;
+}
+[data-theme='dark'] .btn--icon .icon-sun {
+  display: inline;
+}
+[data-theme='dark'] .btn--icon .icon-moon {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .btn--icon .icon-sun {
+    display: inline;
+  }
+  :root:not([data-theme='light']) .btn--icon .icon-moon {
+    display: none;
+  }
+}
+[data-theme='light'] .btn--icon .icon-sun {
+  display: none;
+}
+[data-theme='light'] .btn--icon .icon-moon {
+  display: inline;
+}
 
 /* Nav */
 .topbar {
@@ -564,8 +595,12 @@ button:disabled,
   cursor: pointer;
 }
 
-.chk input { accent-color: var(--color-resaltador-violeta); }
+.chk input {
+  accent-color: var(--color-resaltador-violeta);
+}
 
 @media (max-width: 960px) {
-  .topbar { padding: 14px 20px; }
+  .topbar {
+    padding: 14px 20px;
+  }
 }

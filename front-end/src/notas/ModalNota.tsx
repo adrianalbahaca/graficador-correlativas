@@ -12,7 +12,9 @@ interface PropsModal {
 
 // "¿Qué nota sacaste?": se abre al apretar Aprobar en una tarjeta.
 export function ModalNota({ materia, onConfirmar, onCancelar }: PropsModal) {
-  const [nota, setNota] = useState(materia.aprobada === 'aprobada' && materia.nota !== null ? String(materia.nota) : '')
+  const [nota, setNota] = useState(
+    materia.aprobada === 'aprobada' && materia.nota !== null ? String(materia.nota) : '',
+  )
   const [sinNota, setSinNota] = useState(materia.aprobada === 'aprobada' && materia.nota === null)
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
@@ -20,11 +22,15 @@ export function ModalNota({ materia, onConfirmar, onCancelar }: PropsModal) {
   const idNota = useId()
   const input = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { input.current?.focus() }, [])
+  useEffect(() => {
+    input.current?.focus()
+  }, [])
 
   // Escape cierra el modal.
   useEffect(() => {
-    const alTeclear = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancelar() }
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancelar()
+    }
     window.addEventListener('keydown', alTeclear)
     return () => window.removeEventListener('keydown', alTeclear)
   }, [onCancelar])
@@ -55,12 +61,28 @@ export function ModalNota({ materia, onConfirmar, onCancelar }: PropsModal) {
   }
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancelar() }}>
-      <form className="modal" role="dialog" aria-modal="true" aria-labelledby={idTitulo} onSubmit={confirmar} noValidate>
-        <h2 id={idTitulo}>¿Qué <Resaltado>nota</Resaltado> sacaste?</h2>
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onCancelar()
+      }}
+    >
+      <form
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={idTitulo}
+        onSubmit={confirmar}
+        noValidate
+      >
+        <h2 id={idTitulo}>
+          ¿Qué <Resaltado>nota</Resaltado> sacaste?
+        </h2>
         <p>{materia.nombre} · al aprobar desde la tarjeta</p>
         <div className={error ? 'field field--error' : 'field'}>
-          <label htmlFor={idNota}>Nota ({NOTA_MINIMA}–{NOTA_MAXIMA})</label>
+          <label htmlFor={idNota}>
+            Nota ({NOTA_MINIMA}–{NOTA_MAXIMA})
+          </label>
           <input
             ref={input}
             id={idNota}
@@ -71,16 +93,32 @@ export function ModalNota({ materia, onConfirmar, onCancelar }: PropsModal) {
             value={sinNota ? '' : nota}
             disabled={sinNota}
             aria-invalid={error ? true : undefined}
-            onChange={(e) => { setNota(e.target.value); setError(null) }}
+            onChange={(e) => {
+              setNota(e.target.value)
+              setError(null)
+            }}
           />
-          {error && <p className="field__error" role="alert">{error}</p>}
+          {error && (
+            <p className="field__error" role="alert">
+              {error}
+            </p>
+          )}
         </div>
         <label className="chk">
-          <input type="checkbox" checked={sinNota} onChange={(e) => { setSinNota(e.target.checked); setError(null) }} />
+          <input
+            type="checkbox"
+            checked={sinNota}
+            onChange={(e) => {
+              setSinNota(e.target.checked)
+              setError(null)
+            }}
+          />
           Aprobada sin nota
         </label>
         <div className="modal-actions">
-          <button className="btn btn--secondary btn--sm" type="button" onClick={onCancelar}>Cancelar</button>
+          <button className="btn btn--secondary btn--sm" type="button" onClick={onCancelar}>
+            Cancelar
+          </button>
           <button className="btn btn--primary btn--sm" type="submit" disabled={guardando}>
             {guardando ? 'Guardando…' : 'Confirmar'}
           </button>

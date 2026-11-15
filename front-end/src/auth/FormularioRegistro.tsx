@@ -48,12 +48,33 @@ export function FormularioRegistro({ alRegistrarse }: { alRegistrarse: () => voi
 
   return (
     <form onSubmit={enviar} noValidate>
-      <Campo etiqueta="Email" type="email" autoComplete="username" placeholder="tu@email.com"
-        value={email} onChange={(e) => setEmail(e.target.value)} error={errores.email} />
-      <Campo etiqueta="Contraseña" type="password" autoComplete="new-password" placeholder={`Mínimo ${LARGO_MINIMO} caracteres`}
-        value={contrasena} onChange={(e) => setContrasena(e.target.value)} error={errores.contrasena} />
-      <Campo etiqueta="Confirmar contraseña" type="password" autoComplete="new-password" placeholder="Repetí la contraseña"
-        value={confirmacion} onChange={(e) => setConfirmacion(e.target.value)} error={errores.confirmacion} />
+      <Campo
+        etiqueta="Email"
+        type="email"
+        autoComplete="username"
+        placeholder="tu@email.com"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        error={errores.email}
+      />
+      <Campo
+        etiqueta="Contraseña"
+        type="password"
+        autoComplete="new-password"
+        placeholder={`Mínimo ${LARGO_MINIMO} caracteres`}
+        value={contrasena}
+        onChange={(e) => setContrasena(e.target.value)}
+        error={errores.contrasena}
+      />
+      <Campo
+        etiqueta="Confirmar contraseña"
+        type="password"
+        autoComplete="new-password"
+        placeholder="Repetí la contraseña"
+        value={confirmacion}
+        onChange={(e) => setConfirmacion(e.target.value)}
+        error={errores.confirmacion}
+      />
       <button className="btn btn--primary" type="submit" disabled={enviando}>
         {enviando ? 'Creando cuenta…' : 'Crear cuenta'}
       </button>

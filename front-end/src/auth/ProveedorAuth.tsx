@@ -11,11 +11,20 @@ export function ProveedorAuth({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let vigente = true
-    apiAuth.usuarioActual()
-      .then((u) => { if (vigente) setUsuario(u) })
-      .catch(() => { if (vigente) setUsuario(null) })
-      .finally(() => { if (vigente) setCargando(false) })
-    return () => { vigente = false }
+    apiAuth
+      .usuarioActual()
+      .then((u) => {
+        if (vigente) setUsuario(u)
+      })
+      .catch(() => {
+        if (vigente) setUsuario(null)
+      })
+      .finally(() => {
+        if (vigente) setCargando(false)
+      })
+    return () => {
+      vigente = false
+    }
   }, [])
 
   const ingresar = useCallback(async (email: string, contrasena: string) => {

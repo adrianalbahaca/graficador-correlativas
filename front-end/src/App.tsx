@@ -13,7 +13,14 @@ function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/ingresar" element={<Ingresar />} />
-      <Route path="/mapa" element={<RutaProtegida><MapaPagina /></RutaProtegida>} />
+      <Route
+        path="/mapa"
+        element={
+          <RutaProtegida>
+            <MapaPagina />
+          </RutaProtegida>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

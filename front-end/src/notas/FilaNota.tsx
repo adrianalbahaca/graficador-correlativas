@@ -19,9 +19,7 @@ export function FilaNota({ materia, fila, estado, invalida, deshabilitada, onCam
     <div className={invalida ? 'nota-row nota-row--error' : 'nota-row'}>
       <div>
         <div className="nota-row__name">{materia.nombre}</div>
-        <div className="nota-row__estado">
-          {invalida ? MENSAJE_NOTA_INVALIDA : NOMBRE_ESTADO[estado]}
-        </div>
+        <div className="nota-row__estado">{invalida ? MENSAJE_NOTA_INVALIDA : NOMBRE_ESTADO[estado]}</div>
       </div>
       <input
         type="number"

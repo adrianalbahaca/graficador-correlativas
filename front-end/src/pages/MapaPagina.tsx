@@ -29,19 +29,24 @@ export function MapaPagina() {
   const materiaAprobando = materias.find((m) => m.codigo === aprobando) ?? null
 
   // Aprobar abre el modal de nota (si la materia es cursable).
-  const aprobar = useCallback((codigo: string) => {
-    const materia = materias.find((m) => m.codigo === codigo)
-    if (materia && esCursable(materia, materias)) setAprobando(codigo)
-  }, [materias])
+  const aprobar = useCallback(
+    (codigo: string) => {
+      const materia = materias.find((m) => m.codigo === codigo)
+      if (materia && esCursable(materia, materias)) setAprobando(codigo)
+    },
+    [materias],
+  )
 
   // Regularizar guarda al toque (no lleva nota). No pisa una aprobada.
-  const regularizar = useCallback((codigo: string) => {
-    const materia = materias.find((m) => m.codigo === codigo)
-    if (materia === undefined || !esCursable(materia, materias) || materia.aprobada === 'aprobada') return
-    setAviso(null)
-    guardar([{ codigo, estado: 'regular', nota: null }])
-      .catch((e: Error) => setAviso(e.message))
-  }, [materias, guardar])
+  const regularizar = useCallback(
+    (codigo: string) => {
+      const materia = materias.find((m) => m.codigo === codigo)
+      if (materia === undefined || !esCursable(materia, materias) || materia.aprobada === 'aprobada') return
+      setAviso(null)
+      guardar([{ codigo, estado: 'regular', nota: null }]).catch((e: Error) => setAviso(e.message))
+    },
+    [materias, guardar],
+  )
 
   async function confirmarNota(nota: number | null) {
     if (!aprobando) return
@@ -60,13 +65,22 @@ export function MapaPagina() {
         <Marca />
         <div className="carrera-pill" title="Carrera activa">
           <span aria-hidden="true">🎓</span>
-          <select aria-label="Carrera" value={CARRERA} onChange={() => { /* una sola carrera por ahora */ }}>
+          <select
+            aria-label="Carrera"
+            value={CARRERA}
+            onChange={() => {
+              /* una sola carrera por ahora */
+            }}
+          >
             <option value={CARRERA}>{carrera?.codigo ?? CARRERA}</option>
           </select>
         </div>
         {!cargando && !error && (
           <p className="resumen">
-            <strong>Aprobadas {resumen.aprobadas} de {resumen.total}</strong> · Promedio {formatearPromedio(resumen.promedio)}
+            <strong>
+              Aprobadas {resumen.aprobadas} de {resumen.total}
+            </strong>{' '}
+            · Promedio {formatearPromedio(resumen.promedio)}
           </p>
         )}
         <div className="mapa-topbar__spacer" />
@@ -85,8 +99,16 @@ export function MapaPagina() {
 
       <div className={panelAbierto ? 'mapa-body mapa-body--drawer-open' : 'mapa-body'}>
         <div className="mapa-canvas">
-          {cargando && <p className="mapa-mensaje" role="status">Cargando el plan…</p>}
-          {error && <p className="mapa-mensaje mapa-mensaje--error" role="alert">{error}</p>}
+          {cargando && (
+            <p className="mapa-mensaje" role="status">
+              Cargando el plan…
+            </p>
+          )}
+          {error && (
+            <p className="mapa-mensaje mapa-mensaje--error" role="alert">
+              {error}
+            </p>
+          )}
           {!cargando && !error && (
             <Grafo
               materias={materias}
@@ -98,7 +120,10 @@ export function MapaPagina() {
           <Leyenda />
           {aviso && (
             <p className="mapa-aviso" role="alert">
-              {aviso} <button type="button" onClick={() => setAviso(null)} aria-label="Cerrar aviso">×</button>
+              {aviso}{' '}
+              <button type="button" onClick={() => setAviso(null)} aria-label="Cerrar aviso">
+                ×
+              </button>
             </p>
           )}
         </div>

@@ -4,7 +4,14 @@ import { Resaltado } from '../components/Resaltado.tsx'
 import { cuatrimestreDe } from '../mapa/codigoMateria.ts'
 import { estadoVisual } from '../mapa/estados.ts'
 import { type Materia } from '../types/Materia.ts'
-import { aplicarBorrador, borradorInicial, cambiosDelBorrador, hayFilasInvalidas, resultadoFila, type Borrador } from './borrador.ts'
+import {
+  aplicarBorrador,
+  borradorInicial,
+  cambiosDelBorrador,
+  hayFilasInvalidas,
+  resultadoFila,
+  type Borrador,
+} from './borrador.ts'
 import { FilaNota } from './FilaNota.tsx'
 import './panel-notas.css'
 
@@ -54,7 +61,9 @@ export function PanelCargarNotas({ materias, carrera, onGuardar, onCerrar }: Pro
   return (
     <aside className="drawer" aria-label="Cargar notas">
       <div className="drawer__head">
-        <h2><Resaltado>Cargar notas</Resaltado></h2>
+        <h2>
+          <Resaltado>Cargar notas</Resaltado>
+        </h2>
         <p>{carrera ? `${carrera.codigo} · plan ${carrera.plan}` : 'Plan'} · agrupadas por cuatrimestre</p>
       </div>
       <div className="drawer__body">
@@ -81,8 +90,14 @@ export function PanelCargarNotas({ materias, carrera, onGuardar, onCerrar }: Pro
         ))}
       </div>
       <div className="drawer__foot">
-        {error && <p className="drawer__error" role="alert">{error}</p>}
-        <button className="btn btn--secondary btn--sm" type="button" onClick={onCerrar}>Cancelar</button>
+        {error && (
+          <p className="drawer__error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="btn btn--secondary btn--sm" type="button" onClick={onCerrar}>
+          Cancelar
+        </button>
         <button
           className="btn btn--primary btn--sm"
           type="button"

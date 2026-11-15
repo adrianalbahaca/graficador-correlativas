@@ -20,7 +20,9 @@
   flex-shrink: 0;
 }
 
-.mapa-topbar .brand { font-size: 16px; }
+.mapa-topbar .brand {
+  font-size: 16px;
+}
 
 .carrera-pill {
   display: inline-flex;
@@ -51,9 +53,13 @@
   margin-left: 4px;
 }
 
-.resumen strong { color: var(--color-texto); }
+.resumen strong {
+  color: var(--color-texto);
+}
 
-.mapa-topbar__spacer { flex: 1; }
+.mapa-topbar__spacer {
+  flex: 1;
+}
 
 .avatar {
   appearance: none;
@@ -108,7 +114,9 @@
   color: var(--color-texto-secundario);
 }
 
-.mapa-mensaje--error { color: var(--color-error); }
+.mapa-mensaje--error {
+  color: var(--color-error);
+}
 
 /* Aviso flotante si el backend rechaza un cambio hecho desde una tarjeta. */
 .mapa-aviso {
@@ -138,7 +146,9 @@
 }
 
 /* Menú de la cuenta (avatar → email y "Salir") */
-.menu-usuario { position: relative; }
+.menu-usuario {
+  position: relative;
+}
 
 .menu-usuario__panel {
   position: absolute;

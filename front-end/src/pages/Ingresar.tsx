@@ -23,29 +23,45 @@ export function Ingresar() {
   return (
     <>
       <BarraSuperior>
-        {crear
-          ? <Link className="btn btn--ghost btn--sm" to="/ingresar">Ingresar</Link>
-          : <Link className="btn btn--ghost btn--sm" to="/ingresar?modo=crear">Crear cuenta</Link>}
+        {crear ? (
+          <Link className="btn btn--ghost btn--sm" to="/ingresar">
+            Ingresar
+          </Link>
+        ) : (
+          <Link className="btn btn--ghost btn--sm" to="/ingresar?modo=crear">
+            Crear cuenta
+          </Link>
+        )}
       </BarraSuperior>
 
       <main className="auth-wrap">
         <div className="auth-card">
           {crear ? (
             <>
-              <h1>Crear <Resaltado>cuenta</Resaltado></h1>
+              <h1>
+                Crear <Resaltado>cuenta</Resaltado>
+              </h1>
               <p className="muted">Guardá tus notas y el avance del plan de LCC.</p>
               <FormularioRegistro key="crear" alRegistrarse={irAlMapa} />
               <p className="auth-footer">
-                ¿Ya tenés cuenta? <Link className="hl-link" to="/ingresar">Ingresar</Link>
+                ¿Ya tenés cuenta?{' '}
+                <Link className="hl-link" to="/ingresar">
+                  Ingresar
+                </Link>
               </p>
             </>
           ) : (
             <>
-              <h1><Resaltado>Ingresar</Resaltado></h1>
+              <h1>
+                <Resaltado>Ingresar</Resaltado>
+              </h1>
               <p className="muted">Volvé a tu mapa con el progreso guardado.</p>
               <FormularioIngreso key="ingresar" alIngresar={irAlMapa} />
               <p className="auth-footer">
-                ¿No tenés cuenta? <Link className="hl-link" to="/ingresar?modo=crear">Crear cuenta</Link>
+                ¿No tenés cuenta?{' '}
+                <Link className="hl-link" to="/ingresar?modo=crear">
+                  Crear cuenta
+                </Link>
               </p>
             </>
           )}

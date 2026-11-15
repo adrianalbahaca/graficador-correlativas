@@ -63,7 +63,10 @@ for (const esquema of ESQUEMAS) {
       await usarApiFalsa(page, true)
       await page.goto('/mapa')
       await esperarMapa(page)
-      await page.locator('.react-flow__node[data-id="R-122"]').getByRole('button', { name: 'Aprobar' }).click()
+      await page
+        .locator('.react-flow__node[data-id="R-122"]')
+        .getByRole('button', { name: 'Aprobar' })
+        .click()
       await page.getByRole('dialog').waitFor()
       await expect(page).toHaveScreenshot(`mapa-modal-${esquema}.png`)
     })

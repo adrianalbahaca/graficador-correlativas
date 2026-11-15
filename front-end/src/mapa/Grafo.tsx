@@ -39,7 +39,9 @@ function useNodos(materias: Materia[]) {
     const primeras = new Set(etiquetas.slice(0, FILAS_INICIALES).map((e) => e.position.y))
     const encuadre: FitViewOptions = {
       padding: 0.08,
-      nodes: [...etiquetas, ...nodosMateria].filter((n) => primeras.has(n.position.y)).map((n) => ({ id: n.id })),
+      nodes: [...etiquetas, ...nodosMateria]
+        .filter((n) => primeras.has(n.position.y))
+        .map((n) => ({ id: n.id })),
     }
     return { nodosMateria, etiquetas, encuadre }
   }, [materias])
@@ -49,7 +51,9 @@ function Reencuadrar({ clave, opciones }: { clave: string; opciones: FitViewOpti
   const { fitView } = useReactFlow()
   useEffect(() => {
     // Esperamos un cuadro para que el contenedor ya tenga el ancho nuevo.
-    const id = requestAnimationFrame(() => { fitView({ ...opciones, duration: 200 }) })
+    const id = requestAnimationFrame(() => {
+      fitView({ ...opciones, duration: 200 })
+    })
     return () => cancelAnimationFrame(id)
     // Solo cuando cambia la clave (abrir/cerrar panel), no en cada render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -59,11 +63,14 @@ function Reencuadrar({ clave, opciones }: { clave: string; opciones: FitViewOpti
 
 export function Grafo({ materias, onAprobar, onRegularizar, claveEncuadre }: PropsGrafo) {
   const { nodosMateria, etiquetas, encuadre } = useNodos(materias)
-  const acciones = useMemo(() => ({
-    aprobar: onAprobar,
-    regularizar: onRegularizar,
-    estadoVisual: (m: Materia) => estadoVisual(m, materias),
-  }), [onAprobar, onRegularizar, materias])
+  const acciones = useMemo(
+    () => ({
+      aprobar: onAprobar,
+      regularizar: onRegularizar,
+      estadoVisual: (m: Materia) => estadoVisual(m, materias),
+    }),
+    [onAprobar, onRegularizar, materias],
+  )
 
   return (
     <AccionesContext.Provider value={acciones}>

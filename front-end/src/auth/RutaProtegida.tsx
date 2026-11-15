@@ -8,7 +8,11 @@ export function RutaProtegida({ children }: { children: ReactNode }) {
   const ubicacion = useLocation()
 
   if (cargando) {
-    return <p className="cargando-pagina" role="status">Cargando…</p>
+    return (
+      <p className="cargando-pagina" role="status">
+        Cargando…
+      </p>
+    )
   }
   if (!usuario) {
     return <Navigate to="/ingresar" replace state={{ desde: ubicacion.pathname }} />

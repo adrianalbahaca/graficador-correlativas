@@ -107,7 +107,9 @@ export function calcularLayoutPorCuatrimestre(nodos: MateriaNode[]): ResultadoLa
 
   cuatrimestres.forEach((cuatrimestre, indiceFila) => {
     const fila = filas.get(cuatrimestre)!
-    fila.sort((a, b) => a.numero - b.numero || a.nodo.data.materia.codigo.localeCompare(b.nodo.data.materia.codigo))
+    fila.sort(
+      (a, b) => a.numero - b.numero || a.nodo.data.materia.codigo.localeCompare(b.nodo.data.materia.codigo),
+    )
 
     const y = indiceFila * (ALTO_NODO + SEPARACION_VERTICAL)
     const anchoFila = fila.length * ANCHO_NODO + (fila.length - 1) * SEPARACION_HORIZONTAL

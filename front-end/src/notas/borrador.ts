@@ -19,17 +19,22 @@ export interface FilaBorrador {
 export type Borrador = Record<string, FilaBorrador>
 
 export function borradorInicial(materias: Materia[]): Borrador {
-  return Object.fromEntries(materias.map((m) => [
-    m.codigo,
-    {
-      nota: m.aprobada === 'aprobada' && m.nota !== null ? String(m.nota) : '',
-      sinNota: m.aprobada === 'aprobada' && m.nota === null,
-    },
-  ]))
+  return Object.fromEntries(
+    materias.map((m) => [
+      m.codigo,
+      {
+        nota: m.aprobada === 'aprobada' && m.nota !== null ? String(m.nota) : '',
+        sinNota: m.aprobada === 'aprobada' && m.nota === null,
+      },
+    ]),
+  )
 }
 
 // Estado que resulta de una fila, o 'invalida' si la nota escrita no sirve.
-export function resultadoFila(materia: Materia, fila: FilaBorrador): { estado: Estado; nota: number | null } | 'invalida' {
+export function resultadoFila(
+  materia: Materia,
+  fila: FilaBorrador,
+): { estado: Estado; nota: number | null } | 'invalida' {
   if (fila.sinNota) return { estado: 'aprobada', nota: null }
   const nota = parsearNota(fila.nota)
   if (nota === 'invalida') return 'invalida'

@@ -40,12 +40,10 @@
        mapa/layout.ts, porque el layout por cuatrimestre usa esos números.
    ===================================================================== */
 
-
 /* =====================================================================
    1. MEDIDAS
    --mapa-nodo-ancho, --mapa-nodo-alto y --mapa-radio están en index.css.
    ===================================================================== */
-
 
 /* =====================================================================
    2. FONDO DEL MAPA
@@ -57,7 +55,6 @@
   --xy-background-color-default: var(--mapa-lienzo);
   --xy-background-pattern-dots-color-default: var(--mapa-puntos);
 }
-
 
 /* =====================================================================
    3. TARJETA DE MATERIA: BASE
@@ -124,7 +121,6 @@
   }
 }
 
-
 /* =====================================================================
    4. TARJETA: UN BLOQUE POR ESTADO
    Los nombres (--bloqueada, --cursable, --regular, --aprobada) tienen que
@@ -167,9 +163,13 @@
   --raya-espacio: 8px; /* hueco entre rayas */
 
   --nodo-fondo: repeating-linear-gradient(
-    135deg, /* ángulo: 135deg da rayas como "/" y 45deg como "\" */
-    color-mix(in srgb, var(--color-resaltador-azul) var(--estado-regular-raya-opacidad), transparent) 0
-      var(--raya-grosor),
+    135deg,
+    /* ángulo: 135deg da rayas como "/" y 45deg como "\" */color-mix(
+        in srgb,
+        var(--color-resaltador-azul) var(--estado-regular-raya-opacidad),
+        transparent
+      )
+      0 var(--raya-grosor),
     transparent var(--raya-grosor) calc(var(--raya-grosor) + var(--raya-espacio))
   );
   --nodo-borde: var(--estado-regular-borde);
@@ -182,7 +182,6 @@
   --nodo-borde: var(--estado-aprobada-borde);
   --nodo-texto: var(--estado-aprobada-texto);
 }
-
 
 /* =====================================================================
    5. BOTONES Y NOTA DE LA TARJETA
@@ -219,7 +218,9 @@
   cursor: not-allowed;
 }
 
-.nodo-materia--bloqueada button:hover { background: transparent; }
+.nodo-materia--bloqueada button:hover {
+  background: transparent;
+}
 
 /* Nota de la aprobada, arriba a la derecha ("8" o "Sin nota") */
 .nodo-materia__nota {
@@ -241,7 +242,6 @@
   opacity: 0.9;
 }
 
-
 /* =====================================================================
    6. LÍNEAS ENTRE MATERIAS (EDGES)
    La línea rayada de las correlativas que faltan y la punta de flecha se
@@ -254,7 +254,6 @@
   --xy-edge-stroke-selected-default: var(--color-resaltador-violeta);
 }
 
-
 /* =====================================================================
    7. PUNTOS DE CONEXIÓN (HANDLES)
    Son los puntitos arriba y abajo de cada tarjeta, de donde nacen las líneas.
@@ -264,7 +263,6 @@
 .react-flow__handle {
   opacity: 0;
 }
-
 
 /* =====================================================================
    8. LEYENDA Y ZOOM (de bocetos-v3-oscuro/tokens.css)
@@ -300,7 +298,9 @@
   margin-bottom: 6px;
 }
 
-.leyenda-item:last-child { margin-bottom: 0; }
+.leyenda-item:last-child {
+  margin-bottom: 0;
+}
 
 .leyenda-swatch {
   width: 18px;
@@ -361,8 +361,12 @@
   font-family: inherit;
 }
 
-.zoom-controls button:last-child { border-bottom: none; }
-.zoom-controls button:hover { background: var(--btn-hover-overlay); }
+.zoom-controls button:last-child {
+  border-bottom: none;
+}
+.zoom-controls button:hover {
+  background: var(--btn-hover-overlay);
+}
 
 /* Crédito de React Flow: discreto, arriba a la derecha */
 .react-flow__attribution {
@@ -370,8 +374,9 @@
   opacity: 0.6;
 }
 
-.react-flow__attribution a { color: var(--color-texto-secundario); }
-
+.react-flow__attribution a {
+  color: var(--color-texto-secundario);
+}
 
 /* =====================================================================
    9. ETIQUETAS DE FILA

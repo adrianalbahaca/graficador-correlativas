@@ -19,7 +19,11 @@ export function Campo({ etiqueta, error, id, ...props }: PropsCampo) {
         aria-describedby={error ? idError : undefined}
         {...props}
       />
-      {error && <p className="field__error" id={idError}>{error}</p>}
+      {error && (
+        <p className="field__error" id={idError}>
+          {error}
+        </p>
+      )}
     </div>
   )
 }

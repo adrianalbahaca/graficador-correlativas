@@ -47,10 +47,13 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const manejarError = useCallback((e: unknown): string => {
-    if (e instanceof ErrorApi && e.status === 401) olvidarSesion()
-    return e instanceof Error ? e.message : 'Algo salió mal.'
-  }, [olvidarSesion])
+  const manejarError = useCallback(
+    (e: unknown): string => {
+      if (e instanceof ErrorApi && e.status === 401) olvidarSesion()
+      return e instanceof Error ? e.message : 'Algo salió mal.'
+    },
+    [olvidarSesion],
+  )
 
   useEffect(() => {
     let vigente = true
@@ -61,31 +64,42 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
         setCarrera(progreso.carrera)
         setError(null)
       })
-      .catch((e) => { if (vigente) setError(manejarError(e)) })
-      .finally(() => { if (vigente) setCargando(false) })
-    return () => { vigente = false }
-  }, [codigoCarrera, manejarError])
-
-  const guardar = useCallback(async (cambios: CambioProgreso[]) => {
-    if (cambios.length === 0) return
-    let anteriores: Materia[] = []
-    setMaterias((actuales) => {
-      anteriores = actuales
-      return conCambios(actuales, cambios)
-    })
-    try {
-      const progreso = await guardarCambios(codigoCarrera, cambios)
-      // Nos quedamos con lo que guardó el backend (la fuente de verdad).
-      setMaterias((actuales) => actuales.map((m) => ({
-        ...m,
-        aprobada: progreso.materias[m.codigo]?.estado ?? 'pendiente',
-        nota: progreso.materias[m.codigo]?.nota ?? null,
-      })))
-    } catch (e) {
-      setMaterias(anteriores)
-      throw new Error(manejarError(e), { cause: e })
+      .catch((e) => {
+        if (vigente) setError(manejarError(e))
+      })
+      .finally(() => {
+        if (vigente) setCargando(false)
+      })
+    return () => {
+      vigente = false
     }
   }, [codigoCarrera, manejarError])
+
+  const guardar = useCallback(
+    async (cambios: CambioProgreso[]) => {
+      if (cambios.length === 0) return
+      let anteriores: Materia[] = []
+      setMaterias((actuales) => {
+        anteriores = actuales
+        return conCambios(actuales, cambios)
+      })
+      try {
+        const progreso = await guardarCambios(codigoCarrera, cambios)
+        // Nos quedamos con lo que guardó el backend (la fuente de verdad).
+        setMaterias((actuales) =>
+          actuales.map((m) => ({
+            ...m,
+            aprobada: progreso.materias[m.codigo]?.estado ?? 'pendiente',
+            nota: progreso.materias[m.codigo]?.nota ?? null,
+          })),
+        )
+      } catch (e) {
+        setMaterias(anteriores)
+        throw new Error(manejarError(e), { cause: e })
+      }
+    },
+    [codigoCarrera, manejarError],
+  )
 
   return { materias, carrera, cargando, error, guardar }
 }

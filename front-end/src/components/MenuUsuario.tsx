@@ -11,7 +11,9 @@ export function MenuUsuario({ usuario, onSalir }: { usuario: Usuario; onSalir: (
     const alClic = (e: MouseEvent) => {
       if (!contenedor.current?.contains(e.target as Node)) setAbierto(false)
     }
-    const alTeclear = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false) }
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAbierto(false)
+    }
     document.addEventListener('mousedown', alClic)
     document.addEventListener('keydown', alTeclear)
     return () => {
@@ -36,7 +38,9 @@ export function MenuUsuario({ usuario, onSalir }: { usuario: Usuario; onSalir: (
       {abierto && (
         <div className="menu-usuario__panel" role="menu">
           <p className="menu-usuario__email">{usuario.email}</p>
-          <button type="button" role="menuitem" className="btn btn--ghost btn--sm" onClick={onSalir}>Salir</button>
+          <button type="button" role="menuitem" className="btn btn--ghost btn--sm" onClick={onSalir}>
+            Salir
+          </button>
         </div>
       )}
     </div>

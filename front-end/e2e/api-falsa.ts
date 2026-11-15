@@ -10,7 +10,12 @@ export const PROGRESO = {
   'R-123': { estado: 'regular', nota: null },
 }
 
-const CARRERA = { id: 1, codigo: 'LCC', nombre: 'Licenciatura en Ciencias de la Computación', plan: 'TO 2024' }
+const CARRERA = {
+  id: 1,
+  codigo: 'LCC',
+  nombre: 'Licenciatura en Ciencias de la Computación',
+  plan: 'TO 2024',
+}
 
 /**
  * Intercepta los pedidos a la API (http://localhost:5000/api/...) y responde con datos fijos.
@@ -23,10 +28,13 @@ export async function usarApiFalsa(page: Page, conSesion: boolean): Promise<void
     const json = (cuerpo: unknown, status = 200) =>
       route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(cuerpo) })
     if (url.pathname === '/api/auth/yo') {
-      return conSesion ? json({ usuario: { id: 1, email: 'prueba@ejemplo.com' } }) : json({ error: 'Tenés que ingresar.' }, 401)
+      return conSesion
+        ? json({ usuario: { id: 1, email: 'prueba@ejemplo.com' } })
+        : json({ error: 'Tenés que ingresar.' }, 401)
     }
     if (url.pathname === '/api/materias/') return json(materias)
-    if (url.pathname === '/api/progreso/') return json({ carrera: CARRERA, materias: PROGRESO, inconsistencias: [] })
+    if (url.pathname === '/api/progreso/')
+      return json({ carrera: CARRERA, materias: PROGRESO, inconsistencias: [] })
     if (url.pathname === '/api/carreras/') return json([CARRERA])
     return json({ error: 'No implementado en la API falsa.' }, 404)
   })

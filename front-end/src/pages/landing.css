@@ -48,8 +48,13 @@
   margin-bottom: -40px;
 }
 
-.mini-legend .nodo-materia p { font-size: 13px; }
-.mini-legend .nodo-materia button { font-size: 11px; padding: 4px 8px; }
+.mini-legend .nodo-materia p {
+  font-size: 13px;
+}
+.mini-legend .nodo-materia button {
+  font-size: 11px;
+  padding: 4px 8px;
+}
 
 .mini-caption {
   text-align: center;
@@ -93,8 +98,15 @@
   margin-bottom: 10px;
 }
 
-.step-card h3 { margin: 0 0 8px; font-size: 18px; }
-.step-card p { margin: 0; color: var(--color-texto-secundario); font-size: 14px; }
+.step-card h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.step-card p {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 14px;
+}
 
 .note-lcc {
   max-width: 1080px;
@@ -104,12 +116,16 @@
   color: var(--color-texto-secundario);
 }
 
-.note-lcc strong { color: var(--color-texto); }
+.note-lcc strong {
+  color: var(--color-texto);
+}
 
 @media (max-width: 960px) {
   .landing-hero {
     grid-template-columns: 1fr;
     padding: 40px 24px;
   }
-  .steps-grid { grid-template-columns: 1fr; }
+  .steps-grid {
+    grid-template-columns: 1fr;
+  }
 }

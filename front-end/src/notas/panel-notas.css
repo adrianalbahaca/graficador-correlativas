@@ -36,7 +36,9 @@
   padding: 12px 18px 24px;
 }
 
-.cuatri-group { margin-bottom: 18px; }
+.cuatri-group {
+  margin-bottom: 18px;
+}
 
 .cuatri-group h3 {
   margin: 0 0 8px;
@@ -57,10 +59,17 @@
   font-size: 13px;
 }
 
-.nota-row__name { font-weight: 600; line-height: 1.25; }
-.nota-row__estado { font-size: 11px; color: var(--color-texto-secundario); font-weight: 500; }
+.nota-row__name {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.nota-row__estado {
+  font-size: 11px;
+  color: var(--color-texto-secundario);
+  font-weight: 500;
+}
 
-.nota-row input[type="number"] {
+.nota-row input[type='number'] {
   width: 100%;
   font: inherit;
   font-size: 13px;
@@ -79,7 +88,9 @@
   color: var(--color-texto-secundario);
 }
 
-.nota-row .chk input { accent-color: var(--color-resaltador-violeta); }
+.nota-row .chk input {
+  accent-color: var(--color-resaltador-violeta);
+}
 
 .drawer__foot {
   padding: 14px 18px 18px;
@@ -91,14 +102,18 @@
   flex-wrap: wrap;
 }
 
-.nota-row input[type="number"]:disabled { opacity: 0.55; }
+.nota-row input[type='number']:disabled {
+  opacity: 0.55;
+}
 
-.nota-row--error input[type="number"] {
+.nota-row--error input[type='number'] {
   border-color: var(--color-error);
   background: var(--color-error-fondo);
 }
 
-.nota-row--error .nota-row__estado { color: var(--color-error); }
+.nota-row--error .nota-row__estado {
+  color: var(--color-error);
+}
 
 .drawer__error {
   flex-basis: 100%;
@@ -108,5 +123,7 @@
 }
 
 @media (max-width: 960px) {
-  .drawer { max-width: 85vw; }
+  .drawer {
+    max-width: 85vw;
+  }
 }

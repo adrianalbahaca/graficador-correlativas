@@ -29,10 +29,22 @@ export function FormularioIngreso({ alIngresar }: { alIngresar: () => void }) {
 
   return (
     <form onSubmit={enviar} noValidate>
-      <Campo etiqueta="Email" type="email" autoComplete="username" placeholder="tu@email.com"
-        value={email} onChange={(e) => setEmail(e.target.value)} />
-      <Campo etiqueta="Contraseña" type="password" autoComplete="current-password"
-        value={contrasena} onChange={(e) => setContrasena(e.target.value)} error={error} />
+      <Campo
+        etiqueta="Email"
+        type="email"
+        autoComplete="username"
+        placeholder="tu@email.com"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <Campo
+        etiqueta="Contraseña"
+        type="password"
+        autoComplete="current-password"
+        value={contrasena}
+        onChange={(e) => setContrasena(e.target.value)}
+        error={error}
+      />
       <button className="btn btn--primary" type="submit" disabled={enviando}>
         {enviando ? 'Ingresando…' : 'Ingresar'}
       </button>

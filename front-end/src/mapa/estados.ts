@@ -68,8 +68,7 @@ export function estadoVisual(materia: Materia, todas: Materia[]): EstadoVisual {
       default:
         return 'cursable'
     }
-  }
-  else return 'bloqueada'
+  } else return 'bloqueada'
 }
 
 export const NOMBRE_ESTADO: Record<EstadoVisual, string> = {
