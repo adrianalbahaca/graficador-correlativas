@@ -202,3 +202,33 @@ def test_ca96_cascada_armada_en_otra_carrera_no_escribe(base_lcc_ie, cliente_lcc
         if r.status_code == 409:
             assert r.get_json()["codigo"] == "cascada_desactualizada"
         assert huella(base_lcc_ie) == antes
+
+
+# --- E4: IE de punta a punta (CA-94) ---------------------------------------------------
+
+
+def test_ca94_importar_ie_por_comando(tmp_path):
+    import subprocess
+    import sys
+    from collections import Counter
+
+    ruta = crear_base(tmp_path / "mapa.db", DATOS / "base_v1.sql")
+    db.migrar(ruta, avisar=lambda _m: None)
+    antes = huella(ruta)
+    r = subprocess.run(
+        [sys.executable, "importar_plan.py", "tests/datos/planes/ingenieria-electrica.csv"]
+        + ["--carrera", "IE", "--nombre", "Ingeniería Eléctrica", "--plan", "2014"]
+        + ["--modo", "crear", "--base", str(ruta)],
+        cwd=Path(db.__file__).parent,
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "Listo: carrera IE importada." in r.stdout
+
+    materias = crear_app_de_prueba(ruta).test_client().get("/api/materias/?carrera=IE").get_json()
+    assert len(materias) == 48
+    assert Counter(m["cuatrimestre"] for m in materias) == {**{c: 5 for c in range(1, 10)}, 10: 3}
+    assert sum(len(m["correlativas"]) for m in materias) == 64
+    assert sum(m["requisito"] is not None for m in materias) == 4
+    assert huella(ruta) == antes
