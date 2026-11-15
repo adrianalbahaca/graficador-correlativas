@@ -2,7 +2,7 @@
  * Piezas chicas de interfaz compartidas: marca, resaltador, campo de formulario,
  * menú del usuario y barra superior.
  */
-import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { type Usuario } from './api.ts'
 import { BotonTema } from './tema.tsx'
@@ -29,15 +29,15 @@ export function Resaltado({ children, color = 'malva' }: { children: ReactNode; 
   return <span className={clase}>{children}</span>
 }
 
-/** Clases de un campo de formulario. El margen de abajo lo pone quien lo usa. */
-export const CLASES_CAMPO = {
+/** Clases de las partes de un campo de formulario. */
+const CLASES_CAMPO = {
   contenedor: 'flex flex-col gap-1.5',
   etiqueta: 'text-[13px] font-semibold text-texto-secundario',
   error: 'm-0 text-[13px] text-error',
 } as const
 
 /** Clases del input; con error, el borde rojo se mantiene aunque tenga el foco. */
-export function clasesEntrada(conError: boolean): string {
+function clasesEntrada(conError: boolean): string {
   const base =
     'rounded-[10px] border-[1.5px] px-3.5 py-3 [font-family:inherit] [font-style:inherit] [font-weight:inherit] text-[15px] leading-[inherit] text-texto outline-none focus:shadow-[0_0_0_3px_var(--color-foco)]'
   return conError
@@ -45,22 +45,22 @@ export function clasesEntrada(conError: boolean): string {
     : `${base} border-borde bg-(--input-fondo) focus:border-resaltador-violeta`
 }
 
-/** Casilla con texto («Aprobada sin nota», «Sin nota»). */
-export const CLASE_CASILLA =
-  'flex cursor-pointer items-center gap-2 text-[13px] text-texto-secundario [&_input]:accent-resaltador-violeta'
-
-interface PropsCampo extends InputHTMLAttributes<HTMLInputElement> {
-  etiqueta: string
+interface PropsCampo extends ComponentProps<'input'> {
+  etiqueta: ReactNode
   error?: string | null
+  /** Margen de abajo del campo (por defecto `mb-4`). */
+  margen?: string
+  /** Si es true, el error se anuncia apenas aparece (`role="alert"`). */
+  alerta?: boolean
 }
 
-/** Etiqueta + input + mensaje de error accesible. */
-export function Campo({ etiqueta, error, id, ...props }: PropsCampo) {
+/** Etiqueta + input + mensaje de error accesible. Acepta `ref` hacia el input. */
+export function Campo({ etiqueta, error, id, margen = 'mb-4', alerta = false, ...props }: PropsCampo) {
   const idGenerado = useId()
   const idInput = id ?? idGenerado
   const idError = `${idInput}-error`
   return (
-    <div className={`${CLASES_CAMPO.contenedor} mb-4`}>
+    <div className={`${CLASES_CAMPO.contenedor} ${margen}`}>
       <label className={CLASES_CAMPO.etiqueta} htmlFor={idInput}>
         {etiqueta}
       </label>
@@ -72,11 +72,29 @@ export function Campo({ etiqueta, error, id, ...props }: PropsCampo) {
         {...props}
       />
       {error && (
-        <p className={CLASES_CAMPO.error} id={idError}>
+        <p className={CLASES_CAMPO.error} id={idError} role={alerta ? 'alert' : undefined}>
           {error}
         </p>
       )}
     </div>
+  )
+}
+
+interface PropsCasilla extends Omit<ComponentProps<'input'>, 'type'> {
+  texto: string
+  /** Clases extra del rótulo (por ejemplo, el margen). */
+  clase?: string
+}
+
+/** Casilla de verificación con su texto al lado («Aprobada sin nota»). */
+export function Casilla({ texto, clase = '', ...props }: PropsCasilla) {
+  return (
+    <label
+      className={`flex cursor-pointer items-center gap-2 text-[13px] text-texto-secundario [&_input]:accent-resaltador-violeta ${clase}`}
+    >
+      <input type="checkbox" {...props} />
+      {texto}
+    </label>
   )
 }
 
