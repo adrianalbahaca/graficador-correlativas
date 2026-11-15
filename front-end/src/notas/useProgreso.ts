@@ -48,13 +48,38 @@ export interface EstadoProgreso {
   previsualizar: (cambios: Cambio[]) => Promise<VistaPreviaApi>
 }
 
-/** Carga el plan y el progreso de `codigoCarrera` y permite guardar cambios. */
+/** Lo cargado para una carrera; `generacion` cambia cada vez que cambia la carrera. */
+interface Datos {
+  codigo: string
+  generacion: number
+  materias: Materia[]
+  carrera: Carrera | null
+  cargando: boolean
+  error: string | null
+}
+
+const vacio = (codigo: string, generacion: number): Datos => ({
+  codigo,
+  generacion,
+  materias: [],
+  carrera: null,
+  cargando: true,
+  error: null,
+})
+
+/**
+ * Carga el plan y el progreso de `codigoCarrera` y permite guardar cambios.
+ * Al cambiar de carrera vuelve en el mismo render a `{cargando: true, materias: [],
+ * error: null}`, y ninguna respuesta pedida para la carrera anterior (carga, guardado
+ * o su vuelta atrás) modifica el estado nuevo (especificación §12.5, TAD §8.5).
+ */
 export function useProgreso(codigoCarrera: string): EstadoProgreso {
   const { olvidarSesion } = useSesion()
-  const [materias, setMaterias] = useState<Materia[]>([])
-  const [carrera, setCarrera] = useState<Carrera | null>(null)
-  const [cargando, setCargando] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [datos, setDatos] = useState<Datos>(() => vacio(codigoCarrera, 0))
+  // Cambió la carrera: se reinicia durante el render (patrón de React para ajustar estado).
+  const vigentes = datos.codigo === codigoCarrera ? datos : vacio(codigoCarrera, datos.generacion + 1)
+  if (vigentes !== datos) setDatos(vigentes)
+  const { generacion } = vigentes
 
   const manejarError = useCallback(
     (e: unknown): string => {
@@ -64,56 +89,66 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
     [olvidarSesion],
   )
 
+  /** Aplica `cambio` solo si el estado sigue siendo de la misma carga. */
+  const siVigente = useCallback(
+    (cambio: (d: Datos) => Partial<Datos>) =>
+      setDatos((d) => (d.generacion === generacion ? { ...d, ...cambio(d) } : d)),
+    [generacion],
+  )
+
   useEffect(() => {
     let vigente = true
     Promise.all([obtenerMaterias(codigoCarrera), obtenerProgreso(codigoCarrera)])
-      .then(([datos, progreso]) => {
+      .then(([materias, progreso]) => {
         if (!vigente) return
-        setMaterias(combinar(datos, progreso.materias))
-        setCarrera(progreso.carrera)
-        setError(null)
+        siVigente(() => ({
+          materias: combinar(materias, progreso.materias),
+          carrera: progreso.carrera,
+          error: null,
+          cargando: false,
+        }))
       })
       .catch((e) => {
-        if (vigente) setError(manejarError(e))
-      })
-      .finally(() => {
-        if (vigente) setCargando(false)
+        if (vigente) siVigente(() => ({ error: manejarError(e), cargando: false }))
       })
     return () => {
       vigente = false
     }
-  }, [codigoCarrera, manejarError])
+  }, [codigoCarrera, manejarError, siVigente])
 
   const guardar = useCallback(
     async (cambios: Cambio[], cascadaConfirmada?: string[]) => {
       if (cambios.length === 0) return
-      let anteriores: Materia[] = []
-      setMaterias((actuales) => {
-        anteriores = actuales
+      let anteriores: Materia[] | null = null
+      siVigente((d) => {
+        anteriores = d.materias
         const pendientes = (cascadaConfirmada ?? []).map((codigo) => ({
           codigo,
           estado: 'pendiente' as const,
           nota: null,
         }))
-        return conCambios(actuales, [...cambios, ...pendientes])
+        return { materias: conCambios(d.materias, [...cambios, ...pendientes]) }
       })
       try {
         const progreso = await guardarCambios(codigoCarrera, cambios, cascadaConfirmada)
         // Nos quedamos con lo que guardó el back (la fuente de verdad).
-        setMaterias((actuales) =>
-          actuales.map((m) => ({
+        siVigente((d) => ({
+          materias: d.materias.map((m) => ({
             ...m,
             estado: progreso.materias[m.codigo]?.estado ?? 'pendiente',
             nota: progreso.materias[m.codigo]?.nota ?? null,
           })),
-        )
+        }))
       } catch (e) {
-        setMaterias(anteriores)
+        if (anteriores) {
+          const vuelta = anteriores
+          siVigente(() => ({ materias: vuelta }))
+        }
         manejarError(e)
         throw e
       }
     },
-    [codigoCarrera, manejarError],
+    [codigoCarrera, manejarError, siVigente],
   )
 
   const previsualizar = useCallback(
@@ -125,5 +160,6 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
     [codigoCarrera, manejarError],
   )
 
+  const { materias, carrera, cargando, error } = vigentes
   return { materias, carrera, cargando, error, guardar, previsualizar }
 }
