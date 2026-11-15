@@ -1,0 +1,9 @@
+codigo,nombre,correlativas,cuatrimestre,requisito_tipo,requisito_parametro,requisito_estado,global_desde_cuatrimestre,global_hasta_cuatrimestre,global_estado,global_descripcion
+MAT-1,Matemática I,,1,,,,,,,
+PRO-1,Programación I,,1,,,,,,,
+MAT-2,Matemática II,MAT-1,2,,,,,,,
+PRO-2,Programación II,PRO-1 MAT-1,2,,,,,,,
+ING,Examen de Inglés,,2,,,,3,,aprobada,Requiere: Inglés aprobado
+BD-1,"Bases de Datos, parte I",PRO-2,3,,,,,,,
+PRA,Práctica Profesional,,4,todas_hasta_cuatrimestre,3,regular,,,,
+TES,Tesina,,4,todas_restantes,,aprobada,,,,
