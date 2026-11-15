@@ -481,7 +481,7 @@ def _validar_un_cambio(dato: Any, codigos: set[Codigo]) -> Cambio:
         # Ausente o de otro tipo: el mensaje no muestra el valor recibido.
         raise ErrorValidacion("Cada cambio necesita un código de materia.")
     if codigo not in codigos:
-        raise ErrorValidacion(f"La materia {codigo!r} no existe en esta carrera.")
+        raise ErrorValidacion(f"La materia '{codigo}' no existe en esta carrera.")
 
     estado = dato.get("estado")
     if estado not in ESTADOS:

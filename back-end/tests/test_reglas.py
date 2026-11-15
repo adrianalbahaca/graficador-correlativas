@@ -243,4 +243,10 @@ def test_codigo_ausente_y_texto_inexistente():
     for codigo in ("", "R-999"):
         with pytest.raises(r.ErrorValidacion) as e:
             r.validar_cambios([{"codigo": codigo, "estado": "regular"}], set(LCC.materias))
-        assert str(e.value) == f"La materia {codigo!r} no existe en esta carrera."
+        assert str(e.value) == f"La materia '{codigo}' no existe en esta carrera."
+
+
+def test_codigo_con_apostrofo_va_entre_comillas_simples():
+    with pytest.raises(r.ErrorValidacion) as e:
+        r.validar_cambios([{"codigo": "O'Higgins", "estado": "regular"}], set(LCC.materias))
+    assert str(e.value) == "La materia 'O'Higgins' no existe en esta carrera."

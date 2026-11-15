@@ -275,3 +275,10 @@ def test_codigo_que_no_es_texto_da_400_sin_mostrar_el_valor(cliente_logueado):
         ):
             assert r.status_code == 400
             assert r.get_json() == {"error": "Cada cambio necesita un código de materia."}
+
+
+def test_codigo_con_apostrofo_en_el_mensaje(cliente_logueado):
+    cuerpo = {"cambios": [{"codigo": "O'Higgins", "estado": "regular"}]}
+    r = cliente_logueado.put(URL, json=cuerpo)
+    assert r.status_code == 400
+    assert r.get_json() == {"error": "La materia 'O'Higgins' no existe en esta carrera."}
