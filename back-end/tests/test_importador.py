@@ -276,8 +276,8 @@ def test_resumen_en_actualizar():
     assert r.usuarios_con_inconsistencias == 1
     assert informe.avisos == [
         "Z está en la carrera pero no en el archivo: no se borra (3 usuarios tienen progreso).",
-        "Con el plan nuevo, 1 usuarios tienen materias que ya no cumplen sus requisitos; "
-        "se les va a avisar en su próximo cambio.",
+        "Con el plan nuevo, 1 usuario tiene materias que ya no cumplen sus requisitos; "
+        "se le va a avisar en su próximo cambio.",
     ]
 
 
@@ -471,3 +471,68 @@ def test_parametros_con_digitos_no_ascii_son_invalidos():
     assert informe.errores == [
         "Fila 2: requisito_parametro tiene que ser un número entero entre 1 y 10."
     ]
+
+
+# --- F7: singular y plural en los mensajes con número -------------------------
+
+
+def test_cantidad_singular_solo_con_uno():
+    from reglas import cantidad
+
+    assert cantidad(1, "usuario", "usuarios") == "1 usuario"
+    assert cantidad(0, "usuario", "usuarios") == "0 usuarios"
+    assert cantidad(3, "usuario", "usuarios") == "3 usuarios"
+
+
+def test_fila_con_una_columna_va_en_singular():
+    assert validar(f"{CAB}\nA\n").errores == ["Fila 2: la fila tiene 1 columna y el encabezado 4."]
+
+
+@pytest.mark.parametrize(
+    ("usuarios", "texto"),
+    [(0, "0 usuarios tienen"), (1, "1 usuario tiene"), (2, "2 usuarios tienen")],
+)
+def test_sobrante_con_singular_y_plural(usuarios, texto):
+    base = EstadoBase(True, {"Z": MateriaGuardada("Zeta", 1, usuarios)})
+    informe = validar(f"{CAB}\nA,Uno,,1\n", modo="actualizar", base=base)
+    assert informe.avisos == [
+        f"Z está en la carrera pero no en el archivo: no se borra ({texto} progreso)."
+    ]
+
+
+def test_inconsistencias_en_plural():
+    progreso = {"A": "regular", "C": "regular"}
+    base = EstadoBase(True, {"A": MateriaGuardada("Uno", 1, 2)}, {7: progreso, 8: dict(progreso)})
+    informe = validar(f"{CAB}\nA,Uno,,1\nB,Dos,,1\nC,Tres,B,2\n", modo="actualizar", base=base)
+    assert informe.avisos == [
+        "Con el plan nuevo, 2 usuarios tienen materias que ya no cumplen sus requisitos; "
+        "se les va a avisar en su próximo cambio."
+    ]
+
+
+def test_resumen_y_errores_del_comando_en_singular(base_v2, tmp_path, capsys):
+    plan = tmp_path / "uno.csv"
+    plan.write_text(
+        "codigo,nombre,correlativas,cuatrimestre,requisito_tipo,global_desde_cuatrimestre,"
+        "global_estado,global_descripcion\n"
+        "A,Uno,,1,,,,\n"
+        "B,Dos,A,2,todas_restantes,1,regular,Requiere: Uno\n",
+        encoding="utf-8",
+    )
+    argv = [str(plan), "--carrera", "PRU", "--nombre", "P", "--plan", "1", "--base", str(base_v2)]
+    assert comando.main([*argv, "--validar"]) == 0
+    assert (
+        "Resumen: 2 materias, 1 correlativa, 1 requisito, 1 requisito global."
+        in capsys.readouterr().out
+    )
+    roto = tmp_path / "roto.csv"
+    roto.write_text(f"{CAB}\nA,Uno,,0\n", encoding="utf-8")
+    assert comando.main([str(roto), *argv[1:], "--validar"]) == 1
+    assert "El archivo tiene 1 error." in capsys.readouterr().out
+
+
+def test_error_importacion_y_contrasena_en_singular():
+    informe = importador.Informe(False, ["x"], [], None, None)
+    assert str(models.ErrorImportacion(informe)) == "El archivo tiene 1 error. No se importó nada."
+    with pytest.raises(models.ErrorValidacion, match="al menos 1 carácter\\.$"):
+        models.validar_contrasena("", 1)

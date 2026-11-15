@@ -25,6 +25,7 @@ from pathlib import Path
 
 import importador
 import models
+import reglas
 from config import Config
 from db import conectar
 
@@ -39,9 +40,12 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _imprimir_resumen(r: importador.Resumen, modo: str) -> None:
+    c = reglas.cantidad
     print(
-        f"Resumen: {r.materias} materias, {r.correlativas} correlativas, "
-        f"{r.requisitos} requisitos, {r.globales} requisitos globales."
+        f"Resumen: {c(r.materias, 'materia', 'materias')}, "
+        f"{c(r.correlativas, 'correlativa', 'correlativas')}, "
+        f"{c(r.requisitos, 'requisito', 'requisitos')}, "
+        f"{c(r.globales, 'requisito global', 'requisitos globales')}."
     )
     if modo == "actualizar":
         print(
@@ -95,7 +99,7 @@ def main(argv=None) -> int:
             )
         _imprimir(informe.errores, informe.avisos)
         if not informe.valido:
-            print(f"El archivo tiene {len(informe.errores)} errores.")
+            print(f"El archivo tiene {reglas.cantidad(len(informe.errores), 'error', 'errores')}.")
             return 1
         _imprimir_resumen(informe.resumen, args.modo)
         print("El archivo es válido (no se escribió nada).")

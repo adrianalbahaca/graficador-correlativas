@@ -221,3 +221,11 @@ def test_simular_funciona_con_una_base_de_solo_lectura(base_v1, capsys):
         assert "Después: versión 2" in capsys.readouterr().out
     finally:
         base_v1.chmod(0o644)
+
+
+def test_una_materia_sin_carrera_va_en_singular(base_v1):
+    with closing(sqlite3.connect(base_v1)) as con, con:
+        con.execute("INSERT INTO materia (codigo, nombre, cuatrimestre) VALUES ('N-1', 'Nueva', 2)")
+    with pytest.raises(db.ErrorMigracion) as e:
+        db.migrar(base_v1, carrera_defecto="NOPE", avisar=callado)
+    assert "1 materia sin carrera y no existe la carrera por defecto NOPE." in str(e.value)

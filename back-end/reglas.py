@@ -459,6 +459,14 @@ def previsualizar(plan: Plan, progreso: Progreso, cambios: list[Cambio]) -> Vist
     return VistaPrevia(final, afectadas, errores)
 
 
+def cantidad(n: int, singular: str, plural: str) -> str:
+    """
+    «1 usuario» / «3 usuarios»: singular solo cuando `n` es 1, plural en
+    cualquier otro caso, incluido 0 (docs/tad.md, Convenciones).
+    """
+    return f"{n} {singular if n == 1 else plural}"
+
+
 # ---------------------------------------------------------------------
 # Validación de formato (docs/tad.md §4.5)
 # ---------------------------------------------------------------------

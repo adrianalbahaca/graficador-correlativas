@@ -175,7 +175,8 @@ def chequeos_previos(con: sqlite3.Connection, carrera_defecto: str) -> list[str]
     sin_carrera = con.execute("SELECT codigo FROM materia WHERE carrera_id IS NULL").fetchall()
     if sin_carrera and defecto is None:
         casos.append(
-            f"{len(sin_carrera)} materias sin carrera y no existe la carrera por defecto "
+            f"{len(sin_carrera)} {'materia' if len(sin_carrera) == 1 else 'materias'} sin carrera "
+            "y no existe la carrera por defecto "
             f"{carrera_defecto}."
         )
     id_defecto = defecto[0] if defecto else None

@@ -385,12 +385,12 @@ def _leer(contenido: bytes | str) -> _Lectura:
     primera: dict[str, int] = {}
     for n, registro in filas:
         if len(registro) != len(encabezado):
+            columnas = reglas.cantidad(len(registro), "columna", "columnas")
             lectura.por_fila.append(
                 (
                     n,
                     -1,
-                    f"Fila {n}: la fila tiene {len(registro)} columnas "
-                    f"y el encabezado {len(encabezado)}.",
+                    f"Fila {n}: la fila tiene {columnas} y el encabezado {len(encabezado)}.",
                 )
             )
             continue
@@ -533,6 +533,11 @@ def _ciclos(filas: list[FilaMateria]) -> list[str]:
 # ---------------------------------------------------------------------
 
 
+def _usuarios_tienen(n: int) -> str:
+    """«1 usuario tiene» / «3 usuarios tienen» (el verbo concuerda con la cantidad)."""
+    return f"{reglas.cantidad(n, 'usuario', 'usuarios')} {'tiene' if n == 1 else 'tienen'}"
+
+
 def validar_carrera(datos: DatosCarrera, modo: str, base: EstadoBase) -> list[str]:
     """Errores de los datos de la carrera y de su existencia según el modo."""
     errores = []
@@ -594,16 +599,17 @@ def _resumen(plan: PlanImportado, modo: str, base: EstadoBase) -> tuple[Resumen,
     for codigo, m in sobrantes.items():
         avisos.append(
             f"{codigo} está en la carrera pero no en el archivo: no se borra "
-            f"({m.usuarios_con_progreso} usuarios tienen progreso)."
+            f"({_usuarios_tienen(m.usuarios_con_progreso)} progreso)."
         )
     nuevo = plan_de_reglas(plan, sobrantes)
     resumen.usuarios_con_inconsistencias = sum(
         1 for progreso in base.progresos.values() if reglas.inconsistencias(nuevo, progreso)
     )
-    if resumen.usuarios_con_inconsistencias:
+    n_inc = resumen.usuarios_con_inconsistencias
+    if n_inc:
         avisos.append(
-            f"Con el plan nuevo, {resumen.usuarios_con_inconsistencias} usuarios tienen materias "
-            "que ya no cumplen sus requisitos; se les va a avisar en su próximo cambio."
+            f"Con el plan nuevo, {_usuarios_tienen(n_inc)} materias que ya no cumplen sus "
+            f"requisitos; se {'le' if n_inc == 1 else 'les'} va a avisar en su próximo cambio."
         )
     return resumen, avisos
 

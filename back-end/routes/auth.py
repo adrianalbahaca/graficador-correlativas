@@ -11,6 +11,7 @@ from functools import wraps
 from flask import Blueprint, current_app, g, jsonify, request, session
 
 import models
+import reglas
 from db import obtener_db
 from limite_login import IntentosLogin, Limites, normalizar_email
 from routes.comun import error, json_entrada
@@ -82,7 +83,8 @@ def ingresar():
         minutos = math.ceil(restante / 60)
         respuesta = jsonify(
             {
-                "error": f"Demasiados intentos. Probá de nuevo en {minutos} minutos.",
+                "error": "Demasiados intentos. Probá de nuevo en "
+                f"{reglas.cantidad(minutos, 'minuto', 'minutos')}.",
                 "codigo": "demasiados_intentos",
                 "reintentarEn": restante,
             }

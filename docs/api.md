@@ -77,6 +77,7 @@ sequenceDiagram
   {"error": "Demasiados intentos. Probá de nuevo en 15 minutos.", "codigo": "demasiados_intentos", "reintentarEn": 900}
   ```
 
+  Con 60 segundos o menos dice «Probá de nuevo en 1 minuto.» (todos los mensajes con un número usan singular con 1).
   Un ingreso correcto borra los fallos de ese email (no los de la IP). Detalle en [TAD §5](tad.md#5-intentoslogin).
 
 ### `POST /api/auth/salir`

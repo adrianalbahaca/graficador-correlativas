@@ -142,7 +142,10 @@ def normalizar_email(email):
 def validar_contrasena(contrasena, largo_minimo):
     """ErrorValidacion si la contraseña es más corta que el mínimo o más larga que el máximo."""
     if not isinstance(contrasena, str) or len(contrasena) < largo_minimo:
-        raise ErrorValidacion(f"La contraseña tiene que tener al menos {largo_minimo} caracteres.")
+        raise ErrorValidacion(
+            "La contraseña tiene que tener al menos "
+            f"{reglas.cantidad(largo_minimo, 'carácter', 'caracteres')}."
+        )
     if len(contrasena) > 512:
         raise ErrorValidacion("La contraseña es demasiado larga.")
 
@@ -250,7 +253,7 @@ def _mensaje_conjunto(errores) -> str:
 
 
 def _texto_cascada(cantidad: int) -> str:
-    materias = "1 materia" if cantidad == 1 else f"{cantidad} materias"
+    materias = reglas.cantidad(cantidad, "materia", "materias")
     return f"Este cambio vuelve a pendiente {materias}. Confirmalo para seguir."
 
 
@@ -318,7 +321,9 @@ class ErrorImportacion(Exception):
     def __init__(self, informe):
         self.informe = informe
         n = len(informe.errores)
-        super().__init__(f"El archivo tiene {n} error{'es' if n != 1 else ''}. No se importó nada.")
+        super().__init__(
+            f"El archivo tiene {reglas.cantidad(n, 'error', 'errores')}. No se importó nada."
+        )
 
 
 class ErrorCarrera(Exception):

@@ -204,3 +204,17 @@ def test_la_tabla_se_crea_en_cada_migracion(ruta_base):
     con = sqlite3.connect(ruta_base)
     assert con.execute("SELECT name FROM sqlite_master WHERE name='intento_login'").fetchone()
     con.close()
+
+
+def test_429_con_menos_de_un_minuto_dice_minuto_en_singular(cliente, reloj):
+    for _ in range(5):
+        ingresar(cliente, EMAIL, "mala")
+    reloj.ahora += 870
+    r = ingresar(cliente, EMAIL, CONTRASENA_PRUEBA)
+    assert r.status_code == 429
+    assert r.headers["Retry-After"] == "30"
+    assert r.get_json()["error"] == "Demasiados intentos. Probá de nuevo en 1 minuto."
+    reloj.ahora -= 31
+    assert ingresar(cliente, EMAIL, CONTRASENA_PRUEBA).get_json()["error"] == (
+        "Demasiados intentos. Probá de nuevo en 2 minutos."
+    )
