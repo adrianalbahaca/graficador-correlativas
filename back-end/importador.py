@@ -97,9 +97,11 @@ class MateriaGuardada:
 @dataclass
 class EstadoBase:
     """
-    Lo que hace falta saber de la base para validar.
-    `progresos` (usuario → {codigo: estado}) sirve para contar quiénes quedarían
-    con inconsistencias en modo actualizar (agregado a lo que pide el TAD §7.1).
+    Lo que hace falta saber de la base para validar (TAD §7.1).
+    `materias` y `progresos` solo se llenan si la carrera existe. `progresos`:
+    usuario_id → {codigo: estado} con las materias regulares o aprobadas de cada
+    usuario que tiene progreso en la carrera (las que faltan están pendientes).
+    Sirve para contar quiénes quedarían con inconsistencias en modo actualizar.
     """
 
     carrera_existe: bool

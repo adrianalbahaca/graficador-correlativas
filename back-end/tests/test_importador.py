@@ -536,3 +536,24 @@ def test_error_importacion_y_contrasena_en_singular():
     assert str(models.ErrorImportacion(informe)) == "El archivo tiene 1 error. No se importó nada."
     with pytest.raises(models.ErrorValidacion, match="al menos 1 carácter\\.$"):
         models.validar_contrasena("", 1)
+
+
+def test_estado_base_coincide_con_el_tad(base_lcc):
+    """TAD §7.1: progresos = usuario_id → {codigo: estado}, solo si la carrera existe."""
+    with closing(db.conectar(base_lcc)) as con:
+        base = models.estado_base(con, "LCC")
+        nada = models.estado_base(con, "NOPE")
+    assert base.carrera_existe and len(base.materias) == 31
+    assert base.progresos == {
+        1: {
+            "R-111": "aprobada",
+            "R-112": "regular",
+            "R-113": "regular",
+            "R-122": "regular",
+            "R-123": "regular",
+        },
+        2: {"R-111": "aprobada", "R-121": "regular", "R-211": "regular"},
+    }
+    assert base.materias["R-111"].usuarios_con_progreso == 2
+    assert nada == EstadoBase(False)
+    assert nada.materias == {} and nada.progresos == {}
