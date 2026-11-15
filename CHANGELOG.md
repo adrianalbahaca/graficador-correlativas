@@ -2,6 +2,64 @@
 
 Cambios notables de Mapa de Carrera. La documentación detallada está en [`docs/`](docs/README.md).
 
+## 2026-11-14 — versión 4
+
+Rama `v4`. Contrato: [idea](docs/idea.md), [especificación](docs/especificacion.md) y [TAD](docs/tad.md). Entran los paquetes A (reglas en el back y cascada), C (límite de ingreso) y D (código por carrera e importador por comando), la simplificación del front y la migración a Tailwind.
+
+### Reglas en el back y cascada (paquete A)
+
+**Por qué:** las correlativas solo se revisaban en el front; con la API directa se podía aprobar una materia bloqueada, y quitar una aprobación dejaba a las que dependían de ella como estaban.
+
+- `back-end/reglas.py`: la regla de negocio pura (faltantes, cumple, mensajes, vista previa con cascada, validación de formato). Es la autoridad; `front-end/src/dominio/reglas.ts` es su espejo y los dos pasan los mismos casos (`pruebas-compartidas/`).
+- `PUT /api/progreso/` valida las reglas sobre el estado final: 409 `requisitos_incumplidos`, `confirmar_cascada` o `cascada_desactualizada`. Todo o nada, con `BEGIN IMMEDIATE`.
+- Nuevo `POST /api/progreso/vista-previa` (no escribe). `GET` y `PUT` suman `inconsistencias`.
+- La carga del plan se filtra por carrera; un código repetido en el pedido da 400.
+- Panel «Cargar notas»: selector **Pendiente / Regular / Aprobada** por fila, marca en vivo lo que vuelve a pendiente y, antes de guardar, el **aviso de cascada** (ModalCascada) con código, nombre y motivo.
+
+### Límite de ingreso (paquete C)
+
+- `limite_login.py` y la tabla `intento_login`: 5 fallos por email o 20 por IP en 15 minutos bloquean 15 minutos. `/api/auth/ingresar` responde 429 con `Retry-After` y el formulario muestra el mensaje.
+- Con un email inexistente se verifica igual contra un hash falso, para que el tiempo de respuesta no revele qué emails tienen cuenta.
+- Límites configurables con `MAPA_LOGIN_*`.
+
+### Código por carrera e importador (paquete D)
+
+- **Migración 2** (`database/migraciones/002_codigo_por_carrera.py`): `materia` gana `id` propio y el código pasa a ser único por carrera; todo apunta a `materia(id)`; `requisito_global` gana `carrera_id`; `usuario` gana `es_admin`. Tiene chequeos previos, huella antes y después, `foreign_key_check`, `integrity_check` y rollback; deja un respaldo antes. `esquema.sql` es ahora el esquema v2 completo y el original quedó en `migraciones/000_esquema_original.sql`.
+- `migrar.py --simular` prueba la migración sobre una copia temporal; `--base` apunta a otra base.
+- `importador.py` (puro) lee y valida un plan en CSV, con los mensajes del TAD §7.3 y detección de ciclos (Tarjan). `importar_plan.py` lo importa (`--modo crear|actualizar`, `--validar`, `--base`), con respaldo y en una transacción. En `actualizar` también actualiza el nombre y el plan de la carrera.
+- `admin.py hacer-admin|quitar-admin EMAIL`.
+- `docs/plantilla-plan.csv` y su guía.
+- Los endpoints `/api/planes/*` y la pantalla `/admin/planes` quedan fuera de v4 (D14).
+
+### Front más simple y Tailwind
+
+- `front-end/src/` pasa a la estructura de la especificación §3.1 (22 archivos sin contar pruebas): `api.ts`, `sesion.tsx`, `tema.tsx`, `ui.tsx`, `dominio/`, `mapa/`, `notas/` y `paginas/`. Se borraron `src/assets/`, `back-end/routes/correlativas.py` y `back-end/src/back_end/`; el back ya no se empaqueta (`uv` con `package = false`).
+- **Tailwind CSS v4** con `@tailwindcss/vite`, sin Preflight. Los 7 archivos `.css` se migraron uno por uno a utilidades y quedó uno solo, `src/estilos.css`, con los tokens, el tema oscuro y las pocas clases de componente (resaltador, botones, estados de la tarjeta, React Flow). Las 12 capturas de referencia siguieron idénticas píxel a píxel en cada paso (salvo las 2 del panel, que cambian a propósito por el selector, D18).
+- Preflight se evaluó al final y quedó apagado: cambiaba las 12 capturas.
+- Se corrigió que `[font:inherit]` pisara el tamaño y el peso de las utilidades (la × del aviso del mapa había perdido la negrita).
+
+### Pruebas y herramientas
+
+- Back: pytest y Ruff (144 pruebas: reglas, API de progreso, login, migración, importador, admin), con datos sintéticos.
+- Front: Vitest (dominio), Prettier con el plugin de Tailwind y Playwright con una API falsa: capturas en claro y oscuro, cascada (CA-16), 429 en el ingreso y conmutador de tema con `prefers-color-scheme` (CA-62).
+
+### Decisiones y desvíos
+
+- D16 a D19 (aprobadas el 14/11/2026): cascada secuencial por código, `intento_login` creada en cada migración, regenerar solo las 2 capturas del panel y el singular del aviso de cascada.
+- **Orden de etapas:** la reestructura del front (etapa 5) se hizo antes de la interfaz de la etapa 2, para escribir el panel nuevo directamente en la estructura final. No cambió el resultado.
+- `EstadoBase` del importador suma un campo `progresos` (el progreso por materia), que hace falta para contar los usuarios que quedarían con inconsistencias en `actualizar`.
+
+### Dependencias
+
+| Paquete | Cambio |
+|---|---|
+| `tailwindcss`, `@tailwindcss/vite` `^4.3.5` (front, dev) | **Entraron.** |
+| `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom` (front, dev) | **Entraron**: pruebas del dominio. |
+| `@playwright/test` `^1.65.1` (front, dev) | **Entró**: capturas y pruebas de punta a punta. |
+| `prettier`, `prettier-plugin-tailwindcss` (front, dev) | **Entraron**: formato. |
+| `pytest`, `ruff` (back, grupo dev) | **Entraron.** |
+| Flask, flask-cors, Werkzeug | Sin cambios. |
+
 ## 2026-11-09
 
 Dos cambios en el mismo día, uno encima del otro: primero el grafo por cuatrimestre y después el rediseño v3.
