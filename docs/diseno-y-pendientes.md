@@ -34,6 +34,12 @@ Los bocetos de referencia son `bocetos-v3-oscuro/`: `landing.html`, `ingresar.ht
 - **Límite de ingreso detrás de un proxy:** la IP sale de `request.remote_addr`. Si se publica detrás de un proxy inverso, todas las personas compartirían la IP del proxy; habría que configurar `ProxyFix` con la cantidad de proxies de confianza.
 - **Leyenda:** en `/mapa`, la leyenda flotante tapa en parte la etiqueta de la tercera fila.
 - **Nombres de las filas:** el panel agrupa por cuatrimestre absoluto («3.º cuatrimestre», como el boceto), mientras que el mapa rotula por año y cuatrimestre («2.º año, 1.º cuatrimestre»). Son la misma fila con dos nombres; convendría unificarlos.
+- **Del informe de verificación (sin implementar):**
+  - `npm audit` marca 9 vulnerabilidades moderadas, todas en dependencias de desarrollo (`minimatch` vía `typescript-eslint`); no llegan al build. Actualizar cuando salga la versión arreglada.
+  - `front-end/src/mapa/Grafo.tsx` tiene un estilo en línea, `style={{ fontSize: 12 }}`. No es un color (no viola CA-63), pero se podría pasar a una clase.
+  - CA-64 (resaltador) es manual y no se revisó a ojo; las capturas idénticas píxel a píxel no reemplazan esa revisión.
+  - La afirmación de que Preflight cambia las 12 capturas no la volvió a probar el Verificador.
+  - En los errores de CSV, «fila N» cuenta registros, no líneas físicas: si un nombre entre comillas tiene saltos de línea, la fila informada puede no coincidir con la línea del editor.
 
 ### Resueltos en v4
 
