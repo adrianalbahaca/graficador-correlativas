@@ -5,7 +5,6 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { MENSAJE_NOTA_INVALIDA, NOTA_MAXIMA, NOTA_MINIMA, parsearNota } from '../dominio/notas.ts'
 import { type Afectada, type Materia } from '../dominio/tipos.ts'
 import { Resaltado } from '../ui.tsx'
-import './modal-nota.css'
 
 interface PropsModal {
   materia: Materia
@@ -65,24 +64,26 @@ export function ModalNota({ materia, onConfirmar, onCancelar }: PropsModal) {
 
   return (
     <div
-      className="modal-backdrop"
+      className="absolute inset-0 z-60 flex items-center justify-center bg-overlay-fuerte"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onCancelar()
       }}
     >
       <form
-        className="modal"
+        className="w-[360px] rounded-2xl border border-borde bg-superficie-elevada p-6 shadow-card"
         role="dialog"
         aria-modal="true"
         aria-labelledby={idTitulo}
         onSubmit={confirmar}
         noValidate
       >
-        <h2 id={idTitulo}>
+        <h2 id={idTitulo} className="m-0 mb-1.5 text-[20px]">
           ¿Qué <Resaltado>nota</Resaltado> sacaste?
         </h2>
-        <p>{materia.nombre} · al aprobar desde la tarjeta</p>
-        <div className={error ? 'field field--error' : 'field'}>
+        <p className="m-0 mb-4 text-[14px] text-texto-secundario">
+          {materia.nombre} · al aprobar desde la tarjeta
+        </p>
+        <div className={error ? 'field field--error mb-3!' : 'field mb-3!'}>
           <label htmlFor={idNota}>
             Nota ({NOTA_MINIMA}–{NOTA_MAXIMA})
           </label>
@@ -107,7 +108,7 @@ export function ModalNota({ materia, onConfirmar, onCancelar }: PropsModal) {
             </p>
           )}
         </div>
-        <label className="chk">
+        <label className="chk mb-2">
           <input
             type="checkbox"
             checked={sinNota}
@@ -118,7 +119,7 @@ export function ModalNota({ materia, onConfirmar, onCancelar }: PropsModal) {
           />
           Aprobada sin nota
         </label>
-        <div className="modal-actions">
+        <div className="mt-2 flex justify-end gap-2.5">
           <button className="btn btn--secondary btn--sm" type="button" onClick={onCancelar}>
             Cancelar
           </button>
@@ -156,36 +157,41 @@ export function ModalCascada({ afectadas, aviso, guardando, onConfirmar, onCance
 
   return (
     <div
-      className="modal-backdrop"
+      className="absolute inset-0 z-60 flex items-center justify-center bg-overlay-fuerte"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onCancelar()
       }}
     >
-      <div className="modal modal--cascada" role="dialog" aria-modal="true" aria-labelledby={idTitulo}>
-        <h2 id={idTitulo}>
+      <div
+        className="flex max-h-[80%] w-[420px] flex-col rounded-2xl border border-borde bg-superficie-elevada p-6 shadow-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={idTitulo}
+      >
+        <h2 id={idTitulo} className="m-0 mb-1.5 text-[20px]">
           Vuelven a <Resaltado>pendiente</Resaltado>
         </h2>
         {aviso && (
-          <p className="modal__aviso" role="alert">
+          <p className="m-0 mb-4 text-[14px] text-error" role="alert">
             {aviso}
           </p>
         )}
-        <p>
+        <p className="m-0 mb-4 text-[14px] text-texto-secundario">
           {afectadas.length === 1
             ? 'Con este cambio, esta materia deja de cumplir sus requisitos:'
             : `Con este cambio, estas ${afectadas.length} materias dejan de cumplir sus requisitos:`}
         </p>
-        <ul className="cascada-lista">
+        <ul className="m-0 mb-3 list-none overflow-auto p-0 text-[13px]">
           {afectadas.map((a) => (
-            <li key={a.codigo}>
+            <li key={a.codigo} className="flex flex-col gap-0.5 border-b border-borde py-2">
               <strong>
                 {a.codigo} · {a.nombre}
               </strong>
-              <span>{a.mensaje}</span>
+              <span className="text-texto-secundario">{a.mensaje}</span>
             </li>
           ))}
         </ul>
-        <div className="modal-actions">
+        <div className="mt-2 flex justify-end gap-2.5">
           <button className="btn btn--secondary btn--sm" type="button" onClick={onCancelar}>
             Cancelar
           </button>
