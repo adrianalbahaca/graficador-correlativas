@@ -94,6 +94,30 @@ export function cambiosDelBorrador(materias: Materia[], borrador: Borrador): Cam
 }
 
 /**
+ * Borrador al cambiar lo guardado mientras el panel está abierto (por ejemplo, al
+ * regularizar desde una tarjeta): las filas que la persona no tocó (iguales a lo
+ * guardado antes) pasan a lo guardado ahora; las que tocó se conservan; las
+ * materias nuevas arrancan con lo guardado y las que ya no están se van.
+ */
+export function rebasarBorrador(borrador: Borrador, antes: Materia[], ahora: Materia[]): Borrador {
+  const viejo = borradorInicial(antes)
+  const nuevo = borradorInicial(ahora)
+  const igual = (a: FilaBorrador | undefined, b: FilaBorrador | undefined) =>
+    a !== undefined &&
+    b !== undefined &&
+    a.estado === b.estado &&
+    a.nota === b.nota &&
+    a.sinNota === b.sinNota
+  return Object.fromEntries(
+    ahora.map((m) => {
+      const fila = borrador[m.codigo]
+      const tocada = fila !== undefined && !igual(fila, viejo[m.codigo])
+      return [m.codigo, tocada ? fila : nuevo[m.codigo]]
+    }),
+  )
+}
+
+/**
  * Cuántas materias tienen una fila del borrador distinta de lo guardado
  * (estado, nota sin espacios en los bordes o «Sin nota»), contando las filas
  * inválidas, que también se perderían (TAD §8.4, D27).

@@ -13,6 +13,7 @@ import {
   NOTA_MAXIMA,
   NOTA_MINIMA,
   progresoDe,
+  rebasarBorrador,
   resultadoFila,
   type Borrador,
   type FilaBorrador,
@@ -128,6 +129,13 @@ interface PropsPanel {
  */
 export function PanelNotas({ materias, carrera, onGuardar, onPrevisualizar, onCerrar }: PropsPanel) {
   const [borrador, setBorrador] = useState<Borrador>(() => borradorInicial(materias))
+  // Si lo guardado cambia con el panel abierto (una tarjeta, un guardado), el borrador
+  // se ajusta: si no, una fila sin tocar quedaba con el estado viejo y Guardar lo revertía.
+  const [base, setBase] = useState(materias)
+  if (base !== materias) {
+    setBase(materias)
+    setBorrador((b) => rebasarBorrador(b, base, materias))
+  }
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errores, setErrores] = useState<string[]>([])

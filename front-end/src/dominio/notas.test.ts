@@ -9,6 +9,7 @@ import {
   MENSAJE_FALTA_NOTA,
   parsearNota,
   progresoDe,
+  rebasarBorrador,
   resultadoFila,
 } from './notas.ts'
 import type { Materia } from './tipos.ts'
@@ -107,5 +108,30 @@ describe('contarCambiosSinGuardar (TAD §8.4)', () => {
   it('«8 » sobre un 8 guardado no cuenta', () => {
     const b = { ...inicial, 'R-111': { ...inicial['R-111'], nota: '8 ' } }
     expect(contarCambiosSinGuardar(plan, b)).toBe(0)
+  })
+})
+
+describe('rebasarBorrador', () => {
+  const antes: Materia[] = [
+    { ...base, codigo: 'A', estado: 'pendiente', nota: null },
+    { ...base, codigo: 'B', estado: 'regular', nota: null },
+  ]
+  const ahora: Materia[] = [
+    { ...base, codigo: 'A', estado: 'regular', nota: null },
+    { ...base, codigo: 'B', estado: 'aprobada', nota: 9 },
+    { ...base, codigo: 'C', estado: 'pendiente', nota: null },
+  ]
+  it('las filas sin tocar siguen a lo guardado; las tocadas se quedan; suma y saca materias', () => {
+    const tocado = {
+      ...borradorInicial(antes),
+      B: { estado: 'aprobada' as const, nota: '7', sinNota: false },
+    }
+    expect(rebasarBorrador(tocado, antes, ahora)).toEqual({
+      A: { estado: 'regular', nota: '', sinNota: false },
+      B: { estado: 'aprobada', nota: '7', sinNota: false },
+      C: { estado: 'pendiente', nota: '', sinNota: false },
+    })
+    expect(rebasarBorrador(borradorInicial(antes), antes, ahora)).toEqual(borradorInicial(ahora))
+    expect(Object.keys(rebasarBorrador(tocado, antes, ahora.slice(2)))).toEqual(['C'])
   })
 })
