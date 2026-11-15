@@ -303,6 +303,34 @@ def _leer_global(codigo, cuatrimestre, v, error, lectura, n) -> reglas.Requisito
     return reglas.RequisitoGlobal(codigo, desde, hasta, v["global_estado"], v["global_descripcion"])
 
 
+def _comilla_sin_cerrar(texto: str, separador: str) -> int | None:
+    """
+    Fila donde empieza un campo entre comillas que llega al final del archivo
+    sin cerrarse, o None. Sigue las mismas reglas que `csv.reader` con el
+    dialecto por defecto (comilla `"` solo al empezar el campo, `""` adentro es
+    una comilla). Recorre el texto una vez: O(largo del archivo).
+    """
+    texto = texto.replace("\r\n", "\n").replace("\r", "\n")
+    fila, inicio, estado = 1, 0, "inicio"
+    for ch in texto:
+        if estado == "comillas":
+            if ch == '"':
+                estado = "cierre"
+            continue
+        if estado == "cierre" and ch == '"':
+            estado = "comillas"
+            continue
+        if ch == "\n":
+            fila, estado = fila + 1, "inicio"
+        elif ch == separador:
+            estado = "inicio"
+        elif estado == "inicio" and ch == '"':
+            estado, inicio = "comillas", fila
+        elif estado != "campo":
+            estado = "campo"
+    return inicio if estado == "comillas" else None
+
+
 def _leer(contenido: bytes | str) -> _Lectura:
     """Lee el archivo y valida cada fila por separado y entre filas (sin ciclos)."""
     lectura = _Lectura()
@@ -319,7 +347,21 @@ def _leer(contenido: bytes | str) -> _Lectura:
         lectura.archivo.append("El separador tiene que ser coma (,) o punto y coma (;).")
         return lectura
     separador = "," if comas >= puntos else ";"
-    registros = list(csv.reader(io.StringIO(texto, newline=""), delimiter=separador))
+    sin_cerrar = _comilla_sin_cerrar(texto, separador)
+    if sin_cerrar is not None:
+        lectura.archivo.append(
+            f"El archivo tiene comillas sin cerrar (desde la fila {sin_cerrar})."
+        )
+        return lectura
+    # Un campo nunca puede ser más largo que el archivo (el límite por defecto es menor).
+    csv.field_size_limit(MAX_BYTES)
+    registros: list[list[str]] = []
+    try:
+        for registro in csv.reader(io.StringIO(texto, newline=""), delimiter=separador):
+            registros.append(registro)
+    except csv.Error:
+        lectura.archivo.append(f"El archivo no es un CSV válido (fila {len(registros) + 1}).")
+        return lectura
     encabezado = [c.strip() for c in registros[0]]
     filas = [(n, r) for n, r in enumerate(registros[1:], start=2) if any(x.strip() for x in r)]
 

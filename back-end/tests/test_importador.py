@@ -402,3 +402,53 @@ def test_uso_incorrecto_sale_con_2(base_lcc, tmp_path, capsys):
     assert comando.main([str(tmp_path / "no-existe.csv"), *argv]) == 2
     v1 = crear_base(tmp_path / "v1.db", DATOS / "base_v1.sql")
     assert comando.main([str(PLANES / "lcc.csv"), *argv[:-1], str(v1)]) == 2
+
+
+# --- F1: CSV mal formado (TAD §7.3 y §7.4) ---------------------------------
+
+
+def test_comilla_sin_cerrar_en_archivo_chico_da_un_error_de_archivo():
+    informe = validar(f'{CAB}\nA,"Uno,,1\nB,Dos,,1\nC,Tres,,2\n')
+    assert informe.errores == ["El archivo tiene comillas sin cerrar (desde la fila 2)."]
+    assert not informe.valido
+
+
+def test_comilla_sin_cerrar_con_campo_mas_grande_que_el_limite_de_csv():
+    filas = "".join(f"B{k:05d},Materia número {k} de relleno,,1\n" for k in range(5000))
+    texto = f'{CAB}\nA,"Uno,,1\n{filas}'
+    assert 131_072 < len(texto.encode()) <= importador.MAX_BYTES
+    informe = validar(texto)
+    assert informe.errores == ["El archivo tiene comillas sin cerrar (desde la fila 2)."]
+
+
+def test_comilla_sin_cerrar_cuenta_filas_con_crlf_y_comillas_dobles():
+    texto = f'{CAB}\r\nA,"Uno, ""dos""",,1\r\nB,Dos,,1\r\nC,"Tres,,1\r\n'
+    assert validar(texto).errores == ["El archivo tiene comillas sin cerrar (desde la fila 4)."]
+
+
+def test_campo_entre_comillas_mas_largo_que_el_limite_por_defecto_no_rompe():
+    texto = f'{CAB}\nA,"{"x" * 200_000}",,1\n'
+    assert validar(texto).errores == ["Fila 2: el nombre tiene más de 200 caracteres."]
+
+
+def test_comillas_bien_cerradas_siguen_siendo_validas():
+    informe = validar(f'{CAB}\nA,"Bases de Datos, parte I",,1\nB,"Dice ""hola""",A,2\n')
+    assert informe.valido
+    assert [m.nombre for m in informe.plan.materias] == [
+        "Bases de Datos, parte I",
+        'Dice "hola"',
+    ]
+
+
+def test_otro_error_del_lector_csv_da_error_de_archivo(monkeypatch):
+    real = importador.csv.reader
+
+    def lector_que_falla(*args, **kwargs):
+        for n, registro in enumerate(real(*args, **kwargs), start=1):
+            if n == 3:
+                raise importador.csv.Error("roto")
+            yield registro
+
+    monkeypatch.setattr(importador.csv, "reader", lector_que_falla)
+    informe = validar(f"{CAB}\nA,Uno,,1\nB,Dos,,1\n")
+    assert informe.errores == ["El archivo no es un CSV válido (fila 3)."]
