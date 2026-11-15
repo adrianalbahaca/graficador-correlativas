@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ErrorApi } from '../api/cliente.ts'
-import { obtenerMaterias } from '../api/materias.ts'
-import { guardarCambios, obtenerProgreso } from '../api/progreso.ts'
-import { type CambioProgreso, type Carrera, type MateriaApi, type ProgresoApi } from '../api/tipos.ts'
+import { ErrorApi } from '../api.ts'
+import { guardarCambios, obtenerMaterias, obtenerProgreso, type Carrera, type ProgresoApi } from '../api.ts'
+import { type Cambio as CambioProgreso, type MateriaPlan as MateriaApi } from '../dominio/tipos.ts'
 import { useAuth } from '../auth/useAuth.ts'
 import { type Materia } from '../types/Materia.ts'
 

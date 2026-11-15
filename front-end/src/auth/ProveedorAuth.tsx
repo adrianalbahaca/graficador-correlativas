@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import * as apiAuth from '../api/auth.ts'
-import { type Usuario } from '../api/tipos.ts'
+import * as apiAuth from '../api.ts'
+import { type Usuario } from '../api.ts'
 import { AuthContext, type ValorAuth } from './contexto.ts'
 
 // Guarda quién está logueado. La sesión real es una cookie HttpOnly del

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { type CambioProgreso, type Carrera } from '../api/tipos.ts'
+import { type Carrera } from '../api.ts'
+import { type Cambio as CambioProgreso } from '../dominio/tipos.ts'
 import { Resaltado } from '../components/Resaltado.tsx'
 import { cuatrimestreDe } from '../mapa/codigoMateria.ts'
 import { estadoVisual } from '../mapa/estados.ts'

@@ -1,4 +1,4 @@
-import { type CambioProgreso } from '../api/tipos.ts'
+import { type Cambio as CambioProgreso } from '../dominio/tipos.ts'
 import { type Estado, type Materia } from '../types/Materia.ts'
 import { parsearNota } from './nota.ts'
 

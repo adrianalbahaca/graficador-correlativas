@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Usuario } from '../api/tipos.ts'
+import { type Usuario } from '../api.ts'
 
 // Avatar con la inicial del email. Al tocarlo, muestra el email y "Salir".
 export function MenuUsuario({ usuario, onSalir }: { usuario: Usuario; onSalir: () => void }) {

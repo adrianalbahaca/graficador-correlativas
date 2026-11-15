@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import { type Usuario } from '../api/tipos.ts'
+import { type Usuario } from '../api.ts'
 
 export interface ValorAuth {
   usuario: Usuario | null

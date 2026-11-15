@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  // URL del backend Flask. Por defecto http://localhost:5000 (ver api/cliente.ts).
+  // URL del backend Flask. Por defecto http://localhost:5000 (ver src/api.ts).
   readonly VITE_API_URL?: string
 }
 

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ErrorApi } from '../api/cliente.ts'
+import { ErrorApi } from '../api.ts'
 import { Campo } from '../components/Campo.tsx'
 import { useAuth } from './useAuth.ts'
 
