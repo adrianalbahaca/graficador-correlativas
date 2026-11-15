@@ -15,7 +15,7 @@ Etapa 2 del flujo (idea → **especificación** → implementación → verifica
 | **Simplificación del front** | De 59 archivos en 10 carpetas a ~25 en 5, sin perder modularidad. Se borra lo que no se usa. | `front-end/src/` |
 | **Tailwind CSS** | La evidencia dice que **sí es el estándar de facto** entre los frameworks CSS (ver §2.1). Se migra el CSS puro a Tailwind v4 **por etapas**, conservando los tokens claro/oscuro y la identidad visual, con capturas de pantalla para comprobar que todo se ve igual. | `front-end/src/estilos.css` y componentes |
 | **D. Carga de planes desde CSV** (sumado por Adrian el 14/11/2026) | Cargar un plan nuevo siguiendo un modelo: un CSV por carrera con código, nombre, correlativas y cuatrimestre (más requisitos opcionales). Validación completa sin escribir, errores por fila, importación todo o nada. En v4 **solo por comando**, para administradores (D14); endpoints y pantalla quedan para más adelante. | `back-end/importador.py`, `importar_plan.py`, `admin.py` |
-| **E. Selector de carreras** (pedido el 15/11/2026; decisiones D22–D27 **pendientes de Pedro**) | Elegir la carrera del mapa entre las cargadas, recordar la elección y mantener el progreso separado por carrera. Reusa `GET /api/carreras/`; casi todo el cambio es del front. Ver [§12](#12-paquete-e-selector-de-carreras-pedido-el-15112026). | `routes/carreras.py`, `front-end/src/` |
+| **E. Selector de carreras** (pedido el 15/11/2026; decisiones D22–D27 tomadas por Pedro el 15/11/2026) | Elegir la carrera del mapa entre las cargadas, recordar la elección y mantener el progreso separado por carrera. Reusa `GET /api/carreras/` (+ `porDefecto`); desplegable propio accesible (patrón APG), URL `/mapa/:codigo`, confirmación si hay cambios sin guardar. Ver [§12](#12-paquete-e-selector-de-carreras-pedido-el-15112026). | `routes/carreras.py`, `front-end/src/` |
 
 **Fuera de alcance** (igual que en la idea): pulido visual (leyenda sobre la fila 3, nombres de filas, aristas cruzadas, mensaje de login genérico) y sumar una segunda carrera real (el paquete D deja la herramienta, no los datos de otra carrera). También quedan fuera de v4 los endpoints y la pantalla para importar planes (etapa 4c, D14) y cambiar el mensaje del registro (D8).
 
@@ -145,11 +145,13 @@ front-end/src/
 ├── sesion.tsx          ProveedorSesion, useSesion, RutaProtegida (hoy auth/*, 4 archivos)
 ├── tema.tsx            ProveedorTema, useTema, BotonTema y lectura de localStorage (hoy theme/*, 5)
 ├── ui.tsx              piezas chicas compartidas: Marca, Resaltado, Campo, MenuUsuario
+├── SelectorCarrera.tsx desplegable de carreras (paquete E, D23)
 ├── dominio/
 │   ├── tipos.ts        Materia, Estado, Requisito, Faltante, EstadoVisual
 │   ├── reglas.ts       espejo de reglas.py   (+ reglas.test.ts)
 │   ├── codigos.ts      parseo R-xxx y cuatrimestre (hoy mapa/codigoMateria.ts)
-│   └── notas.ts        nota, borrador y resumen (+ notas.test.ts)
+│   ├── notas.ts        nota, borrador y resumen (+ notas.test.ts)
+│   └── carreras.ts     elegir carrera, teclado del desplegable, confirmación (paquete E; + carreras.test.ts)
 ├── paginas/
 │   ├── Landing.tsx
 │   ├── Ingresar.tsx    incluye los formularios de ingreso y registro
@@ -161,7 +163,7 @@ front-end/src/
 └── notas/
     ├── useProgreso.ts  carga, guarda, vista previa y confirmación de cascada
     ├── PanelNotas.tsx  panel «Cargar notas» con sus filas
-    └── Modales.tsx     ModalNota + ModalCascada (nuevo)
+    └── Modales.tsx     ModalNota + ModalCascada (nuevo) + ModalCambioCarrera (paquete E)
 ```
 
 **Criterio para que algo tenga su propio archivo:** una responsabilidad que se entiende sola **y** (se usa desde dos o más lugares **o** pasa de ~200 líneas). Contexto, proveedor y hook de un mismo tema van juntos. Componentes que solo usa un padre viven en el archivo del padre.
@@ -530,7 +532,7 @@ Cada uno es comprobable con una prueba automática salvo que diga «manual». «
 ### Tailwind
 
 - **CA-60** `tailwindcss` y `@tailwindcss/vite` en `package.json`; un único archivo de estilos `src/estilos.css`.
-- **CA-61** Las capturas de Playwright de la etapa 0 (con las 2 del panel regeneradas según D18) coinciden en claro y oscuro con **`maxDiffPixels: 0`** (`threshold` por defecto), configurado en `expect.toHaveScreenshot` de `playwright.config.ts`.
+- **CA-61** Las capturas de Playwright de la etapa 0 (con las 2 del panel regeneradas según D18 y, desde la etapa E3 del paquete E, las 6 `mapa-*` regeneradas según D26) coinciden en claro y oscuro con **`maxDiffPixels: 0`** (`threshold` por defecto), configurado en `expect.toHaveScreenshot` de `playwright.config.ts`.
 - **CA-62** El conmutador de tema sigue funcionando y sin elección se respeta `prefers-color-scheme` (prueba de Playwright emulando el esquema de color).
 - **CA-63** Desde la raíz del repo, `git grep -nE '#[0-9a-fA-F]{3,6}' -- 'front-end/src/*.tsx' 'front-end/src/*.ts'` no encuentra colores sueltos (sale con código 1).
 - **CA-64** (manual) El resaltador de punta chata se ve igual en títulos, botones y enlaces.
@@ -569,8 +571,6 @@ Cada uno es comprobable con una prueba automática salvo que diga «manual». «
 
 ### Decisiones tomadas
 
-Las decisiones D22–D27 del paquete E (selector de carreras) **no están tomadas**: están en [§12.8 Decisiones pendientes de Pedro](#128-decisiones-pendientes-de-pedro).
-
 Aprobadas por **Adrian el 14/11/2026 a las 21:12 (hora de Argentina, UTC-3)**: todas tal como estaban propuestas, con las precisiones de D6, D8 y D14.
 
 | # | Tema | Decisión tomada | Descartado |
@@ -597,6 +597,17 @@ Aprobadas por **Adrian el 14/11/2026 a las 21:12 (hora de Argentina, UTC-3)**: t
 | **D20** | Formato de la migración 2 (§3.1, §5.2) | Es un módulo Python, `database/migraciones/002_codigo_por_carrera.py`, y no un `.sql`: tiene que hacer los chequeos previos sin escribir, poner `foreign_keys=OFF` fuera de la transacción, manejar `BEGIN`/`COMMIT`/`ROLLBACK` a mano y comparar la huella; `executescript` hace un `COMMIT` implícito y rompería el todo o nada. Aprobada por Adrian el 14/11/2026. | Un `.sql` aplicado con `executescript`. |
 | **D21** | `importar_plan.py --modo crear` sin `--nombre` o `--plan` (N2 de la re-verificación) | Es uso incorrecto: código de salida **2** y, como última línea de stderr, «Error de uso: Con --modo crear hacen falta --nombre y --plan.» (después de la línea de uso de `argparse`). Se chequea antes de leer el CSV; mismo mensaje si falta uno o los dos; con `actualizar` siguen siendo opcionales (§6.4, CA-91). Aprobada por Adrian el 15/11/2026. | Código 1 con un resumen que no culpe al archivo («Hay 2 errores. No se importó nada.»). |
 
+**Paquete E (selector de carreras):** decisiones tomadas por **Pedro el 15/11/2026** (pasadas por el CEO el mismo día a las 15:38, hora de Argentina, UTC-3). Detalle en [§12](#12-paquete-e-selector-de-carreras-pedido-el-15112026).
+
+| ID | Tema | Decisión | Descartado |
+|---|---|---|---|
+| **D22** | Origen de la lista de carreras | Reusar `GET /api/carreras/`, público, orden por `codigo`, y sumar `porDefecto` (sale de `MAPA_CARRERA_DEFECTO`). Tomada por Pedro el 15/11/2026 (la propuesta). | Dejarlo igual y tomar la primera por código (IE quedaría por defecto); exigir sesión; endpoint aparte `GET /api/carreras/defecto`. |
+| **D23** | Control para elegir la carrera | **Desplegable propio** con el patrón *select-only combobox* de la APG (`role="combobox"` + `role="listbox"`, `aria-activedescendant`, typeahead de 500 ms, Tab cierra sin elegir), en `SelectorCarrera.tsx` dentro de la píldora 🎓; lógica de teclado pura en `dominio/carreras.ts` (§12.3). Tomada por Pedro el 15/11/2026 (alternativa a). | `<select>` nativo (la propuesta); el patrón viejo «botón + listbox» y `role="menu"`; pestañas o botones segmentados; pantalla previa `/carreras`. |
+| **D24** | Carrera por defecto y recordarla | URL `/mapa/:codigo` como fuente de verdad + última elegida en `localStorage['mapa-carrera:carrera']` para `/mapa`; si no, `porDefecto`, y si no, la primera. Tomada por Pedro el 15/11/2026 (la propuesta). | Solo `localStorage`; guardarla en la cuenta (`usuario.carrera_preferida`, migración v3); solo URL sin recordar. |
+| **D25** | Progreso separado por carrera | El back queda como está (ya filtra y valida por carrera) y se suman pruebas (CA-95, CA-96); el front manda siempre `?carrera=`. Tomada por Pedro el 15/11/2026 (la propuesta). | `?carrera=` obligatorio con 400 `falta_carrera`; columna `carrera_id` en `progreso`. |
+| **D26** | Una carrera / ninguna | Una: el desplegable con una opción, sin caso especial. Ninguna: sin selector, «Todavía no hay ninguna carrera cargada.» + ayuda, «Cargar notas» deshabilitado. Las 6 capturas `mapa-*` se regeneran una vez (el chevron nativo no se puede igualar); las otras 6 no cambian. Tomada por Pedro el 15/11/2026 (la propuesta, ajustada al desplegable propio). | Mostrar solo «🎓 LCC» como texto; desplegable deshabilitado; redirigir a `/` sin carreras; intentar copiar el chevron nativo para no regenerar. |
+| **D27** | Cambiar de carrera con cambios sin guardar | Confirmación «¿Cambiar de carrera?» con singular/plural, «Seguir en A» (foco) / «Descartar y cambiar»; sin cambios, cambia directo. Selector deshabilitado (`aria-disabled`) mientras se guarda («Esperá a que termine de guardar.») o hay un diálogo abierto («Respondé el aviso abierto antes de cambiar de carrera.»), incluida la cascada (§12.7). Tomada por Pedro el 15/11/2026 (alternativa a). | Deshabilitar el selector con el panel abierto (la propuesta); cambiar sin preguntar descartando el borrador. |
+
 ### Riesgos
 
 - **Migración con datos reales:** es lo más delicado. Mitigación: chequeos previos, transacción, huella, respaldo y `--simular` sobre una copia **antes** de correrla sobre `mapa.db`.
@@ -612,7 +623,7 @@ Aprobadas por **Adrian el 14/11/2026 a las 21:12 (hora de Argentina, UTC-3)**: t
 
 ## 12. Paquete E: selector de carreras (pedido el 15/11/2026)
 
-Objetivo: que el mapa deje de estar fijo en LCC y se pueda elegir cualquier carrera cargada (por ejemplo, Ingeniería Eléctrica importada con el paquete D). Es un paquete chico: **casi todo lo necesario ya existe en el código** y lo que falta es sobre todo del front. Las decisiones de esta sección están en [§12.8](#128-decisiones-pendientes-de-pedro) y **todavía no están tomadas**: el texto describe la propuesta de cada una y dónde cambia si Pedro elige otra.
+Objetivo: que el mapa deje de estar fijo en LCC y se pueda elegir cualquier carrera cargada (por ejemplo, Ingeniería Eléctrica importada con el paquete D). Es un paquete chico: **casi todo lo necesario ya existe en el código** y lo que falta es sobre todo del front. Las decisiones D22–D27 las tomó **Pedro el 15/11/2026** (ver [§12.8](#128-decisiones-tomadas-del-paquete-e) y la tabla de [§11](#decisiones-tomadas)).
 
 ### 12.1 Qué hay hoy (revisado en el código, rama `selector-carreras` desde `f474f58`)
 
@@ -622,16 +633,18 @@ Objetivo: que el mapa deje de estar fijo en LCC y se pueda elegir cualquier carr
 | `obtenerCarreras()` en `front-end/src/api.ts` | **Ya existe**, pero nadie la llama. | Usarla en el mapa. |
 | `?carrera=` en materias, progreso, vista previa y guardar | El front ya lo manda en todos los pedidos; el back lo valida con `carrera_pedida()` (404 «Esa carrera no existe.»). Si falta, el back usa `CARRERA_DEFECTO` (LCC). | Nada en el back (D25). |
 | Progreso separado por carrera | **Ya está:** `_leer_progreso` filtra con `JOIN materia … WHERE m.carrera_id = ?`; `guardar_progreso` y `vista_previa` cargan solo el plan de esa carrera y traducen código → `materia.id` dentro de ella; un código de otra carrera da 400 «La materia 'X' no existe en esta carrera.» (`reglas.py`). | Solo pruebas (CA-95, CA-96). |
-| Selector en `MapaPagina.tsx` | Hay una píldora 🎓 con un `<select aria-label="Carrera">` con una sola opción, `onChange` vacío, y `const CARRERA = 'LCC'` fijo. | Llenarlo con la lista y que cambie la carrera. |
-| `useProgreso(codigoCarrera)` | Recarga materias y progreso cuando cambia el código y descarta la respuesta vieja (`vigente`). **Pero** no vuelve `cargando` a `true` ni vacía `materias`: durante la carga se sigue viendo el mapa de la carrera anterior. `guardar` no tiene esa guarda. | Reiniciar el estado al cambiar de carrera (§12.5). |
-| `PanelNotas` | Es un `<aside>` **no modal**: con el panel abierto se puede usar el encabezado. Su `borrador` se arma una sola vez con las materias del montaje. | Si se cambiara de carrera con el panel abierto, el borrador quedaría con los códigos de la carrera anterior. Lo resuelve D27. |
+| Selector en `MapaPagina.tsx` | Píldora 🎓 con un `<select aria-label="Carrera">` **nativo**, una sola opción (texto `LCC`), `onChange` vacío y `const CARRERA = 'LCC'` fijo. Cerrado, Chromium dibuja su propio chevron (se ve en `mapa-*.png`). | Reemplazarlo por el desplegable propio (D23). |
+| `MenuUsuario` en `ui.tsx` | Ya resuelve «clic afuera» (`mousedown` en `document`) y `Escape` para cerrar. | Se reusa el mismo patrón. |
+| `useProgreso(codigoCarrera)` | Recarga cuando cambia el código y descarta la respuesta vieja (`vigente`). **Pero** no vuelve `cargando` a `true` ni vacía `materias`: durante la carga se sigue viendo el mapa de la carrera anterior. `guardar` no tiene esa guarda. | Reiniciar el estado al cambiar de carrera (§12.5). |
+| `PanelNotas` | `<aside>` **no modal**: con el panel abierto se puede usar el encabezado. Su `borrador` se arma una sola vez al montarse. | Avisar cuántos cambios sin guardar tiene, para la confirmación de D27. |
+| `ModalNota` / `ModalCascada` | `role="dialog"`, `aria-modal="true"`, pero el fondo oscuro es `absolute inset-0` **dentro del lienzo**: no tapa el encabezado, así que el selector sigue al alcance del mouse. | Deshabilitar el selector mientras haya un diálogo abierto (§12.6). |
 | Base de prueba `/workspace/planes/mapa-prueba-ie.db` (leída en modo solo lectura) | Esquema v2 (`user_version = 2`), **una sola carrera: IE** (Ingeniería Eléctrica, plan 2014), 48 materias (5 por cuatrimestre del 1 al 9 y 3 en el 10), 64 correlativas, 4 requisitos, 0 globales, 1 usuario, sin progreso. **No tiene LCC.** | Con esa base, el front de hoy (fijo en LCC) muestra «Esa carrera no existe.». El selector lo arregla (D22, D24). |
 
-### 12.2 Lista de carreras: endpoint
+### 12.2 Lista de carreras: endpoint (D22)
 
 Se **reusa** `GET /api/carreras/`. No hay endpoint nuevo.
 
-- **Autenticación:** público, sin sesión, igual que hoy y que `GET /api/materias/` (D22). La lista no tiene datos de usuarios.
+- **Autenticación:** público, sin sesión, igual que hoy y que `GET /api/materias/`. La lista no tiene datos de usuarios.
 - **Respuesta 200:** un arreglo, ordenado por `codigo` (orden de texto de SQLite, distingue mayúsculas, igual que hoy):
   ```json
   [
@@ -643,92 +656,208 @@ Se **reusa** `GET /api/carreras/`. No hay endpoint nuevo.
 - **Errores:** ninguno propio. Si la base falla, el 500 genérico de la app. El front muestra el mensaje de `ErrorApi` (por ejemplo, «No se pudo conectar con el servidor. ¿Está corriendo el backend?»).
 - **El resto de la API no cambia:** `GET /api/materias/`, `GET|PUT /api/progreso/` y `POST /api/progreso/vista-previa` siguen recibiendo `?carrera=CODIGO`. El front lo manda **siempre explícito** (nunca depende de `CARRERA_DEFECTO`).
 
-### 12.3 Dónde va el selector y cómo se ve
+### 12.3 El desplegable de carreras (D23)
 
-- **Lugar:** el mismo de hoy, en el encabezado de `MapaPagina`, dentro de la píldora 🎓 (`inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-borde bg-fondo px-3 py-1.5 text-[13px] font-semibold text-texto`). No se agrega otra barra.
-- **Componente:** `SelectorCarrera` en `front-end/src/ui.tsx` (archivo de componentes chicos que ya existe; no suma archivos). Props: `carreras: Carrera[]`, `valor: string`, `deshabilitado: boolean`, `motivo?: string`, `onCambiar: (codigo: string) => void`. No pide nada a la API: la página le pasa la lista.
-- **Control:** `<select>` nativo (D23). Teclado gratis y accesible: Tab llega al control, flechas/Inicio/Fin cambian la opción, Enter/Espacio abren la lista en los navegadores que la despliegan.
-- **Etiqueta:** `<label>` real con `htmlFor`, texto «Carrera», oculto a la vista con `sr-only` (el 🎓 queda `aria-hidden="true"`). Reemplaza al `aria-label` de hoy; el nombre accesible sigue siendo «Carrera».
-- **Texto de cada opción:** `«{codigo} · {nombre}»` (por ejemplo, «IE · Ingeniería Eléctrica»). El `<select>` lleva `max-w-64 truncate bg-transparent` para que un nombre largo no rompa el encabezado; la píldora conserva `title="Carrera activa: {nombre} (plan {plan})"`.
-- **Foco:** el aro global de `:focus-visible` de `estilos.css` (2 px, `--color-resaltador-violeta`); no hace falta nada propio.
-- **Deshabilitado:** `disabled` + `title` con el motivo (ver §12.6) y `opacity-60 cursor-not-allowed`.
+**Patrón elegido:** *select-only combobox* de la ARIA Authoring Practices Guide (APG), <https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/>. Es el patrón que la APG recomienda para «elegir un valor de una lista cerrada sin escribir texto libre», que es exactamente esto. Se descarta el viejo «botón + listbox» (*collapsible dropdown listbox*): la propia APG lo marca como no recomendado y lo reemplazó por este. Tampoco es un `menu` (un menú ejecuta acciones; acá se elige un valor).
 
-### 12.4 Carrera por defecto y recordar la elección
+**Archivos** (sin pasar el límite de CA-50/CA-104, ver [§12.9](#129-plan-por-etapas-paquete-e)):
 
-Propuesta (D24): **la URL manda** y `localStorage` solo resuelve `/mapa` sin código.
+- `front-end/src/SelectorCarrera.tsx` (nuevo, al lado de `ui.tsx`): el componente, con sus efectos (clic afuera, desplazar la opción activa a la vista). No llama a la API.
+- `front-end/src/dominio/carreras.ts` (nuevo): la lógica pura del teclado y de la búsqueda por escritura (`teclaDesplegable`, `buscarOpcion`), más `elegirCarrera` y compañía ([TAD §8](tad.md#8-carreraelegida-front)). Se prueba con Vitest sin DOM. No hace falta un hook aparte: el componente guarda `{abierto, activa, busqueda, ultimaTecla}` en un `useState` y aplica `teclaDesplegable`.
+- `ui.tsx` no crece.
+
+**Props:** `carreras: Carrera[]`, `valor: string` (código elegido), `motivoDeshabilitado: string | null` (`null` = habilitado), `onElegir: (codigo: string) => void` (solo se llama si el código es **distinto** del actual).
+
+#### Estructura y ARIA
+
+```html
+<span id="{idEtiqueta}" class="sr-only">Carrera</span>
+<div class="relative">                                  <!-- contenedor para «clic afuera» -->
+  <div role="combobox" tabindex="0"
+       aria-labelledby="{idEtiqueta}"
+       aria-haspopup="listbox"
+       aria-controls="{idLista}"
+       aria-expanded="true|false"
+       aria-activedescendant="{idOpcionActiva}"         <!-- solo si está abierto -->
+       aria-disabled="true"                             <!-- solo si está deshabilitado -->
+       aria-describedby="{idMotivo}"                    <!-- solo si está deshabilitado -->
+       title="Carrera activa: {nombre} (plan {plan})"   <!-- o el motivo, si está deshabilitado -->
+       class="píldora …">
+    <span aria-hidden="true">🎓</span>
+    <span>{codigo}</span>
+    <svg aria-hidden="true">…chevron…</svg>
+  </div>
+  <span id="{idMotivo}" class="sr-only">{motivo}</span>  <!-- solo si está deshabilitado -->
+  <ul role="listbox" id="{idLista}" aria-labelledby="{idEtiqueta}" tabindex="-1" hidden={!abierto}>
+    <li role="option" id="{idLista}-{codigo}" aria-selected="true|false">…</li>
+  </ul>
+</div>
+```
+
+- **Nombre accesible:** «Carrera» (por `aria-labelledby`; la etiqueta es `sr-only` porque visualmente la píldora ya lo dice con el 🎓). El **valor** que anuncia el lector es el texto del combobox: el código (`LCC`).
+- **Foco:** queda **siempre en el combobox**; la opción activa se indica con `aria-activedescendant` (no hay foco *roving* en las opciones). Es lo que hace el ejemplo de la APG y evita mover el foco del DOM al abrir y cerrar.
+- **`aria-selected="true"`** solo en la opción de la carrera actual (no en la activa). La activa se marca con `data-activa="true"` para el estilo.
+- Los `id` salen de `useId()` (un solo selector por página, pero sin `id` fijos).
+- `sr-only`: utilidad de Tailwind (`theme`+`utilities`, sin Preflight; existe igual).
+
+#### Teclado
+
+Estado: `abierto`, `activa` (índice de la opción con foco visual), `busqueda` (texto acumulado) y `ultimaTecla` (ms). Al abrir, `activa` = la carrera actual salvo que la tecla diga otra cosa.
+
+| Tecla | Cerrado | Abierto |
+|---|---|---|
+| ↓ | Abre; activa = actual. | Activa la siguiente (sin dar la vuelta en la última). |
+| ↑ | Abre; activa = actual. | Activa la anterior (sin dar la vuelta en la primera). |
+| Alt + ↓ | Abre; activa = actual. | — |
+| Alt + ↑ | — | Elige la activa y cierra. |
+| Enter | Abre; activa = actual. | Elige la activa y cierra. |
+| Espacio | Abre; activa = actual. | Si hay `busqueda` en curso, es parte de la búsqueda; si no, elige la activa y cierra. |
+| Inicio / Fin | Abre y activa la primera / la última. | Activa la primera / la última. |
+| Esc | — (no hace nada; no se come el `Escape`). | Cierra **sin cambiar**. |
+| Tab / Mayús+Tab | Navegación normal. | Cierra **sin cambiar** y deja seguir el foco (no se llama `preventDefault`). |
+| Letra, número o signo imprimible | Abre y activa la primera que coincida. | Activa la primera que coincida. |
+| RePág / AvPág | — | No se implementan (pocas carreras; APG las marca como opcionales). |
+
+- **Tab cierra sin elegir** (la APG elige la activa con Tab). Se aparta a propósito: elegir una carrera navega y puede abrir la confirmación de D27; que eso pase solo por salir del control con Tab sería una sorpresa. Elegir es siempre Enter, Espacio, Alt+↑ o clic.
+- **Búsqueda por escritura (*typeahead*):** cada carácter imprimible se suma a `busqueda`; si pasaron **más de 500 ms** desde la tecla anterior, `busqueda` se reinicia antes de sumar (el mismo tiempo que el ejemplo de la APG). Coincide una opción si `codigo` o `nombre` **empiezan** con `busqueda`, sin distinguir mayúsculas ni tildes (`normalize('NFD')` sin marcas, `toLocaleLowerCase('es')`). Se busca desde la opción **siguiente** a la activa y se da la vuelta (así, apretar la misma letra varias veces recorre las que empiezan con ella); si `busqueda` tiene más de un carácter, se busca desde la activa inclusive. Sin coincidencia, `activa` no cambia.
+- Elegir la carrera que ya está elegida solo cierra (no navega ni pregunta).
+- Las teclas que maneja el componente llaman a `preventDefault` (para que ↑/↓/Espacio no desplacen la página), salvo Tab.
+- **Deshabilitado:** ninguna tecla abre; Tab funciona normal (el control sigue siendo enfocable, ver más abajo).
+
+#### Mouse y foco
+
+- Clic (`mousedown` con botón principal) en el combobox: abre o cierra.
+- Pasar el mouse por una opción la marca como activa; clic en una opción la elige y cierra.
+- **Clic afuera:** `mousedown` en `document` fuera del contenedor `relative` → cierra **sin cambiar**, igual que `MenuUsuario`. El foco queda donde el usuario hizo clic (no se le roba).
+- **Al cerrar** por Enter, Espacio, Alt+↑, Esc o clic en una opción, el foco **vuelve al combobox** (en la práctica nunca salió; si la elección abre la confirmación de D27, el foco pasa al diálogo y vuelve al combobox al cerrarlo).
+- Si el combobox pierde el foco por otra causa (por ejemplo, Tab), se cierra sin cambiar.
+- La opción activa se desplaza a la vista con `scrollIntoView({ block: 'nearest' })`.
+
+#### Estilo (Tailwind v4, tokens de `@theme`, claro y oscuro)
+
+Todos los colores salen de tokens que ya cambian solos con `data-theme` (no hace falta `dark:`).
+
+- **Combobox (es la píldora):** `inline-flex cursor-pointer items-center gap-1.5 rounded-full border-[1.5px] border-borde bg-fondo px-3 py-1.5 text-[13px] font-semibold text-texto select-none hover:border-resaltador-violeta aria-expanded:border-resaltador-violeta`. Son las mismas clases de la píldora de hoy más `cursor-pointer`, `select-none` y el borde violeta al pasar el mouse o con la lista abierta. El foco usa el aro global `:focus-visible` de `estilos.css` (2 px `--color-resaltador-violeta`, `outline-offset: 2px`), que sigue el `rounded-full`.
+- **Texto cerrado:** solo el código (`LCC`), como hoy.
+- **Chevron:** SVG en línea de 12 × 12, `aria-hidden="true"`, `stroke="currentColor"`, `stroke-width="2"`, `fill="none"`, trazo `M3 4.5 L6 7.5 L9 4.5`, clases `size-3 shrink-0 text-texto-secundario transition-transform`, y `rotate-180` cuando está abierto.
+- **Lista:** `absolute top-[calc(100%+8px)] left-0 z-40 m-0 max-h-72 min-w-[280px] list-none overflow-auto rounded-xl border border-borde bg-superficie-elevada p-1.5 shadow-card` (mismo aspecto que el menú de `MenuUsuario`).
+- **Opción:** `flex cursor-pointer items-baseline gap-2 rounded-lg px-3 py-2 text-[13px] text-texto data-[activa=true]:bg-foco aria-selected:font-bold`. Contenido: `<span class="w-4 text-resaltador-violeta" aria-hidden="true">✓</span>` (solo si `aria-selected`; si no, un `span` vacío del mismo ancho), `<span>{codigo} · {nombre}</span>`, y `<span class="ml-auto pl-3 text-[12px] font-normal text-texto-secundario">Plan {plan}</span>`.
+- **Deshabilitado:** se usa **`aria-disabled="true"` y no `disabled`** (un `div` no tiene `disabled`, y la APG recomienda que un control deshabilitado por un motivo pasajero **siga enfocable** para que el lector anuncie el motivo). Clases: `aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:border-borde`. El motivo va en `title` (tooltip con el mouse) y en `aria-describedby` → `span.sr-only` (teclado y lector). Opacidad y cursor son los mismos que `button:disabled` en `estilos.css`.
+
+#### Capturas de referencia (D26)
+
+**Con una sola carrera, las capturas del mapa cambian.** Hoy la píldora muestra «🎓 LCC» con el chevron **nativo** que dibuja Chromium dentro del `<select>` (más el relleno interno del `<select>`). El chevron SVG propio y el texto en un `span` no van a coincidir píxel a píxel, y no conviene intentar copiar el dibujo nativo (depende de la versión de Chromium). Por eso:
+
+- Cambian **las 6 capturas `mapa-*`**: `mapa`, `mapa-panel` y `mapa-modal`, en claro y oscuro. Las otras 6 (`landing`, `ingresar`, `crear-cuenta` × 2) **no cambian** y tienen que seguir dando `maxDiffPixels: 0`.
+- **Cómo se regeneran** (etapa E3, como en D18): 1) correr `npx playwright test e2e/visual.spec.ts` y guardar el informe (`npx playwright show-report`) con las 6 diferencias; 2) revisar que la diferencia esté **solo en el encabezado** (la píldora y, a lo sumo, el corrimiento horizontal de «Aprobadas…»); 3) `npx playwright test e2e/visual.spec.ts -g "mapa" --update-snapshots`; 4) volver a correr todo sin `--update-snapshots` y ver 12/12 en verde; 5) commitear las 6 PNG en un commit aparte «test: regenerar capturas del mapa por el selector de carreras (D26)», con las imágenes viejas y nuevas adjuntas para que Pedro las apruebe.
+- Se actualiza el comentario de `e2e/visual.spec.ts` (excepciones D18 y D26) y CA-61 deja de valer para esas 6 capturas, que pasan a ser la referencia nueva.
+
+### 12.4 Carrera por defecto y recordar la elección (D24)
+
+**La URL manda** y `localStorage` solo resuelve `/mapa` sin código.
 
 - Ruta nueva protegida `/mapa/:codigo` (en `RutaProtegida`, como `/mapa`). `/mapa` sigue existiendo y **redirige** (`replace`) a `/mapa/{elegida}`.
-- Al cambiar el selector: `navigate('/mapa/' + codigo)` (entrada nueva en el historial: «Atrás» vuelve a la carrera anterior) y se guarda el código en `localStorage['mapa-carrera:carrera']` (mismo prefijo que el tema). Sin `localStorage` (modo privado estricto) no pasa nada: vale para la visita, igual que en `tema.tsx`.
+- Al elegir otra carrera (después de la confirmación de D27, si hace falta): `navigate('/mapa/' + codigo)` (entrada nueva en el historial: «Atrás» vuelve a la carrera anterior) y se guarda el código en `localStorage['mapa-carrera:carrera']` (mismo prefijo que el tema). Sin `localStorage` (modo privado estricto) no pasa nada: vale para la visita, igual que en `tema.tsx`.
 - **Cuál se elige** (función pura `elegirCarrera`, [TAD §8](tad.md#8-carreraelegida-front)), en este orden:
   1. el `:codigo` de la URL, si existe en la lista;
-  2. si no hay código en la URL: el guardado en `localStorage`, si existe en la lista;
+  2. si no hay código en la URL o no existe: el guardado en `localStorage`, si existe en la lista;
   3. la que tiene `porDefecto: true`;
   4. la primera de la lista (orden por código).
 - `:codigo` que no está en la lista (por ejemplo `/mapa/XYZ`): se redirige (`replace`) a la que salga de los pasos 2 a 4 y se muestra el aviso «La carrera XYZ no existe; se muestra LCC.» (con los códigos reales). Un código guardado que ya no existe se ignora en silencio.
 - La comparación es exacta (distingue mayúsculas), como `buscar_carrera`: `/mapa/lcc` no es LCC.
+- «Atrás» con cambios sin guardar en el panel **no** pregunta (D27 cubre solo el selector; ver Riesgos de §12.10).
 
-### 12.5 Progreso separado por carrera y cambio de carrera en el front
+### 12.5 Progreso separado por carrera y cambio de carrera en el front (D25)
 
 - **Back:** sin cambios; ya filtra y valida por carrera (§12.1). Las pruebas CA-95 y CA-96 lo dejan fijo. El progreso de cada carrera se conserva: cambiar de carrera no borra ni toca nada.
 - **`useProgreso`:** al cambiar `codigoCarrera`, en el mismo render: `cargando = true`, `materias = []`, `error = null`; se descartan las respuestas de la carrera anterior (también la de `guardar`/`previsualizar`, con la misma guarda `vigente` o un `AbortController`). Así nunca se ve un mapa de LCC con el título de IE, ni se guarda en una carrera lo que se armó en otra.
-- **`MapaPagina`:** monta el contenido del mapa con `key={codigo}` (lienzo, panel y modales), así cada carrera arranca con su estado limpio (encuadre, materia seleccionada, borrador).
+- **`MapaPagina`:** al cambiar de carrera cierra el panel (`panelAbierto = false`) y monta el lienzo, el panel y los modales con `key={codigo}`, así cada carrera arranca con su estado limpio (encuadre, materia seleccionada, borrador). El encabezado (con el selector) **no** lleva esa `key`: no se desmonta y el foco queda en el combobox.
 
-### 12.6 Una sola carrera, ninguna, y cambios pendientes
+### 12.6 Una sola carrera, ninguna, y cuándo se deshabilita (D26, D27)
 
-| Situación | Comportamiento (propuesta) | Decisión |
+| Situación | Comportamiento | Decisión |
 |---|---|---|
-| Cargando la lista | En el lienzo, `role="status"`: «Cargando las carreras…». No se pide materias ni progreso hasta tener la carrera elegida. | — |
+| Cargando la lista | En el lienzo, `role="status"`: «Cargando las carreras…». No se pide materias ni progreso hasta tener la carrera elegida. El selector no se muestra. | — |
 | Error al cargar la lista | En el lienzo, `role="alert"`: el mensaje de `ErrorApi`. El selector no se muestra. | — |
 | **Ninguna carrera** (`[]`) | En el lienzo, `role="status"`: «Todavía no hay ninguna carrera cargada.» y debajo, en `text-texto-secundario`: «Se carga con `python importar_plan.py` (ver el README).». El selector no se muestra, «Cargar notas» queda deshabilitado y **no** se llama a `/api/materias/` ni a `/api/progreso/`. | D26 |
-| **Una sola carrera** | El `<select>` se muestra igual que hoy, habilitado, con una sola opción. No hay caso especial y las capturas de referencia no cambian. | D26 |
-| Dos o más | Selector normal. | — |
-| **Panel «Cargar notas» abierto** (tenga o no cambios sin guardar) | Selector deshabilitado con `title`: «Cerrá el panel de notas para cambiar de carrera.». Al cerrar el panel se habilita. | D27 |
-| **Modal de cascada o de nota abierto** | Ya son modales (`aria-modal="true"`) con foco atrapado: el selector no se alcanza. Además queda deshabilitado mientras haya un guardado en curso. | D27 |
-| Guardando (desde una tarjeta o desde el panel) | Selector deshabilitado hasta que vuelva la respuesta, con `title`: «Esperá a que termine de guardar.». | D27 |
+| **Una sola carrera** | El desplegable se muestra habilitado y se abre con una opción (marcada ✓). Elegirla solo cierra. Sin caso especial en el código. | D26 |
+| Dos o más | Desplegable normal. | — |
+| Panel «Cargar notas» abierto | **Habilitado.** Si hay cambios sin guardar, elegir otra carrera pide confirmación (§12.7). Sin cambios, cambia directo y cierra el panel. | D27 |
+| `ModalNota`, `ModalCascada` o la confirmación de §12.7 abiertos | Deshabilitado; motivo: «Respondé el aviso abierto antes de cambiar de carrera.». Así nunca hay dos diálogos a la vez ni se pierde una confirmación de cascada a medio responder. | D27 |
+| Guardando (desde una tarjeta, el panel o la cascada) | Deshabilitado; motivo: «Esperá a que termine de guardar.». Tiene prioridad sobre el motivo anterior. Se habilita cuando vuelve la respuesta (bien o con error). | D27 |
 
-### 12.7 Vista previa y cascada
+### 12.7 Confirmación al cambiar de carrera, vista previa y cascada (D27)
 
-- Siempre dentro de la carrera elegida: `vistaPrevia` y `guardarCambios` reciben el `codigo` de la carrera de la URL, el back carga **solo** ese plan y calcula faltantes, afectadas y avisos con él.
-- Una cascada nunca cruza carreras: si por error llegara `cascadaConfirmada` armada en otra carrera, el back responde 409 `cascada_desactualizada` (el conjunto no coincide) o 400 «La materia 'X' no existe en esta carrera.» si el código no está en el plan. CA-96 lo prueba.
-- Con la propuesta de D27 no hay forma de cambiar de carrera con una confirmación de cascada pendiente: el modal está abierto y el selector deshabilitado. Si Pedro elige otra alternativa de D27, el cambio de carrera **cierra el modal sin guardar** (equivale a «Cancelar») y descarta el borrador.
+**Qué cuenta como «cambio sin guardar»:** una materia cuya fila del borrador del panel difiere de lo guardado, comparada con `borradorInicial(materias)`: distinto `estado`, distinto texto de `nota` (sin espacios al principio y al final) o distinto `sinNota`. Cuenta **aunque la fila sea inválida** (por ejemplo, una nota «11» a medio corregir), porque también se perdería. Lo calcula `contarCambiosSinGuardar` ([TAD §8](tad.md#8-carreraelegida-front)); `PanelNotas` lo informa a `MapaPagina` con una prop nueva `onPendientes(n)` (un `useEffect` sobre el borrador). Con el panel cerrado, n = 0 (cerrarlo ya descarta el borrador, como hoy).
 
-### 12.8 Decisiones pendientes de Pedro
+**Flujo al elegir otra carrera en el desplegable** (de la carrera actual A a la nueva B):
 
-Una por punto pedido, numeradas desde D22. **Ninguna está tomada**; las propuestas son lo que describe §12.1 a §12.7.
+1. Si el selector está deshabilitado (guardando o con un diálogo abierto), no pasa nada (ver §12.6).
+2. Si n = 0: cambia directo (cierra el panel si estaba abierto, navega a `/mapa/B`, guarda B en `localStorage`).
+3. Si n ≥ 1: abre `ModalCambioCarrera` (en `notas/Modales.tsx`, mismo aspecto que `ModalCascada`: `role="dialog"`, `aria-modal="true"`, `aria-labelledby` al título, `aria-describedby` al cuerpo, fondo `bg-overlay-fuerte`):
+   - **Título:** «¿Cambiar de carrera?»
+   - **Cuerpo:** n = 1: «Tenés 1 cambio sin guardar en A. Si cambiás a B, se descarta.»; n ≥ 2: «Tenés n cambios sin guardar en A. Si cambiás a B, se descartan.» (A y B son los **códigos**, por ejemplo «Tenés 3 cambios sin guardar en LCC. Si cambiás a IE, se descartan.»).
+   - **Botones**, en este orden y alineados a la derecha como en `ModalCascada`: «Seguir en A» (`btn btn--secondary btn--sm`, **recibe el foco al abrir**, es la opción segura) y «Descartar y cambiar» (`btn btn--primary btn--sm`).
+   - **«Descartar y cambiar»:** cierra el diálogo, cierra el panel (se pierde el borrador), navega a `/mapa/B`, guarda B en `localStorage`; el foco vuelve al combobox, que ya muestra B.
+   - **«Seguir en A», `Esc` o clic en el fondo:** cierra el diálogo; queda en A con el panel abierto y el borrador **intacto**; el foco vuelve al combobox, que sigue mostrando A.
+4. Mientras la confirmación está abierta, el selector está deshabilitado (motivo de §12.6).
 
-| ID | Punto | Propuesta | Alternativas reales |
-|---|---|---|---|
-| **D22** | Origen de la lista | Reusar `GET /api/carreras/` público, orden por `codigo`, y **sumar `porDefecto`** (booleano, sale de `MAPA_CARRERA_DEFECTO`). Un cambio de una línea en el back, compatible con lo que ya consume la lista. | (a) Dejarlo exactamente como está y que el front elija la primera por código: cero cambios en el back, pero con LCC e IE la elegida sería **IE** (cambia el comportamiento de hoy). (b) Exigir sesión (`@login_requerido`, 401 sin sesión): más cerrado, pero `/api/materias/` sigue público y no hay nada privado en la lista. (c) Endpoint aparte `GET /api/carreras/defecto`: un pedido más y un endpoint más para mantener. |
-| **D23** | Lugar y aspecto | En la píldora 🎓 del encabezado que ya existe, `<select>` nativo con `<label class="sr-only">Carrera</label>`, opciones «CÓDIGO · Nombre», componente `SelectorCarrera` en `ui.tsx`. | (a) Lista desplegable propia (botón + `role="listbox"`): más control del estilo, pero hay que programar teclado, foco y ARIA a mano. (b) Pestañas o botones segmentados por carrera: claro con 2–3 carreras, no escala. (c) Elegir la carrera en una pantalla previa (`/carreras`) y no en el encabezado: un paso más cada vez que se cambia. |
-| **D24** | Defecto y recordar | URL `/mapa/:codigo` como fuente de verdad + `localStorage` solo para `/mapa` sin código; si no hay nada, `porDefecto`, y si tampoco, la primera. | (a) Solo `localStorage` (sin rutas nuevas): lo más simple, recarga y vuelve a la última, pero no hay enlaces por carrera ni «Atrás». (b) Guardarla en la cuenta (`usuario.carrera_preferida` + `PUT /api/cuenta/carrera`): sigue al usuario entre dispositivos, pero suma migración v3, endpoint y pruebas. (c) Solo URL, sin recordar: `/mapa` siempre abre la por defecto. |
-| **D25** | Separación del progreso | No tocar el back: ya filtra y valida por carrera. El front manda siempre `?carrera=`; el respaldo `CARRERA_DEFECTO` del back queda para compatibilidad. Se suman pruebas (CA-95, CA-96). | (a) Hacer `?carrera=` **obligatorio** en `/api/progreso/*` y `/api/materias/`: 400 «Falta la carrera (?carrera=CODIGO).» con `codigo: "falta_carrera"`; más explícito, pero rompe a quien hoy llama sin parámetro. (b) Sumar `carrera_id` a `progreso` (desnormalizado): no hace falta, `materia_id` ya determina la carrera y agregaría una migración. |
-| **D26** | Una carrera / ninguna | Una: `<select>` normal con una opción (sin caso especial, capturas iguales). Ninguna: sin selector, mensaje «Todavía no hay ninguna carrera cargada.» + ayuda, «Cargar notas» deshabilitado. | (a) Una: ocultar el `<select>` y mostrar solo «🎓 LCC» como texto (más limpio, pero hay que regenerar las capturas del encabezado, con aprobación como en D18). (b) Una: `<select disabled>` (se ve apagado, parece un error). (c) Ninguna: redirigir a `/` con el mensaje en vez de mostrarlo en el mapa. |
-| **D27** | Cambio de carrera con pendientes | Selector deshabilitado mientras el panel de notas esté abierto, haya un modal abierto o un guardado en curso, con `title` «Cerrá el panel de notas para cambiar de carrera.». Sin diálogos nuevos. | (a) Dejarlo habilitado y, si hay cambios sin guardar, preguntar con un modal «Tenés 1 cambio sin guardar en LCC. Si cambiás de carrera se descarta.» / «Tenés 3 cambios sin guardar en LCC. Si cambiás de carrera se descartan.» con «Descartar y cambiar» / «Seguir en LCC». Más cómodo, más código y más pruebas. (b) Cambiar sin preguntar: cerrar panel/modal y descartar el borrador. Simple, pero se pierden cambios sin aviso. |
+**Con un diálogo de cascada abierto** (`ModalCascada`, es decir, una confirmación `confirmar_cascada` pendiente): el selector está deshabilitado con «Respondé el aviso abierto antes de cambiar de carrera.». Hay que confirmar o cancelar la cascada primero; si se cancela, el borrador sigue y vale el paso 3.
+
+**Vista previa y cascada siempre dentro de la carrera elegida:**
+
+- `vistaPrevia` y `guardarCambios` reciben el `codigo` de la carrera de la URL; el back carga **solo** ese plan y calcula faltantes, afectadas y avisos con él.
+- Una cascada nunca cruza carreras: si llegara `cascadaConfirmada` armada en otra carrera, el back responde 409 `cascada_desactualizada` (el conjunto no coincide) o 400 «La materia 'X' no existe en esta carrera.» si el código no está en el plan. CA-96 lo prueba.
+- Una respuesta de vista previa o de guardado que vuelve después de cambiar de carrera se descarta (§12.5); con el selector deshabilitado mientras se guarda, eso solo puede pasar con «Atrás» o al escribir otra URL.
+
+### 12.8 Decisiones tomadas del paquete E
+
+Tomadas por **Pedro el 15/11/2026**. La tabla completa, con lo descartado, está en [§11 Decisiones tomadas](#decisiones-tomadas) (D22 a D27). Resumen: D22, D24 y D25 como estaban propuestas; D23 con la alternativa (a) (desplegable propio con el patrón APG); D26 con la propuesta ajustada al desplegable propio (y las capturas del mapa regeneradas); D27 con la alternativa (a) (confirmación), deshabilitando el selector mientras se guarda o hay un diálogo abierto.
 
 ### 12.9 Plan por etapas (paquete E)
 
 Cada etapa deja la app funcionando y en verde (`pytest`, `ruff`, `npm run lint`, `npm test`, `npm run build`, Playwright).
 
+**Archivos nuevos del front:** `dominio/carreras.ts` (+ `carreras.test.ts`) y `SelectorCarrera.tsx`. `front-end/src/` pasa de 21 a **23** archivos sin pruebas: el límite de 28 de CA-50/CA-104 **no cambia**. §3.1 los suma al árbol.
+
 | # | Tarea | Terminado cuando |
 |---|---|---|
-| E0 | **Datos de prueba:** copiar `/workspace/planes/ingenieria-electrica.csv` a `back-end/tests/datos/planes/ingenieria-electrica.csv`; fixture `base_lcc_ie` en `conftest.py` (base temporal v2 con LCC y con IE importada por `models.importar_plan`); en `e2e/api-falsa.ts`, una lista de carreras y las materias de IE. | La fixture crea las dos carreras (LCC 31 materias, IE 48) y las pruebas existentes siguen pasando sin cambios. |
-| E1 | **Back:** `porDefecto` en `GET /api/carreras/` (`listar_carreras` sin cambios; lo agrega la ruta). Pruebas de separación por carrera. | CA-92, CA-93, CA-95 y CA-96 pasan; el resto de la API responde igual. |
-| E2 | **Dominio del front:** `front-end/src/dominio/carreras.ts` con `elegirCarrera`, `leerCarreraGuardada`, `guardarCarrera`, `selectorHabilitado` ([TAD §8](tad.md#8-carreraelegida-front)) y su `carreras.test.ts`. | Todas las filas de casos de TAD §8 pasan en Vitest. |
-| E3 | **Selector y rutas:** `/mapa/:codigo` en `App.tsx`, `SelectorCarrera` en `ui.tsx`, `MapaPagina` lee la lista, elige y navega; `useProgreso` reinicia el estado; `key={codigo}`; estados de §12.6. | CA-97 a CA-103 pasan; con una sola carrera las capturas de referencia dan `maxDiffPixels: 0`. |
+| E0 | **Datos de prueba:** copiar `/workspace/planes/ingenieria-electrica.csv` a `back-end/tests/datos/planes/ingenieria-electrica.csv`; fixture `base_lcc_ie` en `conftest.py` (base temporal v2 con LCC y con IE importada por `models.importar_plan`); en `e2e/api-falsa.ts`, la lista de carreras (con `porDefecto`) y las materias de IE. | La fixture crea las dos carreras (LCC 31 materias, IE 48) y las pruebas existentes siguen pasando sin cambios. |
+| E1 | **Back:** `porDefecto` en `GET /api/carreras/` (lo agrega la ruta; `listar_carreras` sin cambios). Pruebas de separación por carrera. | CA-92, CA-93, CA-95 y CA-96 pasan; el resto de la API responde igual. |
+| E2 | **Dominio del front:** `dominio/carreras.ts` con `elegirCarrera`, `leerCarreraGuardada`, `guardarCarrera`, `motivoSelectorDeshabilitado`, `teclaDesplegable`, `buscarOpcion`, `textoConfirmacionCambio`; `contarCambiosSinGuardar` en `dominio/notas.ts`. Pruebas en `carreras.test.ts` y `notas.test.ts`. | Todas las filas de casos de TAD §8 pasan en Vitest (CA-105). |
+| E3 | **Selector, rutas y confirmación:** `/mapa/:codigo` en `App.tsx`; `SelectorCarrera.tsx`; `MapaPagina` lee la lista, elige, navega y deshabilita; `useProgreso` reinicia el estado; `key={codigo}`; `PanelNotas.onPendientes`; `ModalCambioCarrera`; estados de §12.6. Regenerar las 6 capturas `mapa-*` según §12.3. | CA-97 a CA-103 y CA-106 pasan; las 6 capturas que no son del mapa dan `maxDiffPixels: 0` y las 6 del mapa están regeneradas y aprobadas. |
 | E4 | **IE de punta a punta y docs:** prueba de CA-94 con la base temporal y el CSV de IE; README (cómo elegir carrera y cómo cargar otra), CHANGELOG. | CA-94 y CA-104 pasan; los docs describen el selector real. |
 
 ### 12.10 Criterios de aceptación (paquete E) — [TAD §1](tad.md#1-carrera), [TAD §8](tad.md#8-carreraelegida-front)
 
 - **CA-92** (D22) Con una base con LCC e IE y `MAPA_CARRERA_DEFECTO` sin definir: `GET /api/carreras/` **sin sesión** responde 200 con `[IE, LCC]` en ese orden, cada uno con exactamente `id`, `codigo`, `nombre`, `plan`, `porDefecto`, y `porDefecto` es `true` solo en LCC. Con `MAPA_CARRERA_DEFECTO=IE`, solo IE tiene `true`.
 - **CA-93** (D22) Con una base v2 sin carreras: `GET /api/carreras/` responde `200 []`. Con la base `mapa-prueba-ie.db` (solo IE) y el defecto LCC: una carrera, `porDefecto: false`.
-- **CA-94** (IE, 48 materias) En una base temporal con LCC, `python importar_plan.py tests/datos/planes/ingenieria-electrica.csv --carrera IE --nombre "Ingeniería Eléctrica" --plan 2014 --modo crear` termina con código 0; luego `GET /api/materias/?carrera=IE` devuelve **48** materias (5 por cuatrimestre del 1 al 9 y 3 en el 10), con 64 correlativas y 4 requisitos en total; en el front, `/mapa/IE` muestra 48 tarjetas en 10 filas y el resumen «Aprobadas 0 de 48»; el progreso de LCC del mismo usuario queda idéntico (misma huella de filas antes y después). Los códigos de IE (`FB1`, …) no siguen el patrón R-xxx: el layout usa el `cuatrimestre` del back y lo registra como anomalía, sin errores en pantalla.
+- **CA-94** (IE, 48 materias) En una base temporal con LCC, `python importar_plan.py tests/datos/planes/ingenieria-electrica.csv --carrera IE --nombre "Ingeniería Eléctrica" --plan 2014 --modo crear` termina con código 0; luego `GET /api/materias/?carrera=IE` devuelve **48** materias (5 por cuatrimestre del 1 al 9 y 3 en el 10), con 64 correlativas y 4 requisitos en total; en el front, `/mapa/IE` muestra 48 tarjetas en 10 filas y el resumen «Aprobadas 0 de 48»; el progreso de LCC del mismo usuario queda idéntico (misma huella de filas antes y después). Los códigos de IE (`FB1`, …) no siguen el patrón R-xxx: el layout usa el `cuatrimestre` del back y lo registra como anomalía en la consola, sin errores en pantalla.
 - **CA-95** (D25) Usuario con R-111 aprobada en LCC: `GET /api/progreso/?carrera=IE` no la incluye; `PUT /api/progreso/?carrera=IE` con `FB1` aprobada no cambia ninguna fila de LCC; `PUT /api/progreso/?carrera=IE` con `R-111` responde 400 «La materia 'R-111' no existe en esta carrera.»; con dos carreras de prueba que comparten el código `R-111`, aprobarla en una no la aprueba en la otra.
 - **CA-96** (D25, §12.7) `POST /api/progreso/vista-previa?carrera=IE` con un cambio que baja una materia de IE devuelve `afectadas` solo con códigos de IE; un `PUT ?carrera=IE` con `cascadaConfirmada` armada con códigos de LCC responde 400 o 409 `cascada_desactualizada` y no escribe nada.
 - **CA-97** (D24) Con LCC e IE: elegir IE en el selector lleva a `/mapa/IE` y muestra el plan de IE; recargar la página sigue en IE; «Atrás» vuelve a `/mapa/LCC`; entrar a `/mapa` con `mapa-carrera:carrera = IE` guardado redirige a `/mapa/IE`; sin nada guardado redirige a `/mapa/LCC` (`porDefecto`).
 - **CA-98** (D24) `/mapa/XYZ` redirige a `/mapa/LCC` y muestra «La carrera XYZ no existe; se muestra LCC.»; un código guardado que ya no existe se ignora sin aviso; `/mapa/lcc` no es LCC (mismo aviso con «lcc»).
-- **CA-99** (D23) `getByRole('combobox', { name: 'Carrera' })` encuentra el selector; con solo teclado (Tab hasta el selector, flecha abajo) se pasa a la otra carrera y el mapa cambia; el foco es visible (aro de `:focus-visible`); hay un único `<label>` asociado al `<select>` (`htmlFor` = `id`).
-- **CA-100** (D26) Con una sola carrera, el selector se ve con una opción, habilitado, y las capturas de referencia existentes pasan con `maxDiffPixels: 0`.
+- **CA-99** (D23, **modificado**) Accesibilidad y teclado, en Playwright con LCC e IE:
+  - `getByRole('combobox', { name: 'Carrera' })` encuentra el selector; tiene `aria-haspopup="listbox"`, `aria-controls` apunta a un `role="listbox"` y `aria-expanded` vale `false` cerrado y `true` abierto; abierto, `aria-activedescendant` apunta a la opción activa y solo la carrera actual tiene `aria-selected="true"`; las opciones se encuentran con `getByRole('option', { name: /^IE · Ingeniería Eléctrica/ })` y `/^LCC · /`, y muestran «Plan 2014» / «Plan TO 2024».
+  - Con solo teclado (Tab hasta el selector): ↓ abre con la actual activa; ↓ y Enter eligen la siguiente y navegan; Espacio también elige; Inicio/Fin activan la primera/la última; Esc cierra sin cambiar; Tab cierra sin cambiar y el foco pasa al botón de tema («Cambiar a tema oscuro» en claro).
+  - Typeahead: abierto, escribir «i» activa IE; «l» activa LCC; «lic» (rápido) activa LCC; «i», esperar 600 ms, «l» activa LCC (la búsqueda se reinició).
+  - Después de elegir con Enter o de cerrar con Esc, `document.activeElement` es el combobox; el foco es visible (aro de `:focus-visible`).
+  - Clic en el combobox abre; clic afuera (en el lienzo) cierra sin cambiar de carrera.
+- **CA-100** (D26, **modificado**) Con una sola carrera, el desplegable se ve habilitado, se abre con una opción marcada y elegirla no navega. Las 6 capturas `landing-*`, `ingresar-*` y `crear-cuenta-*` siguen pasando con `maxDiffPixels: 0`. Las 6 capturas `mapa-*` se regeneran una vez en E3 (§12.3), la diferencia con las viejas está solo en el encabezado y, desde ahí, pasan con `maxDiffPixels: 0`.
 - **CA-101** (D26) Con `GET /api/carreras/` → `[]`: se ve «Todavía no hay ninguna carrera cargada.», no hay selector, «Cargar notas» está deshabilitado y no hubo ningún pedido a `/api/materias/` ni a `/api/progreso/`.
-- **CA-102** (D27) Con el panel «Cargar notas» abierto (con y sin cambios sin guardar) el selector está deshabilitado y su `title` es «Cerrá el panel de notas para cambiar de carrera.»; al cerrar el panel se habilita. Con el modal de cascada abierto, el selector no recibe foco ni clics; durante un guardado en curso está deshabilitado.
+- **CA-102** (D27, **modificado**) Deshabilitado:
+  - con `ModalNota` o `ModalCascada` abiertos, el combobox tiene `aria-disabled="true"`, `title` y descripción accesible «Respondé el aviso abierto antes de cambiar de carrera.», sigue enfocable, y ni clic ni ↓/Enter/Espacio lo abren;
+  - durante un guardado (API falsa demorada) pasa lo mismo con «Esperá a que termine de guardar.», y se habilita cuando vuelve la respuesta, también si vuelve con error;
+  - tiene `opacity-60` y `cursor: not-allowed`;
+  - con el panel «Cargar notas» abierto y sin cambios, **está habilitado** y elegir IE cambia directo y cierra el panel.
 - **CA-103** (§12.5) Con la API falsa demorando las respuestas de LCC: cambiar a IE muestra «Cargando el plan…» (no el mapa de LCC) y cuando llega la respuesta tardía de LCC no reemplaza al plan de IE.
-- **CA-104** Archivos de `front-end/src/` sin pruebas: como máximo 28 (CA-50 sigue valiendo; el paquete suma solo `dominio/carreras.ts`); `pytest`, `ruff`, `npm run lint`, `npm test`, `npm run build` y Playwright en verde.
+- **CA-104** Archivos de `front-end/src/` sin pruebas: como máximo 28 (CA-50 sigue valiendo; el paquete suma `dominio/carreras.ts` y `SelectorCarrera.tsx`, de 21 a 23); `pytest`, `ruff`, `npm run lint`, `npm test`, `npm run build` y Playwright en verde.
+- **CA-105** (D23, D27, **nuevo**) Vitest recorre todas las filas de casos de [TAD §8](tad.md#8-carreraelegida-front): `elegirCarrera`, `teclaDesplegable` (incluida la búsqueda con reinicio a los 500 ms), `buscarOpcion`, `motivoSelectorDeshabilitado`, `textoConfirmacionCambio` (n = 1 y n = 3) y `contarCambiosSinGuardar` (fila válida, fila inválida, fila igual a lo guardado).
+- **CA-106** (D27, **nuevo**) Confirmación, en Playwright con LCC e IE:
+  - Panel abierto, R-111 cambiada a Regular: elegir IE abre un `role="dialog"` con nombre «¿Cambiar de carrera?», cuerpo «Tenés 1 cambio sin guardar en LCC. Si cambiás a IE, se descarta.», y el foco en «Seguir en LCC».
+  - Con 3 materias cambiadas (una con nota inválida «11»): «Tenés 3 cambios sin guardar en LCC. Si cambiás a IE, se descartan.».
+  - «Seguir en LCC», `Esc` y clic en el fondo: la URL sigue en `/mapa/LCC`, el panel sigue abierto con los mismos valores, el combobox muestra LCC y tiene el foco.
+  - «Descartar y cambiar»: URL `/mapa/IE`, panel cerrado, `localStorage` con IE, foco en el combobox; volver a LCC y abrir el panel muestra lo guardado (el borrador se descartó); no hubo ningún `PUT /api/progreso/`.
+  - Sin cambios (panel abierto o cerrado): elegir IE no muestra el diálogo.
+
+**Riesgos del paquete E:** «Atrás», cerrar la pestaña o escribir otra URL con cambios sin guardar **no** preguntan (la confirmación cubre solo el selector, como hoy no pregunta al salir del mapa). Si molesta, se suma después con `useBlocker` de React Router; queda fuera de este paquete.

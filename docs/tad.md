@@ -26,7 +26,7 @@ Este documento es el **contrato** entre el Implementador y el Verificador. Cada 
 | Operación | Firma | Pre | Post |
 |---|---|---|---|
 | `listar_carreras` | `() → list[Carrera]` | — | Todas las carreras, ordenadas por `codigo`. |
-| `carreras_para_api` (paquete E, **propuesta D22, pendiente**) | `(carreras: list[Carrera], codigo_defecto: str) → list[dict]` | — | Misma longitud y orden que `carreras`; cada elemento `{id, codigo, nombre, plan, porDefecto}` con `porDefecto = (codigo == codigo_defecto)`. A lo sumo un `true`; ninguno si `codigo_defecto` no está. Vive en `routes/carreras.py` (no toca la base). |
+| `carreras_para_api` (paquete E, D22) | `(carreras: list[Carrera], codigo_defecto: str) → list[dict]` | — | Misma longitud y orden que `carreras`; cada elemento `{id, codigo, nombre, plan, porDefecto}` con `porDefecto = (codigo == codigo_defecto)`. A lo sumo un `true`; ninguno si `codigo_defecto` no está. Vive en `routes/carreras.py` (no toca la base). |
 | `buscar_carrera` | `(codigo: str) → Carrera \| None` | — | La carrera con ese `codigo` exacto (distingue mayúsculas), o `None`. |
 
 **Invariantes:** `codigo` único, no vacío. `id` estable.
@@ -35,7 +35,7 @@ Este documento es el **contrato** entre el Implementador y el Verificador. Cada 
 
 **Errores (en la API):** carrera inexistente en `?carrera=` → 404 «Esa carrera no existe.».
 
-**Paquete E:** `listar_carreras([])` es válido y devuelve `[]` (la API responde `200 []`, no es error). `GET /api/carreras/` sigue sin sesión (D22, pendiente).
+**Paquete E:** `listar_carreras([])` es válido y devuelve `[]` (la API responde `200 []`, no es error). `GET /api/carreras/` sigue sin sesión (D22, tomada por Pedro el 15/11/2026).
 
 ---
 
@@ -453,27 +453,77 @@ Con estos dos errores, como con el encabezado roto, no se informan errores de fi
 
 ## 8. CarreraElegida (front)
 
-**Paquete E, decisiones D24, D26 y D27 pendientes de Pedro.** Módulo puro `front-end/src/dominio/carreras.ts` (sin React; `localStorage` solo en las dos funciones de lectura/escritura). Pruebas: `dominio/carreras.test.ts`.
+**Paquete E; decisiones D23, D24, D26 y D27 tomadas por Pedro el 15/11/2026.** Módulo puro `front-end/src/dominio/carreras.ts` (sin React ni DOM; `localStorage` solo en `leerCarreraGuardada` y `guardarCarrera`). `contarCambiosSinGuardar` vive en `dominio/notas.ts`, junto al borrador. Pruebas: `dominio/carreras.test.ts` y `dominio/notas.test.ts` (CA-105).
 
-**Valores:** `Carrera = {id: number, codigo: string, nombre: string, plan: string, porDefecto: boolean}` (la de `api.ts` más `porDefecto`). `Eleccion = {codigo: string | null, redirigir: boolean, aviso: string | null}`.
+### 8.1 Valores
+
+- `Carrera = {id: number, codigo: string, nombre: string, plan: string, porDefecto: boolean}` (la de `api.ts` más `porDefecto`).
+- `Eleccion = {codigo: string | null, redirigir: boolean, aviso: string | null}`.
+- `EstadoDesplegable = {abierto: boolean, activa: number, busqueda: string, ultimaTecla: number}` (`activa` es un índice de `carreras`; `ultimaTecla` en ms, de `performance.now()`).
+- `Tecla = {key: string, alt: boolean}` (el `KeyboardEvent.key` y si estaba Alt; Ctrl y Meta no se manejan: con ellos, `teclaDesplegable` devuelve `accion: 'ignorar'`).
+- `AccionDesplegable = 'nada' | 'elegir' | 'cerrar' | 'ignorar'` (`ignorar` = el componente no llama a `preventDefault` y deja pasar la tecla).
+- `REINICIO_BUSQUEDA_MS = 500`.
+
+### 8.2 Elegir la carrera (D24)
 
 | Operación | Firma | Pre | Post |
 |---|---|---|---|
-| `elegirCarrera` | `(carreras: Carrera[], enUrl: string \| null, guardada: string \| null) → Eleccion` | `carreras` sin códigos repetidos (lo garantiza `UNIQUE`). | Si `carreras` está vacía: `{codigo: null, redirigir: false, aviso: null}`. Si `enUrl` está en `carreras`: `{codigo: enUrl, redirigir: false, aviso: null}`. Si no: `codigo` = `guardada` si está en `carreras`; si no, la de `porDefecto: true`; si no, `carreras[0].codigo`. `redirigir = true` (hay que llevar la URL a `/mapa/{codigo}` con `replace`). `aviso` = «La carrera {enUrl} no existe; se muestra {codigo}.» solo si `enUrl` no es `null` ni vacío; si no, `null`. |
+| `elegirCarrera` | `(carreras: Carrera[], enUrl: string \| null, guardada: string \| null) → Eleccion` | `carreras` sin códigos repetidos (lo garantiza `UNIQUE`). | Si `carreras` está vacía: `{codigo: null, redirigir: false, aviso: null}`. Si `enUrl` está en `carreras`: `{codigo: enUrl, redirigir: false, aviso: null}`. Si no: `codigo` = `guardada` si está en `carreras`; si no, la de `porDefecto: true`; si no, `carreras[0].codigo`; `redirigir = true` (llevar la URL a `/mapa/{codigo}` con `replace`); `aviso` = «La carrera {enUrl} no existe; se muestra {codigo}.» solo si `enUrl` no es `null` ni `""`, si no `null`. |
 | `leerCarreraGuardada` | `() → string \| null` | — | El valor de `localStorage['mapa-carrera:carrera']`, o `null` si no hay o si `localStorage` falla (no lanza). |
 | `guardarCarrera` | `(codigo: string) → void` | `codigo` no vacío. | Escribe la clave; si `localStorage` falla, no hace nada (no lanza). |
-| `selectorHabilitado` | `(estado: {panelAbierto: boolean, modalAbierto: boolean, guardando: boolean}) → {habilitado: boolean, motivo: string \| null}` | — | `habilitado = !(panelAbierto \|\| modalAbierto \|\| guardando)`. `motivo` = «Cerrá el panel de notas para cambiar de carrera.» si `panelAbierto`; si no y `guardando`: «Esperá a que termine de guardar.»; si no, `null` (con un modal abierto el selector no se alcanza). |
 
-**Invariantes:**
+### 8.3 Desplegable (D23)
+
+| Operación | Firma | Pre | Post |
+|---|---|---|---|
+| `abrir` | `(carreras, actual: string, donde: 'actual' \| 'primera' \| 'ultima') → EstadoDesplegable` | `carreras` no vacía; `actual` está en `carreras`. | `abierto = true`, `busqueda = ""`, `activa` = índice de `actual`, `0` o `length − 1` según `donde`. |
+| `buscarOpcion` | `(carreras, busqueda: string, desde: number, incluirDesde: boolean) → number \| null` | `busqueda` no vacía; `0 ≤ desde < length`. | Recorre circularmente desde `desde` (inclusive si `incluirDesde`, si no desde `desde + 1`) y devuelve el primer índice cuyo `codigo` o `nombre`, normalizados (NFD sin marcas diacríticas, `toLocaleLowerCase('es')`), **empiezan** con `busqueda` normalizada. `null` si ninguno. |
+| `teclaDesplegable` | `(estado, carreras, actual: string, tecla: Tecla, ahora: number) → {estado: EstadoDesplegable, accion: AccionDesplegable}` | Igual que `abrir`; si `estado.abierto`, `0 ≤ activa < length`. | Según la tabla de abajo. Si `accion = 'elegir'`, el elegido es `carreras[estado.activa]` (el componente llama a `onElegir` solo si su código ≠ `actual`). Tras `elegir` o `cerrar`, `estado.abierto = false` y `busqueda = ""`. |
+| `motivoSelectorDeshabilitado` | `({guardando: boolean, dialogoAbierto: boolean}) → string \| null` | — | «Esperá a que termine de guardar.» si `guardando`; si no, «Respondé el aviso abierto antes de cambiar de carrera.» si `dialogoAbierto`; si no, `null` (habilitado). El panel abierto **no** deshabilita. |
+
+**Tabla de `teclaDesplegable`** (`n = carreras.length`; «buscar(c)» = paso de búsqueda descrito abajo):
+
+| `key` | Cerrado | Abierto |
+|---|---|---|
+| `ArrowDown` | `abrir(actual)`, `nada` (con o sin Alt) | sin Alt: `activa = min(activa + 1, n − 1)`, `nada`; con Alt: `nada` |
+| `ArrowUp` | sin Alt: `abrir(actual)`, `nada`; con Alt: `ignorar` | sin Alt: `activa = max(activa − 1, 0)`, `nada`; con Alt: `elegir` |
+| `Enter` | `abrir(actual)`, `nada` | `elegir` |
+| `" "` (Espacio) | `abrir(actual)`, `nada` | si `busqueda ≠ ""` y `ahora − ultimaTecla ≤ 500`: buscar(" "); si no, `elegir` |
+| `Home` / `End` | `abrir(primera / ultima)`, `nada` | `activa = 0 / n − 1`, `nada` |
+| `Escape` | `ignorar` | `cerrar` |
+| `Tab` | `ignorar` | `cerrar` (el componente **no** llama a `preventDefault`) |
+| un solo carácter imprimible (`key.length === 1`) | `abrir(actual)` y luego buscar(c) | buscar(c) |
+| cualquier otra | `ignorar` | `ignorar` |
+
+**buscar(c):** si `ahora − ultimaTecla > 500`, `busqueda = ""`; luego `busqueda += c`, `ultimaTecla = ahora`; `i = buscarOpcion(carreras, busqueda, activa, busqueda.length > 1)`; si `i ≠ null`, `activa = i`; `accion = 'nada'`.
+
+**Invariantes del desplegable:** si `abierto`, `0 ≤ activa < n`. Ninguna tecla cambia la carrera elegida salvo `elegir`. `Escape`, `Tab`, el clic afuera y la pérdida de foco nunca eligen. `teclaDesplegable` es pura (el tiempo entra por `ahora`).
+
+### 8.4 Confirmación al cambiar de carrera (D27)
+
+| Operación | Firma | Pre | Post |
+|---|---|---|---|
+| `contarCambiosSinGuardar` (en `notas.ts`) | `(materias: Materia[], borrador: Borrador) → number` | — | Cantidad de materias `m` con fila en `borrador` que difiere de `borradorInicial(materias)[m.codigo]` en `estado`, en `nota.trim()` o en `sinNota`. Cuenta las filas inválidas. `0` si el borrador es igual a lo guardado. Siempre `≥ cambiosDelBorrador(...).length`. |
+| `textoConfirmacionCambio` | `(n: number, actual: string, nueva: string) → {titulo, cuerpo, seguir, descartar}` | `n ≥ 1`; `actual ≠ nueva`. | `titulo` = «¿Cambiar de carrera?»; `cuerpo` = n = 1: «Tenés 1 cambio sin guardar en {actual}. Si cambiás a {nueva}, se descarta.»; n ≥ 2: «Tenés {n} cambios sin guardar en {actual}. Si cambiás a {nueva}, se descartan.»; `seguir` = «Seguir en {actual}»; `descartar` = «Descartar y cambiar». |
+
+**Flujo** (lo arma `MapaPagina`; ver [especificación §12.7](especificacion.md#127-confirmación-al-cambiar-de-carrera-vista-previa-y-cascada-d27)): `onElegir(nueva)` → si `motivoSelectorDeshabilitado(...) ≠ null`, nada; si `n = 0`, cambiar; si `n ≥ 1`, abrir `ModalCambioCarrera` con `textoConfirmacionCambio(n, actual, nueva)`. «Descartar y cambiar» → cerrar panel, `navigate('/mapa/' + nueva)`, `guardarCarrera(nueva)`, foco al combobox. «Seguir en {actual}», `Esc` o clic en el fondo → cerrar el diálogo, sin tocar panel, borrador ni URL, foco al combobox.
+
+### 8.5 Invariantes generales
 
 - `elegirCarrera(...).codigo === null` **si y solo si** `carreras.length === 0`.
 - Si `codigo !== null`, siempre es uno de los códigos de `carreras` (nunca se navega a una carrera que no existe).
-- La comparación es exacta (distingue mayúsculas): `"lcc"` no es `"LCC"`.
-- `elegirCarrera` es pura: no lee ni escribe `localStorage`; la página le pasa `leerCarreraGuardada()`.
+- La comparación de códigos es exacta (distingue mayúsculas): `"lcc"` no es `"LCC"`. Solo la búsqueda por escritura ignora mayúsculas y tildes.
+- `elegirCarrera`, `teclaDesplegable`, `buscarOpcion`, `motivoSelectorDeshabilitado`, `textoConfirmacionCambio` y `contarCambiosSinGuardar` son puras; la página les pasa `leerCarreraGuardada()` y el tiempo.
 - **Separación por carrera (vale para TAD §4):** toda operación de `Progreso` recibe una carrera y solo lee o escribe filas de `progreso` cuyas `materia_id` son de esa carrera. Para dos carreras A ≠ B, ninguna operación sobre A cambia el progreso de B. `vista_previa(A, …)` solo devuelve códigos de A en `faltantes`, `afectadas` y `errores`.
-- **Estado del front al cambiar de carrera:** apenas cambia `codigo`, `useProgreso` vale `{cargando: true, materias: [], error: null}`; ninguna respuesta pedida para la carrera anterior modifica ese estado.
+- **Estado del front al cambiar de carrera:** apenas cambia `codigo`, `useProgreso` vale `{cargando: true, materias: [], error: null}`; ninguna respuesta pedida para la carrera anterior modifica ese estado; el panel está cerrado.
+- Nunca hay dos diálogos abiertos a la vez: con un diálogo abierto el selector está deshabilitado.
+- Un cambio de carrera nunca hace `PUT /api/progreso/`: descartar es solo del front.
 
-**Casos límite** (filas de `carreras.test.ts`; `L` = LCC con `porDefecto`, `I` = IE):
+### 8.6 Casos límite (filas de las pruebas)
+
+`L` = LCC con `porDefecto`, `I` = IE (sin `porDefecto`); lista `[I, L]` salvo que se diga otra cosa.
+
+**`elegirCarrera`:**
 
 | `carreras` | `enUrl` | `guardada` | Resultado |
 |---|---|---|---|
@@ -483,21 +533,55 @@ Con estos dos errores, como con el encabezado roto, no se informan errores de fi
 | `[I, L]` | `null` | `null` | `{"LCC", true, null}` |
 | `[I, L]` | `null` | `"XYZ"` | `{"LCC", true, null}` (guardada inexistente: sin aviso) |
 | `[I, L]` | `"XYZ"` | `null` | `{"LCC", true, "La carrera XYZ no existe; se muestra LCC."}` |
+| `[I, L]` | `"XYZ"` | `"IE"` | `{"IE", true, "La carrera XYZ no existe; se muestra IE."}` |
 | `[I, L]` | `"lcc"` | `null` | `{"LCC", true, "La carrera lcc no existe; se muestra LCC."}` |
-| `[I]` (sin `porDefecto`) | `null` | `null` | `{"IE", true, null}` (la primera) |
+| `[I]` | `null` | `null` | `{"IE", true, null}` (la primera) |
 | `[I, L]` | `""` | `null` | `{"LCC", true, null}` (vacío = sin código) |
 
-**Mensajes exactos (pantalla del mapa):**
+**`teclaDesplegable`** (`actual = "LCC"`, índice 1; `t` en ms):
 
-| Situación | Texto | Rol |
+| Estado previo | Tecla (`t`) | Estado después | Acción |
+|---|---|---|---|
+| cerrado | `ArrowDown` | abierto, `activa = 1` | `nada` |
+| cerrado | `Home` | abierto, `activa = 0` | `nada` |
+| abierto, `activa = 1` | `ArrowDown` | `activa = 1` (no da la vuelta) | `nada` |
+| abierto, `activa = 0` | `ArrowUp` | `activa = 0` | `nada` |
+| abierto, `activa = 0` | `Enter` | cerrado | `elegir` (IE) |
+| abierto, `activa = 0` | `ArrowUp` + Alt | cerrado | `elegir` (IE) |
+| abierto, `activa = 0` | `Escape` | cerrado | `cerrar` |
+| abierto, `activa = 0` | `Tab` | cerrado | `cerrar` |
+| cerrado | `Escape` | cerrado | `ignorar` |
+| cerrado | `"i"` (t = 0) | abierto, `activa = 0`, `busqueda = "i"` | `nada` |
+| abierto, `activa = 0`, `busqueda = "i"`, `ultimaTecla = 0` | `"l"` (t = 600) | `activa = 1`, `busqueda = "l"` (se reinició) | `nada` |
+| abierto, `activa = 1`, `busqueda = "l"`, `ultimaTecla = 0` | `"i"` (t = 200) | `activa = 1`, `busqueda = "li"` (coincide «Licenciatura…», desde la activa inclusive) | `nada` |
+| abierto, `activa = 1`, `busqueda = ""` | `" "` | cerrado | `elegir` (LCC = actual: el componente solo cierra) |
+| abierto, `activa = 0` | `"x"` | `activa = 0` (sin coincidencia) | `nada` |
+| abierto (lista `[L]`) | `ArrowDown` | `activa = 0` | `nada` |
+| abierto | `"a"` con Ctrl | sin cambios | `ignorar` |
+
+**`buscarOpcion`:** con `[A1 «Arquitectura», A2 «Agronomía», IE]`, `buscarOpcion(_, "a", 0, false)` → `1`; `buscarOpcion(_, "a", 1, false)` → `0` (da la vuelta); `buscarOpcion(_, "ing", 0, true)` → `2` («Ingeniería», sin tilde en la búsqueda); `buscarOpcion(_, "ÁG", 0, true)` → `1`.
+
+**`motivoSelectorDeshabilitado`:** `{false, false}` → `null`; `{false, true}` → «Respondé el aviso abierto antes de cambiar de carrera.»; `{true, true}` → «Esperá a que termine de guardar.».
+
+**`textoConfirmacionCambio`:** `(1, "LCC", "IE")` → cuerpo «Tenés 1 cambio sin guardar en LCC. Si cambiás a IE, se descarta.», `seguir` «Seguir en LCC»; `(3, "LCC", "IE")` → «Tenés 3 cambios sin guardar en LCC. Si cambiás a IE, se descartan.». `n = 0` no cumple la pre (con 0 no se pregunta).
+
+**`contarCambiosSinGuardar`:** borrador igual a lo guardado → `0`; R-111 de aprobada 8 a regular → `1`; además R-112 con nota «11» (inválida) y R-113 con «Sin nota» tildado → `3`; una nota «8 » (con espacio) sobre un 8 guardado → no cuenta.
+
+### 8.7 Mensajes exactos y singular/plural
+
+| Situación | Texto | Dónde |
 |---|---|---|
-| Cargando la lista | «Cargando las carreras…» | `status` |
-| Lista vacía | «Todavía no hay ninguna carrera cargada.» + «Se carga con `python importar_plan.py` (ver el README).» | `status` |
-| Error de la lista | El mensaje de `ErrorApi` | `alert` |
-| Código inexistente en la URL | «La carrera {X} no existe; se muestra {Y}.» | `status` (aviso que se cierra) |
-| Selector deshabilitado | el `motivo` de `selectorHabilitado` | `title` del `<select>` |
+| Cargando la lista | «Cargando las carreras…» | lienzo, `role="status"` |
+| Lista vacía | «Todavía no hay ninguna carrera cargada.» + «Se carga con `python importar_plan.py` (ver el README).» | lienzo, `role="status"` |
+| Error de la lista | El mensaje de `ErrorApi` | lienzo, `role="alert"` |
+| Código inexistente en la URL | «La carrera {X} no existe; se muestra {Y}.» | aviso que se cierra, `role="status"` |
+| Guardando | «Esperá a que termine de guardar.» | `title` y `aria-describedby` del combobox |
+| Diálogo abierto | «Respondé el aviso abierto antes de cambiar de carrera.» | `title` y `aria-describedby` del combobox |
+| Etiqueta del combobox | «Carrera» | `span.sr-only` + `aria-labelledby` |
+| `title` habilitado | «Carrera activa: {nombre} (plan {plan})» | combobox |
+| Confirmación | Título «¿Cambiar de carrera?»; cuerpo de `textoConfirmacionCambio`; botones «Seguir en {actual}» y «Descartar y cambiar» | `ModalCambioCarrera` |
 
-**Singular y plural:** la regla de Convenciones (singular solo con n = 1; plural con 0 y con más de 1). La propuesta no agrega mensajes con números. Si Pedro elige la alternativa (a) de D27, el modal dice «Tenés 1 cambio sin guardar en {C}. Si cambiás de carrera se descarta.» para n = 1 y «Tenés {n} cambios sin guardar en {C}. Si cambiás de carrera se descartan.» para n ≥ 2 (no se muestra con n = 0). El resumen «Aprobadas {a} de {t}» no tiene sustantivo variable y no cambia.
+**Singular y plural:** la regla de Convenciones (singular solo con n = 1; plural con 0 y con más de 1). El único mensaje con número es el cuerpo de la confirmación, que nunca se muestra con n = 0: n = 1 → «1 cambio … se descarta»; n ≥ 2 → «{n} cambios … se descartan». El resumen «Aprobadas {a} de {t}» no tiene sustantivo variable y no cambia.
 
 **Errores:** ninguna operación lanza. Los errores de red de `GET /api/carreras/` los maneja la página con el mensaje de `ErrorApi`.
 
