@@ -28,7 +28,6 @@ import {
 } from '../dominio/tipos.ts'
 import { Resaltado } from '../ui.tsx'
 import { ModalCascada } from './Modales.tsx'
-import './panel-notas.css'
 
 const OPCIONES: { valor: Estado; texto: string }[] = [
   { valor: 'pendiente', texto: 'Pendiente' },
@@ -51,16 +50,20 @@ interface PropsFila {
 /** Una materia: nombre, estado, selector Pendiente/Regular/Aprobada, nota y «Sin nota». */
 function FilaNota({ materia, fila, estado, invalida, cascada, deshabilitada, onCambiar }: PropsFila) {
   const conNota = fila.estado === 'aprobada'
-  const clase = invalida ? 'nota-row nota-row--error' : cascada ? 'nota-row nota-row--cascada' : 'nota-row'
+  const estadoEnRojo = invalida || cascada
   return (
-    <div className={clase}>
+    <div className="grid grid-cols-[1fr_100px_48px_70px] items-center gap-1.5 border-b border-[color-mix(in_srgb,var(--color-borde)_70%,transparent)] py-2 text-[13px]">
       <div>
-        <div className="nota-row__name">{materia.nombre}</div>
-        <div className="nota-row__estado" title={cascada ?? undefined}>
+        <div className="leading-[1.25] font-semibold">{materia.nombre}</div>
+        <div
+          className={`text-[11px] font-medium ${estadoEnRojo ? 'text-error' : 'text-texto-secundario'}`}
+          title={cascada ?? undefined}
+        >
           {invalida ?? (cascada ? 'Vuelve a pendiente' : NOMBRE_ESTADO[estado])}
         </div>
       </div>
       <select
+        className="w-full rounded-lg border-[1.5px] border-borde bg-[var(--input-fondo)] px-0.5 py-1.5 text-[13px] text-texto [font:inherit] disabled:opacity-55"
         aria-label={`Estado ${materia.nombre}`}
         value={fila.estado}
         disabled={deshabilitada}
@@ -78,13 +81,14 @@ function FilaNota({ materia, fila, estado, invalida, cascada, deshabilitada, onC
         max={NOTA_MAXIMA}
         step={1}
         placeholder="—"
+        className={`w-full rounded-lg border-[1.5px] border-borde bg-[var(--input-fondo)] px-2 py-1.5 text-[13px] text-texto [font:inherit] disabled:opacity-55 ${invalida ? 'border-error bg-error-fondo' : ''}`}
         aria-label={`Nota ${materia.nombre}`}
         aria-invalid={invalida ? true : undefined}
         value={fila.sinNota || !conNota ? '' : fila.nota}
         disabled={deshabilitada || fila.sinNota || !conNota}
         onChange={(e) => onCambiar({ ...fila, nota: e.target.value })}
       />
-      <label className="chk">
+      <label className="flex cursor-pointer items-center gap-1 text-[11px] whitespace-nowrap text-texto-secundario [&_input]:accent-resaltador-violeta">
         <input
           type="checkbox"
           checked={conNota && fila.sinNota}
@@ -180,17 +184,24 @@ export function PanelNotas({ materias, carrera, onGuardar, onPrevisualizar, onCe
 
   return (
     <>
-      <aside className="drawer" aria-label="Cargar notas">
-        <div className="drawer__head">
-          <h2>
+      <aside
+        className="z-20 flex h-full w-[400px] max-w-[40vw] shrink-0 flex-col border-l border-borde bg-superficie-elevada shadow-drawer max-[960px]:max-w-[85vw]"
+        aria-label="Cargar notas"
+      >
+        <div className="border-b border-borde px-[22px] pt-[22px] pb-3.5">
+          <h2 className="m-0 mb-1 text-[22px] tracking-[-0.02em]">
             <Resaltado>Cargar notas</Resaltado>
           </h2>
-          <p>{carrera ? `${carrera.codigo} · plan ${carrera.plan}` : 'Plan'} · agrupadas por cuatrimestre</p>
+          <p className="m-0 text-[13px] text-texto-secundario">
+            {carrera ? `${carrera.codigo} · plan ${carrera.plan}` : 'Plan'} · agrupadas por cuatrimestre
+          </p>
         </div>
-        <div className="drawer__body">
+        <div className="flex-1 overflow-auto px-[18px] pt-3 pb-6">
           {grupos.map(([cuatrimestre, lista]) => (
-            <div className="cuatri-group" key={cuatrimestre ?? 'sin'}>
-              <h3>{cuatrimestre === null ? 'Sin cuatrimestre' : `${cuatrimestre}.º cuatrimestre`}</h3>
+            <div className="mb-[18px]" key={cuatrimestre ?? 'sin'}>
+              <h3 className="m-0 mb-2 text-[12px] font-bold tracking-[0.05em] text-resaltador-violeta uppercase">
+                {cuatrimestre === null ? 'Sin cuatrimestre' : `${cuatrimestre}.º cuatrimestre`}
+              </h3>
               {lista.map((simulada) => {
                 const original = materias.find((m) => m.codigo === simulada.codigo)!
                 const fila = borrador[simulada.codigo]
@@ -212,16 +223,16 @@ export function PanelNotas({ materias, carrera, onGuardar, onPrevisualizar, onCe
             </div>
           ))}
         </div>
-        <div className="drawer__foot">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-borde px-[18px] pt-3.5 pb-[18px]">
           {errores.length > 0 && (
-            <ul className="drawer__errores" role="alert">
+            <ul className="m-0 mb-1 basis-full pl-[18px] text-[13px] text-error" role="alert">
               {errores.map((m) => (
                 <li key={m}>{m}</li>
               ))}
             </ul>
           )}
           {error && (
-            <p className="drawer__error" role="alert">
+            <p className="m-0 mb-1 basis-full text-[13px] text-error" role="alert">
               {error}
             </p>
           )}
