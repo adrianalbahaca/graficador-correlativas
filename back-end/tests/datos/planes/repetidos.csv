@@ -1,0 +1,7 @@
+codigo,nombre,correlativas,cuatrimestre
+A,Uno,,1
+R-111,Dos,,1
+B,Tres,A,2
+C,Cuatro,,2
+D,Cinco,R-111,3
+R-111,Repetida,,3
