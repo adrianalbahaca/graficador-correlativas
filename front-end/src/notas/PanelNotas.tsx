@@ -63,7 +63,7 @@ function FilaNota({ materia, fila, estado, invalida, cascada, deshabilitada, onC
         </div>
       </div>
       <select
-        className="w-full rounded-lg border-[1.5px] border-borde bg-[var(--input-fondo)] px-0.5 py-1.5 text-[13px] text-texto [font:inherit] disabled:opacity-55"
+        className="w-full rounded-lg border-[1.5px] border-borde bg-(--input-fondo) px-0.5 py-1.5 [font-family:inherit] text-[13px] leading-[inherit] [font-weight:inherit] text-texto [font-style:inherit] disabled:opacity-55"
         aria-label={`Estado ${materia.nombre}`}
         value={fila.estado}
         disabled={deshabilitada}
@@ -81,7 +81,7 @@ function FilaNota({ materia, fila, estado, invalida, cascada, deshabilitada, onC
         max={NOTA_MAXIMA}
         step={1}
         placeholder="—"
-        className={`w-full rounded-lg border-[1.5px] border-borde bg-[var(--input-fondo)] px-2 py-1.5 text-[13px] text-texto [font:inherit] disabled:opacity-55 ${invalida ? 'border-error bg-error-fondo' : ''}`}
+        className={`w-full rounded-lg border-[1.5px] px-2 py-1.5 [font-family:inherit] text-[13px] leading-[inherit] [font-weight:inherit] text-texto [font-style:inherit] disabled:opacity-55 ${invalida ? 'border-error bg-error-fondo' : 'border-borde bg-(--input-fondo)'}`}
         aria-label={`Nota ${materia.nombre}`}
         aria-invalid={invalida ? true : undefined}
         value={fila.sinNota || !conNota ? '' : fila.nota}

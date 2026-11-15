@@ -68,7 +68,7 @@ export function MapaPagina() {
         >
           <span aria-hidden="true">🎓</span>
           <select
-            className="cursor-pointer border-none bg-transparent font-semibold text-inherit outline-none [font:inherit]"
+            className="cursor-pointer border-none bg-transparent [font-family:inherit] [font-size:inherit] leading-[inherit] font-semibold text-inherit [font-style:inherit] outline-none"
             aria-label="Carrera"
             value={CARRERA}
             onChange={() => {
@@ -135,7 +135,7 @@ export function MapaPagina() {
               {aviso}{' '}
               <button
                 type="button"
-                className="ml-2 cursor-pointer border-none bg-transparent font-bold text-inherit [font:inherit]"
+                className="ml-2 cursor-pointer border-none bg-transparent [font-family:inherit] [font-size:inherit] leading-[inherit] font-bold text-inherit [font-style:inherit]"
                 onClick={() => setAviso(null)}
                 aria-label="Cerrar aviso"
               >
