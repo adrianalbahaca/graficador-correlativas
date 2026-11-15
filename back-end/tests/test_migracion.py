@@ -212,3 +212,12 @@ def test_base_nueva_desde_esquema_queda_en_v2(tmp_path):
     ruta = crear_base(tmp_path / "nueva.db", db.DIR_MIGRACIONES.parent / "esquema.sql")
     assert db.migrar(ruta, avisar=callado) == 2
     assert respaldos(ruta) == []
+
+
+def test_simular_funciona_con_una_base_de_solo_lectura(base_v1, capsys):
+    base_v1.chmod(0o444)
+    try:
+        assert comando_migrar.main(["--simular", "--base", str(base_v1)]) == 0
+        assert "Después: versión 2" in capsys.readouterr().out
+    finally:
+        base_v1.chmod(0o644)

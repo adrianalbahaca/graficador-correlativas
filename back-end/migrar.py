@@ -42,6 +42,7 @@ def simular(ruta: Path, carrera_defecto: str) -> int:
     with tempfile.TemporaryDirectory(prefix="mapa-simular-") as carpeta:
         copia = Path(carpeta) / ruta.name
         shutil.copy2(ruta, copia)
+        copia.chmod(0o600)  # la copia es nuestra: escribible aunque el original no lo sea
         print(f"Simulación sobre una copia de {ruta} (la base real no se toca).")
         print(f"Antes:   {_estado(copia)}")
         version = migrar(copia, carrera_defecto, avisar=lambda m: print(f"  {m}"))
@@ -69,7 +70,7 @@ def main(argv=None) -> int:
             version = migrar(args.base, Config.CARRERA_DEFECTO)
             print(f"Después: {_estado(args.base)}")
             print(f"Listo: la base está en la versión {version} del esquema.")
-    except (ErrorMigracion, FileNotFoundError, RuntimeError) as e:
+    except (ErrorMigracion, FileNotFoundError, RuntimeError, sqlite3.Error) as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
     return 0
