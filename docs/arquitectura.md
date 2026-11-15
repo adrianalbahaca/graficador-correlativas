@@ -108,7 +108,7 @@ front-end/src/
 ├── api.ts              cliente de la API: pedir() con credentials:'include', ErrorApi(status, cuerpo), endpoints y tipos
 ├── sesion.tsx          ProveedorSesion, useSesion, RutaProtegida (sin sesión → /ingresar, recuerda a dónde se iba)
 ├── tema.tsx            ProveedorTema, useTema, BotonTema (☾ / ☀)
-├── ui.tsx              Marca, Resaltado, Campo (+ clases de formulario), MenuUsuario, BarraSuperior
+├── ui.tsx              Marca, Resaltado, Campo, Casilla, MenuUsuario, BarraSuperior
 ├── vite-env.d.ts       tipo de VITE_API_URL
 ├── dominio/            lógica pura (con pruebas de Vitest al lado)
 │   ├── tipos.ts        Estado, Materia, Requisito, Faltante, Afectada, Cambio, EstadoVisual…
