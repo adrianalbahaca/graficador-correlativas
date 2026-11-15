@@ -452,3 +452,22 @@ def test_otro_error_del_lector_csv_da_error_de_archivo(monkeypatch):
     monkeypatch.setattr(importador.csv, "reader", lector_que_falla)
     informe = validar(f"{CAB}\nA,Uno,,1\nB,Dos,,1\n")
     assert informe.errores == ["El archivo no es un CSV válido (fila 3)."]
+
+
+# --- F2: solo dígitos ASCII --------------------------------------------------
+
+
+@pytest.mark.parametrize("valor", ["٣", "３", "१", "²"])
+def test_cuatrimestre_con_digitos_no_ascii_es_invalido(valor):
+    informe = validar(f"{CAB}\nA,Uno,,{valor}\n")
+    assert informe.errores == [
+        "Fila 2: el cuatrimestre tiene que ser un número entero entre 1 y 10."
+    ]
+
+
+def test_parametros_con_digitos_no_ascii_son_invalidos():
+    cab = f"{CAB},requisito_tipo,requisito_parametro"
+    informe = validar(f"{cab}\nA,Uno,,1,todas_hasta_cuatrimestre,٣\n")
+    assert informe.errores == [
+        "Fila 2: requisito_parametro tiene que ser un número entero entre 1 y 10."
+    ]

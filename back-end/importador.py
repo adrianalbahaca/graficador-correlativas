@@ -149,8 +149,8 @@ class _Lectura:
 
 
 def _entero(texto: str) -> int | None:
-    """Entero de 1 a 10, o None si no lo es."""
-    if re.fullmatch(r"\d+", texto) and 1 <= int(texto) <= 10:
+    """Entero de 1 a 10 escrito con dígitos ASCII (0-9), o None si no lo es."""
+    if re.fullmatch(r"[0-9]+", texto) and 1 <= int(texto) <= 10:
         return int(texto)
     return None
 
