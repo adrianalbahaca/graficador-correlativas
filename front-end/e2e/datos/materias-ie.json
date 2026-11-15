@@ -1,0 +1,402 @@
+[
+  {
+    "codigo": "E1",
+    "correlativas": [],
+    "cuatrimestre": 1,
+    "nombre": "Introducción a la Ingeniería Eléctrica",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E10",
+    "correlativas": ["E7", "FB9"],
+    "cuatrimestre": 7,
+    "nombre": "Automatización I",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E11",
+    "correlativas": ["E8", "E9"],
+    "cuatrimestre": 7,
+    "nombre": "Dinámica de los Sistemas",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E12",
+    "correlativas": ["E9"],
+    "cuatrimestre": 7,
+    "nombre": "Generación de la Energía Eléctrica",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E13",
+    "correlativas": ["E6", "E8", "FB12"],
+    "cuatrimestre": 7,
+    "nombre": "Distribución de la Energía Eléctrica",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E14",
+    "correlativas": ["E11"],
+    "cuatrimestre": 8,
+    "nombre": "Máquinas Eléctricas II",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E15",
+    "correlativas": ["E10", "E11"],
+    "cuatrimestre": 8,
+    "nombre": "Automatización II",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E16",
+    "correlativas": ["E13"],
+    "cuatrimestre": 8,
+    "nombre": "Instalaciones Eléctricas I",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E17",
+    "correlativas": ["E12", "E13"],
+    "cuatrimestre": 8,
+    "nombre": "Transmisión de Energía Eléctrica",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E18",
+    "correlativas": [],
+    "cuatrimestre": 9,
+    "nombre": "Proyecto de Ingeniería",
+    "requisito": {
+      "estadoMinimo": "aprobada",
+      "parametro": 8,
+      "tipo": "todas_hasta_cuatrimestre"
+    },
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E19",
+    "correlativas": ["E16"],
+    "cuatrimestre": 9,
+    "nombre": "Instalaciones Eléctricas II",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E2",
+    "correlativas": ["FB5", "FB6"],
+    "cuatrimestre": 3,
+    "nombre": "Mecánica Aplicada",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E20",
+    "correlativas": ["E14"],
+    "cuatrimestre": 9,
+    "nombre": "Accionamientos Eléctricos",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E21",
+    "correlativas": ["E14", "E17"],
+    "cuatrimestre": 9,
+    "nombre": "Sistemas de Potencia",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E22",
+    "correlativas": [],
+    "cuatrimestre": 10,
+    "nombre": "Práctica Profesional Supervisada",
+    "requisito": {
+      "estadoMinimo": "aprobada",
+      "parametro": 8,
+      "tipo": "todas_hasta_cuatrimestre"
+    },
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E23",
+    "correlativas": ["E21"],
+    "cuatrimestre": 10,
+    "nombre": "Planificación y Gestión de la Energía",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E3",
+    "correlativas": ["FB10", "FB8"],
+    "cuatrimestre": 4,
+    "nombre": "Análisis de Circuitos",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E4",
+    "correlativas": ["E3"],
+    "cuatrimestre": 5,
+    "nombre": "Electromagnetismo Aplicado",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E5",
+    "correlativas": ["E2", "FB11", "FB14", "FB8"],
+    "cuatrimestre": 5,
+    "nombre": "Materiales Eléctricos",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E6",
+    "correlativas": ["E3", "FI5"],
+    "cuatrimestre": 6,
+    "nombre": "Metrología Eléctrica",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E7",
+    "correlativas": ["E3", "E5"],
+    "cuatrimestre": 6,
+    "nombre": "Electrónica",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E8",
+    "correlativas": ["E3", "FB20"],
+    "cuatrimestre": 6,
+    "nombre": "Análisis de Señales y Sistemas",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "E9",
+    "correlativas": ["E4", "E5", "FI5"],
+    "cuatrimestre": 6,
+    "nombre": "Máquinas Eléctricas I",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB1",
+    "correlativas": [],
+    "cuatrimestre": 1,
+    "nombre": "Introducción a la Física",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB10",
+    "correlativas": ["FB5", "FB6"],
+    "cuatrimestre": 3,
+    "nombre": "Física III",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB11",
+    "correlativas": ["FB10"],
+    "cuatrimestre": 4,
+    "nombre": "Química",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB12",
+    "correlativas": ["FB18", "FB8"],
+    "cuatrimestre": 5,
+    "nombre": "Probabilidad y Estadística",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB14",
+    "correlativas": ["FB5", "FB6"],
+    "cuatrimestre": 4,
+    "nombre": "Física II",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB18",
+    "correlativas": ["FB9"],
+    "cuatrimestre": 4,
+    "nombre": "Cálculo IV",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB2",
+    "correlativas": [],
+    "cuatrimestre": 1,
+    "nombre": "Cálculo I",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB20",
+    "correlativas": ["FB18", "FB4", "FB8", "FB9"],
+    "cuatrimestre": 5,
+    "nombre": "Matemática Aplicada",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB3",
+    "correlativas": [],
+    "cuatrimestre": 1,
+    "nombre": "Álgebra y Geometría Analítica",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB4",
+    "correlativas": [],
+    "cuatrimestre": 2,
+    "nombre": "Representación Gráfica",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB5",
+    "correlativas": ["FB2"],
+    "cuatrimestre": 2,
+    "nombre": "Cálculo II",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB6",
+    "correlativas": ["FB1", "FB2"],
+    "cuatrimestre": 2,
+    "nombre": "Física I",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB7",
+    "correlativas": [],
+    "cuatrimestre": 1,
+    "nombre": "Informática",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB8",
+    "correlativas": ["FB5", "FB7"],
+    "cuatrimestre": 3,
+    "nombre": "Cálculo III",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FB9",
+    "correlativas": ["FB2", "FB3"],
+    "cuatrimestre": 3,
+    "nombre": "Álgebra Lineal",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FI0",
+    "correlativas": ["E1"],
+    "cuatrimestre": 2,
+    "nombre": "Inglés",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FI3",
+    "correlativas": ["E1"],
+    "cuatrimestre": 2,
+    "nombre": "Legislación y Organización de Empresas",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FI4",
+    "correlativas": ["E1"],
+    "cuatrimestre": 3,
+    "nombre": "Gestión de la Calidad y de las Operaciones",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FI5",
+    "correlativas": ["FI3"],
+    "cuatrimestre": 4,
+    "nombre": "Higiene y Seguridad y Gestión Ambiental",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FI6",
+    "correlativas": ["FI3"],
+    "cuatrimestre": 6,
+    "nombre": "Responsabilidad Social y Factor Humano",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FI7",
+    "correlativas": ["FI0", "FI4"],
+    "cuatrimestre": 5,
+    "nombre": "Economía y Costos",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "FI8",
+    "correlativas": ["FI7"],
+    "cuatrimestre": 7,
+    "nombre": "Emprendedorismo y Evaluación de Proy. de Inversión",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "HE-10",
+    "correlativas": [],
+    "cuatrimestre": 10,
+    "nombre": "Horas Electivas (5.º año 2.º c.)",
+    "requisito": {
+      "estadoMinimo": "aprobada",
+      "parametro": 6,
+      "tipo": "todas_hasta_cuatrimestre"
+    },
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "HE-8",
+    "correlativas": [],
+    "cuatrimestre": 8,
+    "nombre": "Horas Electivas (4.º año 2.º c.)",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "HE-9",
+    "correlativas": [],
+    "cuatrimestre": 9,
+    "nombre": "Horas Electivas (5.º año 1.º c.)",
+    "requisito": {
+      "estadoMinimo": "aprobada",
+      "parametro": 6,
+      "tipo": "todas_hasta_cuatrimestre"
+    },
+    "requisitosGlobales": []
+  }
+]

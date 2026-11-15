@@ -47,6 +47,45 @@ def ruta_base(tmp_path) -> Path:
     return crear_base(tmp_path / "mapa.db", DATOS / "base_v1.sql")
 
 
+IE_CSV = DATOS / "planes" / "ingenieria-electrica.csv"
+
+
+@pytest.fixture
+def base_lcc_ie(tmp_path) -> Path:
+    """
+    Base temporal v2 con LCC (de `base_v1.sql`, con el progreso de prueba) y con
+    IE (Ingeniería Eléctrica, plan 2014, 48 materias) importada desde
+    `datos/planes/ingenieria-electrica.csv` con `models.importar_plan` (paquete E).
+    """
+    import db
+    import importador
+    import models
+
+    ruta = crear_base(tmp_path / "mapa.db", DATOS / "base_v1.sql")
+    db.migrar(ruta, avisar=lambda _m: None)
+    datos = importador.DatosCarrera("IE", "Ingeniería Eléctrica", "2014")
+    models.importar_plan(ruta, IE_CSV.read_bytes(), datos, "crear")
+    return ruta
+
+
+def crear_app_de_prueba(ruta: Path, **extra):
+    """App Flask de prueba sobre la base `ruta` (con atributos de Config extra)."""
+    ConfigPrueba = type("ConfigPrueba", (Config,), {"DB_PATH": ruta, "TESTING": True, **extra})
+    return modulo_app.crear_app(ConfigPrueba)
+
+
+@pytest.fixture
+def cliente_lcc_ie(base_lcc_ie):
+    """Cliente con la sesión de prueba1@ejemplo.com sobre la base con LCC e IE."""
+    cliente = crear_app_de_prueba(base_lcc_ie).test_client()
+    r = cliente.post(
+        "/api/auth/ingresar",
+        json={"email": "prueba1@ejemplo.com", "contrasena": CONTRASENA_PRUEBA},
+    )
+    assert r.status_code == 200, r.get_json()
+    return cliente
+
+
 @pytest.fixture
 def app(ruta_base):
     """App Flask apuntando a la base temporal de la prueba (ya migrada)."""
