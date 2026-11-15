@@ -7,6 +7,9 @@ La versión del esquema se guarda en `PRAGMA user_version`:
     0  esquema original (materia, correlativas, requisito, requisito_global)
     1  + carrera, usuario y progreso; materia.carrera_id
 
+Aparte de la versión, cada `migrar` crea la tabla `intento_login` si falta
+(`CREATE TABLE IF NOT EXISTS`, no toca datos; decisión D17).
+
 Se aplican solas al arrancar el servidor (app.py) y también se pueden correr a
 mano con `python migrar.py`. Antes de cambiar una base que ya tiene datos se
 hace una copia de seguridad al lado (database/mapa.db.respaldo-AAAAMMDD-HHMMSS).
@@ -21,6 +24,8 @@ from datetime import datetime
 from pathlib import Path
 
 from flask import current_app, g
+
+import limite_login
 
 VERSION_ESQUEMA = 1
 DIR_MIGRACIONES = Path(__file__).parent / "database" / "migraciones"
@@ -127,6 +132,7 @@ def migrar(db_path: Path, carrera_defecto: str = "LCC", avisar=print) -> int:
         # Igual nos aseguramos de que no queden materias sin carrera.
         with closing(conectar(db_path)) as con, con:
             asignar_carrera_defecto(con, carrera_defecto)
+            con.execute(limite_login.SQL_TABLA)
         return version
 
     # Copia de seguridad antes de tocar una base con datos.
@@ -143,6 +149,8 @@ def migrar(db_path: Path, carrera_defecto: str = "LCC", avisar=print) -> int:
             with con:
                 MIGRACIONES[destino](con, carrera_defecto)
                 con.execute(f"PRAGMA user_version = {destino}")
+        with con:
+            con.execute(limite_login.SQL_TABLA)
     finally:
         con.close()
 

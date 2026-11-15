@@ -11,10 +11,15 @@ Variables (todas opcionales; los valores por defecto sirven para desarrollo loca
                           (por defecto http://localhost:5173,http://127.0.0.1:5173)
     MAPA_COOKIE_SECURE    "1" para mandar la cookie solo por HTTPS (producción)
     MAPA_CARRERA_DEFECTO  código de la carrera por defecto (por defecto LCC)
+    MAPA_LOGIN_MAX_FALLOS_EMAIL  fallos de ingreso por email antes del bloqueo (5)
+    MAPA_LOGIN_MAX_FALLOS_IP     fallos de ingreso por IP antes del bloqueo (20)
+    MAPA_LOGIN_VENTANA_SEG       ventana en la que se cuentan los fallos (900 s)
+    MAPA_LOGIN_BLOQUEO_SEG       duración del bloqueo (900 s)
 """
 
 import os
 import secrets
+import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -67,3 +72,11 @@ class Config:
 
     # Reglas de la cuenta
     LARGO_MINIMO_CONTRASENA = 8
+
+    # Límite de intentos de ingreso (docs/tad.md §5)
+    LOGIN_MAX_FALLOS_EMAIL = int(os.environ.get("MAPA_LOGIN_MAX_FALLOS_EMAIL", 5))
+    LOGIN_MAX_FALLOS_IP = int(os.environ.get("MAPA_LOGIN_MAX_FALLOS_IP", 20))
+    LOGIN_VENTANA_SEG = int(os.environ.get("MAPA_LOGIN_VENTANA_SEG", 900))
+    LOGIN_BLOQUEO_SEG = int(os.environ.get("MAPA_LOGIN_BLOQUEO_SEG", 900))
+    # Reloj (segundos epoch UTC). Las pruebas lo reemplazan para no esperar.
+    RELOJ = staticmethod(lambda: int(time.time()))
