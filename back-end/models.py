@@ -54,37 +54,43 @@ def cargar_plan(carrera, con=None) -> reglas.Plan:
     """
     Plan de una carrera: sus materias, correlativas, requisitos y globales,
     **solo de esa carrera**. `carrera` es el dict de `buscar_carrera`.
-    Ver docs/tad.md §3 (`cargar_plan`).
+    En la base todo apunta a `materia.id` (esquema v2); acá se traduce a códigos,
+    que son únicos dentro de la carrera. Ver docs/tad.md §3 (`cargar_plan`).
     """
     con = con or obtener_db()
     carrera_id = carrera["id"]
     materias = {
-        f["codigo"]: reglas.Materia(f["codigo"], f["nombre"], f["cuatrimestre"], None, carrera_id)
+        f["codigo"]: reglas.Materia(
+            f["codigo"], f["nombre"], f["cuatrimestre"], f["id"], carrera_id
+        )
         for f in con.execute(
-            "SELECT codigo, nombre, cuatrimestre FROM materia WHERE carrera_id = ?", (carrera_id,)
+            "SELECT id, codigo, nombre, cuatrimestre FROM materia WHERE carrera_id = ?",
+            (carrera_id,),
         )
     }
     correlativas: dict[str, list[str]] = {}
     for f in con.execute(
-        "SELECT c.codigo_materia, c.codigo_correlativa FROM correlativas c "
-        "JOIN materia m ON m.codigo = c.codigo_materia WHERE m.carrera_id = ?",
+        "SELECT m.codigo, r.codigo FROM correlativas c "
+        "JOIN materia m ON m.id = c.materia_id JOIN materia r ON r.id = c.correlativa_id "
+        "WHERE m.carrera_id = ?",
         (carrera_id,),
     ):
         correlativas.setdefault(f[0], []).append(f[1])
     requisito = {
-        f["codigo_materia"]: reglas.Requisito(f["tipo"], f["parametro"], f["estado_minimo"])
+        f["codigo"]: reglas.Requisito(f["tipo"], f["parametro"], f["estado_minimo"])
         for f in con.execute(
-            "SELECT r.codigo_materia, r.tipo, r.parametro, r.estado_minimo FROM requisito r "
-            "JOIN materia m ON m.codigo = r.codigo_materia WHERE m.carrera_id = ?",
+            "SELECT m.codigo, r.tipo, r.parametro, r.estado_minimo FROM requisito r "
+            "JOIN materia m ON m.id = r.materia_id WHERE m.carrera_id = ?",
             (carrera_id,),
         )
     }
     globales = [
         reglas.RequisitoGlobal(f[0], f[1], f[2], f[3], f[4])
         for f in con.execute(
-            "SELECT g.codigo_requerido, g.desde_cuatrimestre, g.hasta_cuatrimestre, "
+            "SELECT m.codigo, g.desde_cuatrimestre, g.hasta_cuatrimestre, "
             "g.estado_minimo, g.descripcion FROM requisito_global g "
-            "JOIN materia m ON m.codigo = g.codigo_requerido WHERE m.carrera_id = ? ORDER BY g.id",
+            "JOIN materia m ON m.id = g.materia_requerida_id "
+            "WHERE g.carrera_id = ? ORDER BY g.id",
             (carrera_id,),
         )
     ]
@@ -187,11 +193,13 @@ def buscar_usuario(usuario_id):
 
 
 def _leer_progreso(con, usuario_id, carrera_id):
+    """Progreso guardado `{codigo: {estado, nota}}` del usuario en una carrera."""
     filas = con.execute(
-        "SELECT codigo_materia, estado, nota FROM progreso WHERE usuario_id = ? AND carrera_id = ?",
+        "SELECT m.codigo, p.estado, p.nota FROM progreso p JOIN materia m ON m.id = p.materia_id "
+        "WHERE p.usuario_id = ? AND m.carrera_id = ?",
         (usuario_id, carrera_id),
     )
-    return {f["codigo_materia"]: {"estado": f["estado"], "nota": f["nota"]} for f in filas}
+    return {f["codigo"]: {"estado": f["estado"], "nota": f["nota"]} for f in filas}
 
 
 def estados(progreso) -> reglas.Progreso:
@@ -267,21 +275,21 @@ def guardar_progreso(usuario_id, carrera, cambios, cascada_confirmada=None):
                 "Las materias afectadas cambiaron. Revisá el aviso de nuevo.",
                 afectadas=[a.a_json() for a in vp.afectadas],
             )
+        id_de = {codigo: m.id for codigo, m in plan.materias.items()}  # código → materia.id
         bajas = [c.codigo for c in cambios if c.estado == "pendiente"] + sorted(afectadas)
         for codigo in bajas:
             con.execute(
-                "DELETE FROM progreso WHERE usuario_id = ? AND carrera_id = ? "
-                "AND codigo_materia = ?",
-                (usuario_id, carrera_id, codigo),
+                "DELETE FROM progreso WHERE usuario_id = ? AND materia_id = ?",
+                (usuario_id, id_de[codigo]),
             )
         for c in cambios:
             if c.estado != "pendiente":
                 con.execute(
-                    "INSERT INTO progreso (usuario_id, carrera_id, codigo_materia, estado, nota) "
-                    "VALUES (?, ?, ?, ?, ?) "
-                    "ON CONFLICT(usuario_id, carrera_id, codigo_materia) DO UPDATE SET "
+                    "INSERT INTO progreso (usuario_id, materia_id, estado, nota) "
+                    "VALUES (?, ?, ?, ?) "
+                    "ON CONFLICT(usuario_id, materia_id) DO UPDATE SET "
                     "estado = excluded.estado, nota = excluded.nota, "
                     "actualizado = datetime('now')",
-                    (usuario_id, carrera_id, c.codigo, c.estado, c.nota),
+                    (usuario_id, id_de[c.codigo], c.estado, c.nota),
                 )
     return progreso_de(usuario_id, carrera)

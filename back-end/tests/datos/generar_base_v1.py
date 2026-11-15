@@ -82,7 +82,7 @@ def _plan_desde_csv(con):
 def generar() -> str:
     """Devuelve el volcado SQL de una base v1 nueva con LCC y usuarios de prueba."""
     con = sqlite3.connect(":memory:")
-    con.executescript((BACK / "database" / "esquema.sql").read_text())
+    con.executescript((BACK / "database" / "migraciones" / "000_esquema_original.sql").read_text())
     con.executescript(
         (BACK / "database" / "migraciones" / "001_usuarios_carreras_progreso.sql").read_text()
     )

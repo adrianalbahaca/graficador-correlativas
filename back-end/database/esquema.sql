@@ -1,93 +1,106 @@
 -- =====================================================================
--- Esquema de la base de materias y correlativas.
+-- Esquema de la base de Mapa de Carrera, versión 2 (PRAGMA user_version = 2).
 --
--- Novedades:
---   - Opción 2: requisitos especiales de una materia que no se expresan
---     como una flecha entre dos materias. Por ejemplo:
---       * "todas las materias hasta el 7.º cuatrimestre"
---       * "todas las materias restantes"
---   - Opción A: requisitos globales que se aplican a todas las materias
---     dentro de un rango de cuatrimestres. Por ejemplo:
---       * "desde 4.º año, tener aprobado el Examen de Inglés"
+-- Para una base nueva:
+--   python -c "import sqlite3; sqlite3.connect('database/mapa.db').executescript(open('database/esquema.sql').read())"
+--   (o: sqlite3 database/mapa.db < database/esquema.sql)
+-- y después se carga un plan con importar_plan.py (ver docs/desarrollo.md).
 --
--- Si ya tenías una base vieja, recreala antes de cargar el plan:
---   rm database/mapa.db
---   sqlite3 database/mapa.db < database/esquema.sql
--- =====================================================================
+-- Una base vieja (versión 0 o 1) NO se recrea: la migra db.py al arrancar
+-- app.py (o `python migrar.py`), con respaldo y sin perder datos.
 --
--- Usuarios, carreras y progreso (versión 1 del esquema):
---   Las tablas carrera, usuario y progreso, y la columna materia.carrera_id,
---   NO están en este archivo: las agrega la migración
---   database/migraciones/001_usuarios_carreras_progreso.sql, que se aplica
---   sola al arrancar app.py (o a mano con `python migrar.py`). Así una base
---   nueva y una que ya tenía datos terminan con el mismo esquema, sin borrar
---   nada.
+-- Claves: cada materia tiene `id` propio y su `codigo` es único dentro de su
+-- carrera (dos carreras pueden repetir un código). Todo lo demás apunta a
+-- materia(id); la API sigue hablando por código y models.py traduce.
 -- =====================================================================
 
-CREATE TABLE materia(
-  codigo TEXT PRIMARY KEY,
+-- Una carrera con su plan (por ejemplo LCC, plan TO 2024).
+CREATE TABLE carrera(
+  id INTEGER PRIMARY KEY,
+  codigo TEXT NOT NULL UNIQUE,
   nombre TEXT NOT NULL,
-  -- Cuatrimestre en el que se dicta la materia (1 a 10).
-  -- Es necesario para resolver el requisito "todas_hasta_cuatrimestre".
-  -- Puede quedar NULL si un plan no lo informa.
-  cuatrimestre INTEGER CHECK (cuatrimestre BETWEEN 1 AND 10)
+  plan TEXT NOT NULL
 ) STRICT;
 
+-- Materias de una carrera. `cuatrimestre` (1 a 10) puede quedar NULL si el
+-- plan no lo informa; hace falta para "todas_hasta_cuatrimestre" y los globales.
+CREATE TABLE materia(
+  id INTEGER PRIMARY KEY,
+  carrera_id INTEGER NOT NULL REFERENCES carrera(id) ON DELETE RESTRICT,
+  codigo TEXT NOT NULL,
+  nombre TEXT NOT NULL,
+  cuatrimestre INTEGER CHECK (cuatrimestre BETWEEN 1 AND 10),
+  UNIQUE(carrera_id, codigo)
+) STRICT;
+
+-- materia_id pide correlativa_id (regular o aprobada). Las dos son de la misma
+-- carrera: lo garantizan la migración, el importador y una prueba.
 CREATE TABLE correlativas(
-  codigo_materia TEXT NOT NULL,
-  codigo_correlativa TEXT NOT NULL,
-  PRIMARY KEY(codigo_materia, codigo_correlativa),
-  FOREIGN KEY(codigo_materia) REFERENCES materia(codigo) 
-    ON UPDATE CASCADE
-    ON DELETE CASCADE,
-  FOREIGN KEY(codigo_correlativa) REFERENCES materia(codigo) 
-    ON UPDATE CASCADE
-    ON DELETE CASCADE,
-  CHECK (codigo_materia <> codigo_correlativa)
+  materia_id INTEGER NOT NULL REFERENCES materia(id) ON DELETE CASCADE,
+  correlativa_id INTEGER NOT NULL REFERENCES materia(id) ON DELETE CASCADE,
+  PRIMARY KEY(materia_id, correlativa_id),
+  CHECK (materia_id <> correlativa_id)
 ) STRICT;
+CREATE INDEX idx_correlativas_correlativa ON correlativas(correlativa_id);
 
--- Requisitos que no se pueden expresar como una correlativa simple.
---
--- Tipos:
---   todas_hasta_cuatrimestre: todas las materias con cuatrimestre <= parametro.
---   todas_restantes:          todas las demás materias de la base (menos la propia).
--- estado_minimo:
---   'regular'  -> alcanza con que la materia esté regular o aprobada.
---   'aprobada' -> hace falta que la materia esté aprobada.
-
+-- Requisito especial de una materia (como mucho uno):
+--   todas_hasta_cuatrimestre: todas las de cuatrimestre <= parametro.
+--   todas_restantes:          todas las demás de la carrera.
 CREATE TABLE requisito(
-  codigo_materia TEXT PRIMARY KEY,
+  materia_id INTEGER PRIMARY KEY REFERENCES materia(id) ON DELETE CASCADE,
   tipo TEXT NOT NULL CHECK (tipo IN ('todas_hasta_cuatrimestre', 'todas_restantes')),
   parametro INTEGER,
   estado_minimo TEXT NOT NULL DEFAULT 'regular'
     CHECK (estado_minimo IN ('regular', 'aprobada')),
-  FOREIGN KEY(codigo_materia) REFERENCES materia(codigo)
-    ON UPDATE CASCADE
-    ON DELETE CASCADE
+  CHECK (tipo <> 'todas_hasta_cuatrimestre' OR parametro BETWEEN 1 AND 10)
 ) STRICT;
 
--- Requisitos globales: se aplican a todas las materias cuyo
--- cuatrimestre esté dentro del rango [desde_cuatrimestre, hasta_cuatrimestre].
--- Si `hasta_cuatrimestre` es NULL, no hay límite superior.
---
--- Ejemplo para LCC TO 2024:
---   codigo_requerido = 'R-314'
---   desde_cuatrimestre = 7
---   hasta_cuatrimestre = NULL
---   estado_minimo = 'aprobada'
---   descripcion = 'Requiere: Inglés aprobado'
+-- Requisito global: toda materia de la carrera con cuatrimestre en
+-- [desde, hasta] (hasta NULL = sin límite) pide materia_requerida_id.
+-- Ejemplo (LCC): Inglés (R-314) aprobada desde el 7.º cuatrimestre.
 CREATE TABLE requisito_global(
   id INTEGER PRIMARY KEY,
-  codigo_requerido TEXT NOT NULL,
-  desde_cuatrimestre INTEGER NOT NULL
-    CHECK (desde_cuatrimestre BETWEEN 1 AND 10),
-  hasta_cuatrimestre INTEGER
-    CHECK (hasta_cuatrimestre BETWEEN 1 AND 10),
-  estado_minimo TEXT NOT NULL
-    CHECK (estado_minimo IN ('regular', 'aprobada')),
+  carrera_id INTEGER NOT NULL REFERENCES carrera(id) ON DELETE CASCADE,
+  materia_requerida_id INTEGER NOT NULL REFERENCES materia(id) ON DELETE CASCADE,
+  desde_cuatrimestre INTEGER NOT NULL CHECK (desde_cuatrimestre BETWEEN 1 AND 10),
+  hasta_cuatrimestre INTEGER CHECK (hasta_cuatrimestre BETWEEN 1 AND 10),
+  estado_minimo TEXT NOT NULL CHECK (estado_minimo IN ('regular', 'aprobada')),
   descripcion TEXT NOT NULL,
-  FOREIGN KEY(codigo_requerido) REFERENCES materia(codigo)
-    ON UPDATE CASCADE
-    ON DELETE CASCADE,
   CHECK (hasta_cuatrimestre IS NULL OR hasta_cuatrimestre >= desde_cuatrimestre)
 ) STRICT;
+
+-- Usuarios. La contraseña se guarda hasheada (werkzeug.security).
+-- es_admin solo se cambia con admin.py; la API no lo expone.
+CREATE TABLE usuario(
+  id INTEGER PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  contrasena_hash TEXT NOT NULL,
+  creado TEXT NOT NULL DEFAULT (datetime('now')),
+  es_admin INTEGER NOT NULL DEFAULT 0 CHECK (es_admin IN (0, 1))
+) STRICT;
+
+-- Progreso de cada usuario en cada materia. Sin fila = pendiente.
+--   'regular': sin nota. 'aprobada': nota de 1 a 10, o NULL = "sin nota".
+CREATE TABLE progreso(
+  usuario_id INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+  materia_id INTEGER NOT NULL REFERENCES materia(id) ON DELETE CASCADE,
+  estado TEXT NOT NULL CHECK (estado IN ('regular', 'aprobada')),
+  nota INTEGER CHECK (nota BETWEEN 1 AND 10),
+  actualizado TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY(usuario_id, materia_id),
+  CHECK (estado = 'aprobada' OR nota IS NULL)
+) STRICT;
+CREATE INDEX idx_progreso_materia ON progreso(materia_id);
+
+-- Límite de intentos de ingreso (limite_login.py). Tiempos en segundos epoch UTC.
+CREATE TABLE intento_login(
+  tipo TEXT NOT NULL CHECK (tipo IN ('email', 'ip')),
+  valor TEXT NOT NULL,
+  fallos INTEGER NOT NULL CHECK (fallos >= 0),
+  inicio_ventana INTEGER NOT NULL,
+  bloqueado_hasta INTEGER,
+  PRIMARY KEY(tipo, valor),
+  CHECK (bloqueado_hasta IS NULL OR bloqueado_hasta >= inicio_ventana)
+) STRICT;
+
+PRAGMA user_version = 2;

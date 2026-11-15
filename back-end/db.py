@@ -6,6 +6,8 @@ La versión del esquema se guarda en `PRAGMA user_version`:
 
     0  esquema original (materia, correlativas, requisito, requisito_global)
     1  + carrera, usuario y progreso; materia.carrera_id
+    2  materia.id propio y código único por carrera; usuario.es_admin
+       (database/migraciones/002_codigo_por_carrera.py)
 
 Aparte de la versión, cada `migrar` crea la tabla `intento_login` si falta
 (`CREATE TABLE IF NOT EXISTS`, no toca datos; decisión D17).
@@ -16,6 +18,7 @@ hace una copia de seguridad al lado (database/mapa.db.respaldo-AAAAMMDD-HHMMSS).
 Nunca se borran datos.
 """
 
+import importlib.util
 import shutil
 import sqlite3
 from collections.abc import Iterator
@@ -27,7 +30,7 @@ from flask import current_app, g
 
 import limite_login
 
-VERSION_ESQUEMA = 1
+VERSION_ESQUEMA = 2
 DIR_MIGRACIONES = Path(__file__).parent / "database" / "migraciones"
 
 
@@ -109,6 +112,23 @@ def asignar_carrera_defecto(con, carrera_defecto):
 MIGRACIONES = {1: _migracion_1}
 
 
+def _cargar_migracion_2():
+    """Módulo de la migración 2 (su nombre empieza con un número: se carga por ruta)."""
+    ruta = DIR_MIGRACIONES / "002_codigo_por_carrera.py"
+    spec = importlib.util.spec_from_file_location("migracion_002", ruta)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+migracion_2 = _cargar_migracion_2()
+ErrorMigracion = migracion_2.ErrorMigracion
+
+
+def _texto_conteos(conteos: dict[str, int]) -> str:
+    return ", ".join(f"{tabla} {n}" for tabla, n in conteos.items())
+
+
 def migrar(db_path: Path, carrera_defecto: str = "LCC", avisar=print) -> int:
     """Lleva la base a VERSION_ESQUEMA. Devuelve la versión final."""
     db_path = Path(db_path)
@@ -129,9 +149,8 @@ def migrar(db_path: Path, carrera_defecto: str = "LCC", avisar=print) -> int:
         )
 
     if version >= VERSION_ESQUEMA:
-        # Igual nos aseguramos de que no queden materias sin carrera.
+        # En v2 materia.carrera_id es NOT NULL: solo falta asegurar intento_login (D17).
         with closing(conectar(db_path)) as con, con:
-            asignar_carrera_defecto(con, carrera_defecto)
             con.execute(limite_login.SQL_TABLA)
         return version
 
@@ -141,17 +160,20 @@ def migrar(db_path: Path, carrera_defecto: str = "LCC", avisar=print) -> int:
     avisar(f"Migrando {db_path.name} de la versión {version} a la {VERSION_ESQUEMA}.")
     avisar(f"Copia de seguridad: {respaldo}")
 
-    con = conectar(db_path)
-    try:
-        for destino in range(version + 1, VERSION_ESQUEMA + 1):
-            # Cada migración es idempotente: si algo falla a mitad de camino,
-            # se puede volver a correr sin problema (y está el respaldo).
-            with con:
-                MIGRACIONES[destino](con, carrera_defecto)
-                con.execute(f"PRAGMA user_version = {destino}")
-        with con:
-            con.execute(limite_login.SQL_TABLA)
-    finally:
-        con.close()
+    for destino in range(version + 1, VERSION_ESQUEMA + 1):
+        if destino == 2:
+            # Reconstruye tablas: maneja su propia conexión y transacción, y
+            # si algo no verifica deja la base en v1 (ver el módulo).
+            antes, despues = migracion_2.migrar(db_path, carrera_defecto)
+            avisar(f"Conteos antes:   {_texto_conteos(antes)}")
+            avisar(f"Conteos después: {_texto_conteos(despues)}")
+            continue
+        # Cada migración es idempotente: si algo falla a mitad de camino,
+        # se puede volver a correr sin problema (y está el respaldo).
+        with closing(conectar(db_path)) as con, con:
+            MIGRACIONES[destino](con, carrera_defecto)
+            con.execute(f"PRAGMA user_version = {destino}")
+    with closing(conectar(db_path)) as con, con:
+        con.execute(limite_login.SQL_TABLA)
 
     return VERSION_ESQUEMA
