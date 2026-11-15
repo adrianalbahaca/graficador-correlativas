@@ -1,0 +1,694 @@
+{
+  "descripcion": "Casos compartidos de las reglas (docs/tad.md, «Pruebas compartidas de reglas»). Los recorren back-end/tests/test_reglas.py y front-end/src/dominio/reglas.test.ts. Ver README.md de esta carpeta.",
+  "casos": [
+    {
+      "nombre": "§4.2 una correlativa sin regularizar",
+      "plan": "LCC",
+      "progreso": {},
+      "cambios": [],
+      "esperado": {
+        "faltantes": {
+          "R-121": [
+            {
+              "codigo": "R-111",
+              "estadoMinimo": "regular",
+              "origen": "correlativa"
+            }
+          ]
+        },
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {
+          "R-121": "R-121: falta regularizar R-111."
+        }
+      }
+    },
+    {
+      "nombre": "§4.2 dos correlativas sin regularizar",
+      "plan": "LCC",
+      "progreso": {},
+      "cambios": [],
+      "esperado": {
+        "faltantes": {
+          "R-221": [
+            {
+              "codigo": "R-211",
+              "estadoMinimo": "regular",
+              "origen": "correlativa"
+            },
+            {
+              "codigo": "R-212",
+              "estadoMinimo": "regular",
+              "origen": "correlativa"
+            }
+          ]
+        },
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {
+          "R-221": "R-221: faltan regularizar R-211 y R-212."
+        }
+      }
+    },
+    {
+      "nombre": "§4.2 global de Inglés: falta aprobar",
+      "plan": "LCC",
+      "progreso": {
+        "R-411": "regular"
+      },
+      "cambios": [],
+      "esperado": {
+        "faltantes": {
+          "R-421": [
+            {
+              "codigo": "R-314",
+              "estadoMinimo": "aprobada",
+              "origen": "global"
+            }
+          ]
+        },
+        "afectadas": [
+          "R-411"
+        ],
+        "errores": [],
+        "mensajes": {
+          "R-421": "R-421: falta aprobar R-314."
+        }
+      }
+    },
+    {
+      "nombre": "§4.2 los dos grupos: regularizar y aprobar",
+      "plan": "LCC",
+      "progreso": {},
+      "cambios": [],
+      "esperado": {
+        "faltantes": {
+          "R-421": [
+            {
+              "codigo": "R-314",
+              "estadoMinimo": "aprobada",
+              "origen": "global"
+            },
+            {
+              "codigo": "R-411",
+              "estadoMinimo": "regular",
+              "origen": "correlativa"
+            }
+          ]
+        },
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {
+          "R-421": "R-421: falta regularizar R-411; falta aprobar R-314."
+        }
+      }
+    },
+    {
+      "nombre": "§4.2 más de 5 códigos: y N más (todas_hasta_cuatrimestre + global)",
+      "plan": "LCC",
+      "progreso": {},
+      "cambios": [],
+      "esperado": {
+        "faltantes": {},
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {
+          "R-512": "R-512: faltan regularizar R-111, R-112, R-113, R-121, R-122 y 18 más; falta aprobar R-314.",
+          "R-224": "R-224: faltan regularizar R-122 y R-211.",
+          "R-422": "R-422: faltan regularizar R-213, R-312 y R-322; falta aprobar R-314."
+        }
+      }
+    },
+    {
+      "nombre": "§4.3 cambios que solo suben estados válidos",
+      "plan": "LCC",
+      "progreso": {
+        "R-111": "aprobada"
+      },
+      "cambios": [
+        {
+          "codigo": "R-121",
+          "estado": "regular",
+          "nota": null
+        },
+        {
+          "codigo": "R-112",
+          "estado": "aprobada",
+          "nota": 7
+        }
+      ],
+      "esperado": {
+        "faltantes": {},
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {}
+      }
+    },
+    {
+      "nombre": "§4.3 bajar R-111 cascadea R-121 y R-211 (CA-09)",
+      "plan": "LCC",
+      "progreso": {
+        "R-111": "regular",
+        "R-121": "regular",
+        "R-211": "regular"
+      },
+      "cambios": [
+        {
+          "codigo": "R-111",
+          "estado": "pendiente",
+          "nota": null
+        }
+      ],
+      "esperado": {
+        "faltantes": {},
+        "afectadas": [
+          "R-121",
+          "R-211"
+        ],
+        "errores": [],
+        "mensajes": {},
+        "mensajesVistaPrevia": {
+          "R-121": "R-121: falta regularizar R-111.",
+          "R-211": "R-211: falta regularizar R-121."
+        }
+      }
+    },
+    {
+      "nombre": "§4.3 explícita nunca se cascadea: es error (CA-14)",
+      "plan": "LCC",
+      "progreso": {
+        "R-111": "regular"
+      },
+      "cambios": [
+        {
+          "codigo": "R-111",
+          "estado": "pendiente",
+          "nota": null
+        },
+        {
+          "codigo": "R-121",
+          "estado": "aprobada",
+          "nota": null
+        }
+      ],
+      "esperado": {
+        "faltantes": {},
+        "afectadas": [],
+        "errores": [
+          "R-121"
+        ],
+        "mensajes": {},
+        "mensajesVistaPrevia": {
+          "R-121": "R-121: falta regularizar R-111."
+        }
+      }
+    },
+    {
+      "nombre": "§4.3 orden invertido: se evalúa el estado final (CA-02)",
+      "plan": "LCC",
+      "progreso": {},
+      "cambios": [
+        {
+          "codigo": "R-121",
+          "estado": "aprobada",
+          "nota": null
+        },
+        {
+          "codigo": "R-111",
+          "estado": "regular",
+          "nota": null
+        }
+      ],
+      "esperado": {
+        "faltantes": {},
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {}
+      }
+    },
+    {
+      "nombre": "§4.3 Inglés de aprobada a regular baja las de 7.º (CA-13)",
+      "plan": "LCC",
+      "progreso": {
+        "R-111": "aprobada",
+        "R-112": "aprobada",
+        "R-113": "aprobada",
+        "R-121": "aprobada",
+        "R-122": "aprobada",
+        "R-123": "aprobada",
+        "R-211": "aprobada",
+        "R-212": "aprobada",
+        "R-213": "aprobada",
+        "R-221": "aprobada",
+        "R-222": "aprobada",
+        "R-223": "aprobada",
+        "R-224": "aprobada",
+        "R-311": "aprobada",
+        "R-312": "aprobada",
+        "R-313": "aprobada",
+        "R-314": "aprobada",
+        "R-321": "aprobada",
+        "R-322": "aprobada",
+        "R-323": "aprobada",
+        "R-324": "aprobada",
+        "R-411": "aprobada",
+        "R-412": "aprobada"
+      },
+      "cambios": [
+        {
+          "codigo": "R-314",
+          "estado": "regular",
+          "nota": null
+        }
+      ],
+      "esperado": {
+        "faltantes": {},
+        "afectadas": [
+          "R-411",
+          "R-412"
+        ],
+        "errores": [],
+        "mensajes": {},
+        "mensajesVistaPrevia": {
+          "R-411": "R-411: falta aprobar R-314.",
+          "R-412": "R-412: falta aprobar R-314."
+        }
+      }
+    },
+    {
+      "nombre": "§4.3 explícita a pendiente nunca es error",
+      "plan": "LCC",
+      "progreso": {
+        "R-111": "aprobada",
+        "R-121": "regular"
+      },
+      "cambios": [
+        {
+          "codigo": "R-121",
+          "estado": "pendiente",
+          "nota": null
+        }
+      ],
+      "esperado": {
+        "faltantes": {},
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {}
+      }
+    },
+    {
+      "nombre": "D3: una inconsistencia previa entra en la cascada del próximo cambio",
+      "plan": "LCC",
+      "progreso": {
+        "R-121": "regular"
+      },
+      "cambios": [
+        {
+          "codigo": "R-113",
+          "estado": "regular",
+          "nota": null
+        }
+      ],
+      "esperado": {
+        "faltantes": {
+          "R-121": [
+            {
+              "codigo": "R-111",
+              "estadoMinimo": "regular",
+              "origen": "correlativa"
+            }
+          ]
+        },
+        "afectadas": [
+          "R-121"
+        ],
+        "errores": [],
+        "mensajes": {},
+        "inconsistencias": [
+          "R-121"
+        ]
+      }
+    },
+    {
+      "nombre": "CA-19: estado visual y faltantes no dependen del estado propio",
+      "plan": "LCC",
+      "progreso": {
+        "R-121": "aprobada",
+        "R-112": "regular"
+      },
+      "cambios": [],
+      "esperado": {
+        "faltantes": {
+          "R-121": [
+            {
+              "codigo": "R-111",
+              "estadoMinimo": "regular",
+              "origen": "correlativa"
+            }
+          ],
+          "R-122": []
+        },
+        "afectadas": [
+          "R-121"
+        ],
+        "errores": [],
+        "mensajes": {},
+        "estadosVisuales": {
+          "R-121": "bloqueada",
+          "R-111": "cursable",
+          "R-112": "regular",
+          "R-122": "cursable",
+          "R-211": "cursable"
+        },
+        "inconsistencias": [
+          "R-121"
+        ]
+      }
+    },
+    {
+      "nombre": "PRU todas_hasta_cuatrimestre + global más exigente gana (origen global)",
+      "plan": "PRU",
+      "progreso": {
+        "A1": "regular",
+        "A2": "regular",
+        "LAB": "regular",
+        "B1": "regular",
+        "ING": "regular"
+      },
+      "cambios": [],
+      "esperado": {
+        "faltantes": {
+          "PRA": [
+            {
+              "codigo": "ING",
+              "estadoMinimo": "aprobada",
+              "origen": "global"
+            }
+          ]
+        },
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {
+          "PRA": "PRA: falta aprobar ING."
+        },
+        "estadosVisuales": {
+          "PRA": "bloqueada",
+          "C1": "bloqueada"
+        }
+      }
+    },
+    {
+      "nombre": "PRU todas_hasta_cuatrimestre sin nada cargado",
+      "plan": "PRU",
+      "progreso": {},
+      "cambios": [],
+      "esperado": {
+        "faltantes": {
+          "PRA": [
+            {
+              "codigo": "A1",
+              "estadoMinimo": "regular",
+              "origen": "requisito"
+            },
+            {
+              "codigo": "A2",
+              "estadoMinimo": "regular",
+              "origen": "requisito"
+            },
+            {
+              "codigo": "B1",
+              "estadoMinimo": "regular",
+              "origen": "requisito"
+            },
+            {
+              "codigo": "ING",
+              "estadoMinimo": "aprobada",
+              "origen": "global"
+            },
+            {
+              "codigo": "LAB",
+              "estadoMinimo": "regular",
+              "origen": "requisito"
+            }
+          ]
+        },
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {
+          "PRA": "PRA: faltan regularizar A1, A2, B1 y LAB; falta aprobar ING."
+        }
+      }
+    },
+    {
+      "nombre": "PRU todas_restantes (incluye la de cuatrimestre null); empate de origen gana requisito",
+      "plan": "PRU",
+      "progreso": {
+        "A1": "aprobada",
+        "A2": "aprobada",
+        "LAB": "aprobada",
+        "B1": "aprobada",
+        "ING": "aprobada",
+        "C1": "aprobada",
+        "PRA": "aprobada"
+      },
+      "cambios": [],
+      "esperado": {
+        "faltantes": {
+          "TES": [
+            {
+              "codigo": "X",
+              "estadoMinimo": "aprobada",
+              "origen": "requisito"
+            }
+          ]
+        },
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {
+          "TES": "TES: falta aprobar X."
+        }
+      }
+    },
+    {
+      "nombre": "PRU todas_restantes: ING por requisito y global con el mismo mínimo",
+      "plan": "PRU",
+      "progreso": {},
+      "cambios": [],
+      "esperado": {
+        "faltantes": {
+          "TES": [
+            {
+              "codigo": "A1",
+              "estadoMinimo": "aprobada",
+              "origen": "requisito"
+            },
+            {
+              "codigo": "A2",
+              "estadoMinimo": "aprobada",
+              "origen": "requisito"
+            },
+            {
+              "codigo": "B1",
+              "estadoMinimo": "aprobada",
+              "origen": "requisito"
+            },
+            {
+              "codigo": "C1",
+              "estadoMinimo": "aprobada",
+              "origen": "requisito"
+            },
+            {
+              "codigo": "ING",
+              "estadoMinimo": "aprobada",
+              "origen": "requisito"
+            },
+            {
+              "codigo": "LAB",
+              "estadoMinimo": "aprobada",
+              "origen": "requisito"
+            },
+            {
+              "codigo": "PRA",
+              "estadoMinimo": "aprobada",
+              "origen": "requisito"
+            },
+            {
+              "codigo": "X",
+              "estadoMinimo": "aprobada",
+              "origen": "requisito"
+            }
+          ]
+        },
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {
+          "TES": "TES: faltan aprobar A1, A2, B1, C1, ING y 3 más."
+        }
+      }
+    },
+    {
+      "nombre": "PRU global con hasta: aplica en 2 y 3, no en 4 ni en 1",
+      "plan": "PRU",
+      "progreso": {
+        "A1": "regular"
+      },
+      "cambios": [],
+      "esperado": {
+        "faltantes": {
+          "B1": [
+            {
+              "codigo": "LAB",
+              "estadoMinimo": "regular",
+              "origen": "global"
+            }
+          ],
+          "ING": [
+            {
+              "codigo": "LAB",
+              "estadoMinimo": "regular",
+              "origen": "global"
+            }
+          ],
+          "A2": [],
+          "LAB": [],
+          "C1": [
+            {
+              "codigo": "B1",
+              "estadoMinimo": "regular",
+              "origen": "correlativa"
+            },
+            {
+              "codigo": "ING",
+              "estadoMinimo": "aprobada",
+              "origen": "global"
+            },
+            {
+              "codigo": "LAB",
+              "estadoMinimo": "regular",
+              "origen": "global"
+            }
+          ]
+        },
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {
+          "B1": "B1: falta regularizar LAB."
+        }
+      }
+    },
+    {
+      "nombre": "PRU global sin hasta: desde el 3.º en adelante",
+      "plan": "PRU",
+      "progreso": {
+        "A1": "regular",
+        "LAB": "regular",
+        "B1": "regular",
+        "ING": "regular"
+      },
+      "cambios": [],
+      "esperado": {
+        "faltantes": {
+          "C1": [
+            {
+              "codigo": "ING",
+              "estadoMinimo": "aprobada",
+              "origen": "global"
+            }
+          ]
+        },
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {
+          "C1": "C1: falta aprobar ING."
+        }
+      }
+    },
+    {
+      "nombre": "PRU materia con cuatrimestre null: sin globales ni requisitos",
+      "plan": "PRU",
+      "progreso": {},
+      "cambios": [
+        {
+          "codigo": "X",
+          "estado": "aprobada",
+          "nota": null
+        }
+      ],
+      "esperado": {
+        "faltantes": {
+          "X": []
+        },
+        "afectadas": [],
+        "errores": [],
+        "mensajes": {},
+        "estadosVisuales": {
+          "X": "cursable"
+        }
+      }
+    },
+    {
+      "nombre": "PRU cascada en dos vueltas",
+      "plan": "PRU",
+      "progreso": {
+        "A1": "regular",
+        "LAB": "regular",
+        "B1": "regular",
+        "ING": "aprobada",
+        "C1": "regular"
+      },
+      "cambios": [
+        {
+          "codigo": "A1",
+          "estado": "pendiente",
+          "nota": null
+        }
+      ],
+      "esperado": {
+        "faltantes": {},
+        "afectadas": [
+          "B1",
+          "C1"
+        ],
+        "errores": [],
+        "mensajes": {},
+        "mensajesVistaPrevia": {
+          "B1": "B1: falta regularizar A1.",
+          "C1": "C1: falta regularizar B1."
+        }
+      }
+    },
+    {
+      "nombre": "PRU bajar el global con hasta cascadea a las de su rango (la vuelta es secuencial por código)",
+      "plan": "PRU",
+      "progreso": {
+        "A1": "regular",
+        "LAB": "regular",
+        "B1": "regular",
+        "ING": "aprobada",
+        "C1": "regular"
+      },
+      "cambios": [
+        {
+          "codigo": "LAB",
+          "estado": "pendiente",
+          "nota": null
+        }
+      ],
+      "esperado": {
+        "faltantes": {},
+        "afectadas": [
+          "B1",
+          "C1",
+          "ING"
+        ],
+        "errores": [],
+        "mensajes": {},
+        "mensajesVistaPrevia": {
+          "B1": "B1: falta regularizar LAB.",
+          "C1": "C1: faltan regularizar B1 y LAB.",
+          "ING": "ING: falta regularizar LAB."
+        }
+      }
+    }
+  ]
+}
