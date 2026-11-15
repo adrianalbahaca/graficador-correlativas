@@ -1,15 +1,15 @@
 /**
- * Panel lateral «Cargar notas»: edita un borrador y lo guarda todo junto.
+ * Panel lateral «Cargar notas»: edita un borrador (estado y nota de cada
+ * materia) y lo guarda todo junto, avisando antes si hay cascada.
  */
 import { useMemo, useState } from 'react'
-import { type Carrera } from '../api.ts'
+import { afectadasDelError, type Carrera, type VistaPreviaApi } from '../api.ts'
 import { cuatrimestreDe } from '../dominio/codigos.ts'
 import {
   aplicarBorrador,
   borradorInicial,
   cambiosDelBorrador,
   hayFilasInvalidas,
-  MENSAJE_NOTA_INVALIDA,
   NOTA_MAXIMA,
   NOTA_MINIMA,
   progresoDe,
@@ -17,28 +17,61 @@ import {
   type Borrador,
   type FilaBorrador,
 } from '../dominio/notas.ts'
-import { armarPlan, estadoVisual } from '../dominio/reglas.ts'
-import { NOMBRE_ESTADO, type Cambio, type EstadoVisual, type Materia } from '../dominio/tipos.ts'
+import { armarPlan, estadoVisual, previsualizar } from '../dominio/reglas.ts'
+import {
+  NOMBRE_ESTADO,
+  type Afectada,
+  type Cambio,
+  type Estado,
+  type EstadoVisual,
+  type Materia,
+} from '../dominio/tipos.ts'
 import { Resaltado } from '../ui.tsx'
+import { ModalCascada } from './Modales.tsx'
 import './panel-notas.css'
+
+const OPCIONES: { valor: Estado; texto: string }[] = [
+  { valor: 'pendiente', texto: 'Pendiente' },
+  { valor: 'regular', texto: 'Regular' },
+  { valor: 'aprobada', texto: 'Aprobada' },
+]
 
 interface PropsFila {
   materia: Materia
   fila: FilaBorrador
   estado: EstadoVisual
-  invalida: boolean
+  /** Mensaje si la fila no se puede guardar. */
+  invalida: string | null
+  /** Mensaje si el cambio la vuelve a pendiente en cascada. */
+  cascada: string | null
   deshabilitada: boolean
   onCambiar: (fila: FilaBorrador) => void
 }
 
-/** Una materia en el panel: nombre, estado, nota y «Sin nota». */
-function FilaNota({ materia, fila, estado, invalida, deshabilitada, onCambiar }: PropsFila) {
+/** Una materia: nombre, estado, selector Pendiente/Regular/Aprobada, nota y «Sin nota». */
+function FilaNota({ materia, fila, estado, invalida, cascada, deshabilitada, onCambiar }: PropsFila) {
+  const conNota = fila.estado === 'aprobada'
+  const clase = invalida ? 'nota-row nota-row--error' : cascada ? 'nota-row nota-row--cascada' : 'nota-row'
   return (
-    <div className={invalida ? 'nota-row nota-row--error' : 'nota-row'}>
+    <div className={clase}>
       <div>
         <div className="nota-row__name">{materia.nombre}</div>
-        <div className="nota-row__estado">{invalida ? MENSAJE_NOTA_INVALIDA : NOMBRE_ESTADO[estado]}</div>
+        <div className="nota-row__estado" title={cascada ?? undefined}>
+          {invalida ?? (cascada ? 'Vuelve a pendiente' : NOMBRE_ESTADO[estado])}
+        </div>
       </div>
+      <select
+        aria-label={`Estado ${materia.nombre}`}
+        value={fila.estado}
+        disabled={deshabilitada}
+        onChange={(e) => onCambiar({ ...fila, estado: e.target.value as Estado })}
+      >
+        {OPCIONES.map((o) => (
+          <option key={o.valor} value={o.valor}>
+            {o.texto}
+          </option>
+        ))}
+      </select>
       <input
         type="number"
         min={NOTA_MINIMA}
@@ -47,15 +80,15 @@ function FilaNota({ materia, fila, estado, invalida, deshabilitada, onCambiar }:
         placeholder="—"
         aria-label={`Nota ${materia.nombre}`}
         aria-invalid={invalida ? true : undefined}
-        value={fila.sinNota ? '' : fila.nota}
-        disabled={deshabilitada || fila.sinNota}
+        value={fila.sinNota || !conNota ? '' : fila.nota}
+        disabled={deshabilitada || fila.sinNota || !conNota}
         onChange={(e) => onCambiar({ ...fila, nota: e.target.value })}
       />
       <label className="chk">
         <input
           type="checkbox"
-          checked={fila.sinNota}
-          disabled={deshabilitada}
+          checked={conNota && fila.sinNota}
+          disabled={deshabilitada || !conNota}
           aria-label={`${materia.nombre}: aprobada sin nota`}
           onChange={(e) => onCambiar({ ...fila, sinNota: e.target.checked })}
         />
@@ -78,32 +111,59 @@ function agruparPorCuatrimestre(materias: Materia[]): [number | null, Materia[]]
 interface PropsPanel {
   materias: Materia[]
   carrera: Carrera | null
-  onGuardar: (cambios: Cambio[]) => Promise<void>
+  onGuardar: (cambios: Cambio[], cascadaConfirmada?: string[]) => Promise<void>
+  onPrevisualizar: (cambios: Cambio[]) => Promise<VistaPreviaApi>
   onCerrar: () => void
 }
 
 /**
- * Panel «Cargar notas». Una fila se habilita cuando la materia es cursable
- * contando lo que ya se cargó en el borrador (así se cargan varios cuatrimestres seguidos).
+ * Panel «Cargar notas». Una fila se habilita si la materia es cursable con lo
+ * cargado en el borrador o si ya estaba regular o aprobada (para poder bajarla).
+ * Guardar pide la vista previa al back: con errores los muestra; con afectadas
+ * abre el aviso de cascada; si no, guarda directo.
  */
-export function PanelNotas({ materias, carrera, onGuardar, onCerrar }: PropsPanel) {
+export function PanelNotas({ materias, carrera, onGuardar, onPrevisualizar, onCerrar }: PropsPanel) {
   const [borrador, setBorrador] = useState<Borrador>(() => borradorInicial(materias))
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [errores, setErrores] = useState<string[]>([])
+  const [cascada, setCascada] = useState<{ afectadas: Afectada[]; aviso: string | null } | null>(null)
 
   const plan = useMemo(() => armarPlan(materias), [materias])
   const simuladas = useMemo(() => aplicarBorrador(materias, borrador), [materias, borrador])
   const progreso = useMemo(() => progresoDe(simuladas), [simuladas])
   const grupos = useMemo(() => agruparPorCuatrimestre(simuladas), [simuladas])
   const cambios = useMemo(() => cambiosDelBorrador(materias, borrador), [materias, borrador])
-  const invalido = hayFilasInvalidas(materias, borrador)
+  // Espejo de las reglas: qué filas caerían en cascada con este borrador.
+  const enCascada = useMemo(() => {
+    const vp = previsualizar(plan, progresoDe(materias), cambios)
+    return new Map(vp.afectadas.map((a) => [a.codigo, a.mensaje]))
+  }, [plan, materias, cambios])
+  const invalido = hayFilasInvalidas(borrador)
+
+  async function guardarDefinitivo(confirmada?: string[]) {
+    try {
+      await onGuardar(cambios, confirmada)
+      onCerrar()
+    } catch (e) {
+      const nuevas = afectadasDelError(e)
+      if (nuevas) setCascada({ afectadas: nuevas, aviso: e instanceof Error ? e.message : null })
+      else {
+        setCascada(null)
+        setError(e instanceof Error ? e.message : 'No se pudo guardar.')
+      }
+    }
+  }
 
   async function guardar() {
     setGuardando(true)
     setError(null)
+    setErrores([])
     try {
-      await onGuardar(cambios)
-      onCerrar()
+      const vp = await onPrevisualizar(cambios)
+      if (vp.errores.length) setErrores(vp.errores.map((e) => e.mensaje))
+      else if (vp.afectadas.length) setCascada({ afectadas: vp.afectadas, aviso: null })
+      else await guardarDefinitivo()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo guardar.')
     } finally {
@@ -111,55 +171,82 @@ export function PanelNotas({ materias, carrera, onGuardar, onCerrar }: PropsPane
     }
   }
 
+  async function confirmarCascada() {
+    if (!cascada) return
+    setGuardando(true)
+    await guardarDefinitivo(cascada.afectadas.map((a) => a.codigo))
+    setGuardando(false)
+  }
+
   return (
-    <aside className="drawer" aria-label="Cargar notas">
-      <div className="drawer__head">
-        <h2>
-          <Resaltado>Cargar notas</Resaltado>
-        </h2>
-        <p>{carrera ? `${carrera.codigo} · plan ${carrera.plan}` : 'Plan'} · agrupadas por cuatrimestre</p>
-      </div>
-      <div className="drawer__body">
-        {grupos.map(([cuatrimestre, lista]) => (
-          <div className="cuatri-group" key={cuatrimestre ?? 'sin'}>
-            <h3>{cuatrimestre === null ? 'Sin cuatrimestre' : `${cuatrimestre}.º cuatrimestre`}</h3>
-            {lista.map((simulada) => {
-              const original = materias.find((m) => m.codigo === simulada.codigo)!
-              const fila = borrador[simulada.codigo]
-              const estado = estadoVisual(plan, progreso, simulada.codigo)
-              return (
-                <FilaNota
-                  key={simulada.codigo}
-                  materia={simulada}
-                  fila={fila}
-                  estado={estado}
-                  invalida={resultadoFila(original, fila) === 'invalida'}
-                  deshabilitada={guardando || (estado === 'bloqueada' && simulada.estado !== 'aprobada')}
-                  onCambiar={(nueva) => setBorrador((b) => ({ ...b, [simulada.codigo]: nueva }))}
-                />
-              )
-            })}
-          </div>
-        ))}
-      </div>
-      <div className="drawer__foot">
-        {error && (
-          <p className="drawer__error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="btn btn--secondary btn--sm" type="button" onClick={onCerrar}>
-          Cancelar
-        </button>
-        <button
-          className="btn btn--primary btn--sm"
-          type="button"
-          onClick={guardar}
-          disabled={guardando || invalido || cambios.length === 0}
-        >
-          {guardando ? 'Guardando…' : 'Guardar'}
-        </button>
-      </div>
-    </aside>
+    <>
+      <aside className="drawer" aria-label="Cargar notas">
+        <div className="drawer__head">
+          <h2>
+            <Resaltado>Cargar notas</Resaltado>
+          </h2>
+          <p>{carrera ? `${carrera.codigo} · plan ${carrera.plan}` : 'Plan'} · agrupadas por cuatrimestre</p>
+        </div>
+        <div className="drawer__body">
+          {grupos.map(([cuatrimestre, lista]) => (
+            <div className="cuatri-group" key={cuatrimestre ?? 'sin'}>
+              <h3>{cuatrimestre === null ? 'Sin cuatrimestre' : `${cuatrimestre}.º cuatrimestre`}</h3>
+              {lista.map((simulada) => {
+                const original = materias.find((m) => m.codigo === simulada.codigo)!
+                const fila = borrador[simulada.codigo]
+                const estado = estadoVisual(plan, progreso, simulada.codigo)
+                const r = resultadoFila(fila)
+                return (
+                  <FilaNota
+                    key={simulada.codigo}
+                    materia={simulada}
+                    fila={fila}
+                    estado={estado}
+                    invalida={'invalida' in r ? r.invalida : null}
+                    cascada={enCascada.get(simulada.codigo) ?? null}
+                    deshabilitada={guardando || (estado === 'bloqueada' && original.estado === 'pendiente')}
+                    onCambiar={(nueva) => setBorrador((b) => ({ ...b, [simulada.codigo]: nueva }))}
+                  />
+                )
+              })}
+            </div>
+          ))}
+        </div>
+        <div className="drawer__foot">
+          {errores.length > 0 && (
+            <ul className="drawer__errores" role="alert">
+              {errores.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          )}
+          {error && (
+            <p className="drawer__error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="btn btn--secondary btn--sm" type="button" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button
+            className="btn btn--primary btn--sm"
+            type="button"
+            onClick={guardar}
+            disabled={guardando || invalido || cambios.length === 0}
+          >
+            {guardando ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      </aside>
+      {cascada && (
+        <ModalCascada
+          afectadas={cascada.afectadas}
+          aviso={cascada.aviso}
+          guardando={guardando}
+          onConfirmar={confirmarCascada}
+          onCancelar={() => setCascada(null)}
+        />
+      )}
+    </>
   )
 }

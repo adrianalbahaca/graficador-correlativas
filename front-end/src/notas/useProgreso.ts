@@ -7,8 +7,10 @@ import {
   guardarCambios,
   obtenerMaterias,
   obtenerProgreso,
+  vistaPrevia,
   type Carrera,
   type ProgresoApi,
+  type VistaPreviaApi,
 } from '../api.ts'
 import type { Cambio, Materia, MateriaPlan } from '../dominio/tipos.ts'
 import { useSesion } from '../sesion.tsx'
@@ -41,7 +43,9 @@ export interface EstadoProgreso {
    * Guarda cambios. Actualiza la pantalla al toque y, si el back rechaza,
    * vuelve atrás y lanza el error para mostrarlo.
    */
-  guardar: (cambios: Cambio[]) => Promise<void>
+  guardar: (cambios: Cambio[], cascadaConfirmada?: string[]) => Promise<void>
+  /** Pide al back la vista previa de los cambios (no guarda). */
+  previsualizar: (cambios: Cambio[]) => Promise<VistaPreviaApi>
 }
 
 /** Carga el plan y el progreso de `codigoCarrera` y permite guardar cambios. */
@@ -81,15 +85,20 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
   }, [codigoCarrera, manejarError])
 
   const guardar = useCallback(
-    async (cambios: Cambio[]) => {
+    async (cambios: Cambio[], cascadaConfirmada?: string[]) => {
       if (cambios.length === 0) return
       let anteriores: Materia[] = []
       setMaterias((actuales) => {
         anteriores = actuales
-        return conCambios(actuales, cambios)
+        const pendientes = (cascadaConfirmada ?? []).map((codigo) => ({
+          codigo,
+          estado: 'pendiente' as const,
+          nota: null,
+        }))
+        return conCambios(actuales, [...cambios, ...pendientes])
       })
       try {
-        const progreso = await guardarCambios(codigoCarrera, cambios)
+        const progreso = await guardarCambios(codigoCarrera, cambios, cascadaConfirmada)
         // Nos quedamos con lo que guardó el back (la fuente de verdad).
         setMaterias((actuales) =>
           actuales.map((m) => ({
@@ -100,11 +109,21 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
         )
       } catch (e) {
         setMaterias(anteriores)
-        throw new Error(manejarError(e), { cause: e })
+        manejarError(e)
+        throw e
       }
     },
     [codigoCarrera, manejarError],
   )
 
-  return { materias, carrera, cargando, error, guardar }
+  const previsualizar = useCallback(
+    (cambios: Cambio[]) =>
+      vistaPrevia(codigoCarrera, cambios).catch((e: unknown) => {
+        manejarError(e)
+        throw e
+      }),
+    [codigoCarrera, manejarError],
+  )
+
+  return { materias, carrera, cargando, error, guardar, previsualizar }
 }

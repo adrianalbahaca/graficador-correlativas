@@ -1,9 +1,9 @@
 /**
- * Modales del mapa: la nota al aprobar desde una tarjeta.
+ * Modales del mapa: la nota al aprobar desde una tarjeta y el aviso de cascada.
  */
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { MENSAJE_NOTA_INVALIDA, NOTA_MAXIMA, NOTA_MINIMA, parsearNota } from '../dominio/notas.ts'
-import { type Materia } from '../dominio/tipos.ts'
+import { type Afectada, type Materia } from '../dominio/tipos.ts'
 import { Resaltado } from '../ui.tsx'
 import './modal-nota.css'
 
@@ -127,6 +127,78 @@ export function ModalNota({ materia, onConfirmar, onCancelar }: PropsModal) {
           </button>
         </div>
       </form>
+    </div>
+  )
+}
+
+interface PropsCascada {
+  afectadas: Afectada[]
+  /** Aviso extra arriba de la lista (p. ej. «las materias afectadas cambiaron»). */
+  aviso: string | null
+  guardando: boolean
+  onConfirmar: () => void
+  onCancelar: () => void
+}
+
+/**
+ * Aviso antes de guardar un cambio que vuelve materias a pendiente en cascada:
+ * lista código, nombre y motivo. Confirmar guarda; Cancelar vuelve al panel sin perder el borrador.
+ */
+export function ModalCascada({ afectadas, aviso, guardando, onConfirmar, onCancelar }: PropsCascada) {
+  const idTitulo = useId()
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancelar()
+    }
+    window.addEventListener('keydown', alTeclear)
+    return () => window.removeEventListener('keydown', alTeclear)
+  }, [onCancelar])
+
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onCancelar()
+      }}
+    >
+      <div className="modal modal--cascada" role="dialog" aria-modal="true" aria-labelledby={idTitulo}>
+        <h2 id={idTitulo}>
+          Vuelven a <Resaltado>pendiente</Resaltado>
+        </h2>
+        {aviso && (
+          <p className="modal__aviso" role="alert">
+            {aviso}
+          </p>
+        )}
+        <p>
+          {afectadas.length === 1
+            ? 'Con este cambio, esta materia deja de cumplir sus requisitos:'
+            : `Con este cambio, estas ${afectadas.length} materias dejan de cumplir sus requisitos:`}
+        </p>
+        <ul className="cascada-lista">
+          {afectadas.map((a) => (
+            <li key={a.codigo}>
+              <strong>
+                {a.codigo} · {a.nombre}
+              </strong>
+              <span>{a.mensaje}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="modal-actions">
+          <button className="btn btn--secondary btn--sm" type="button" onClick={onCancelar}>
+            Cancelar
+          </button>
+          <button
+            className="btn btn--primary btn--sm"
+            type="button"
+            onClick={onConfirmar}
+            disabled={guardando}
+          >
+            {guardando ? 'Guardando…' : 'Confirmar'}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

@@ -18,7 +18,7 @@ const CARRERA = 'LCC'
 export function MapaPagina() {
   const { usuario, salir } = useSesion()
   const navegar = useNavigate()
-  const { materias, carrera, cargando, error, guardar } = useProgreso(CARRERA)
+  const { materias, carrera, cargando, error, guardar, previsualizar } = useProgreso(CARRERA)
   const [panelAbierto, setPanelAbierto] = useState(false)
   const [aprobando, setAprobando] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -133,6 +133,7 @@ export function MapaPagina() {
             materias={materias}
             carrera={carrera}
             onGuardar={guardar}
+            onPrevisualizar={previsualizar}
             onCerrar={() => setPanelAbierto(false)}
           />
         )}

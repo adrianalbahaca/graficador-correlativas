@@ -51,8 +51,8 @@
 
 .nota-row {
   display: grid;
-  grid-template-columns: 1fr 72px 72px;
-  gap: 8px;
+  grid-template-columns: 1fr 100px 48px 70px;
+  gap: 6px;
   align-items: center;
   padding: 8px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--color-borde) 70%, transparent);
@@ -69,6 +69,7 @@
   font-weight: 500;
 }
 
+.nota-row select,
 .nota-row input[type='number'] {
   width: 100%;
   font: inherit;
@@ -82,6 +83,7 @@
 
 .nota-row .chk {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: 4px;
   font-size: 11px;
@@ -126,4 +128,25 @@
   .drawer {
     max-width: 85vw;
   }
+}
+
+.nota-row select {
+  padding: 6px 2px;
+}
+
+.nota-row select:disabled {
+  opacity: 0.55;
+}
+
+/* Fila que el cambio vuelve a pendiente en cascada (espejo de las reglas). */
+.nota-row--cascada .nota-row__estado {
+  color: var(--color-error);
+}
+
+.drawer__errores {
+  flex-basis: 100%;
+  margin: 0 0 4px;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--color-error);
 }

@@ -5,6 +5,8 @@ import { usarApiFalsa } from './api-falsa.ts'
  * Capturas de referencia (etapa 0 de la especificación v4). Se tomaron sobre el
  * front de rediseño-v3, antes de simplificar y de migrar a Tailwind: si una
  * captura deja de coincidir, algo cambió visualmente.
+ * Excepción (D18): las 2 del panel «Cargar notas» se regeneraron en la etapa 2,
+ * porque el panel suma el selector de estado.
  * El tema sale de prefers-color-scheme (sin elección guardada), así también se
  * prueba que se respete la preferencia del sistema.
  */

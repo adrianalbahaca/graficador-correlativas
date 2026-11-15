@@ -27,12 +27,11 @@ export function progresoDe(materias: Materia[]): Progreso {
 // --- Borrador del panel «Cargar notas» -------------------------------------
 
 /**
- * Una fila del borrador:
- *   - nota escrita (1 a 10)   → aprobada con esa nota
- *   - «Sin nota» tildado      → aprobada sin nota
- *   - las dos vacías          → queda como estaba; si estaba aprobada, vuelve a regular.
+ * Una fila del borrador: el estado elegido en el selector y, si es Aprobada,
+ * la nota escrita o «Sin nota» tildado.
  */
 export interface FilaBorrador {
+  estado: Estado
   nota: string
   sinNota: boolean
 }
@@ -40,12 +39,16 @@ export interface FilaBorrador {
 /** Borrador completo: código → fila. */
 export type Borrador = Record<string, FilaBorrador>
 
+/** Mensaje de una fila Aprobada sin nota ni «Sin nota». */
+export const MENSAJE_FALTA_NOTA = 'Escribí la nota o tildá «Sin nota».'
+
 /** Borrador con lo guardado. */
 export function borradorInicial(materias: Materia[]): Borrador {
   return Object.fromEntries(
     materias.map((m) => [
       m.codigo,
       {
+        estado: m.estado,
         nota: m.estado === 'aprobada' && m.nota !== null ? String(m.nota) : '',
         sinNota: m.estado === 'aprobada' && m.nota === null,
       },
@@ -53,17 +56,17 @@ export function borradorInicial(materias: Materia[]): Borrador {
   )
 }
 
-/** Estado que resulta de una fila, o 'invalida' si la nota escrita no sirve. */
-export function resultadoFila(
-  materia: Materia,
-  fila: FilaBorrador,
-): { estado: Estado; nota: number | null } | 'invalida' {
+/** Resultado de una fila, o el motivo por el que no se puede guardar. */
+export type ResultadoFila = { estado: Estado; nota: number | null } | { invalida: string }
+
+/** Estado y nota que resultan de una fila. Pendiente y Regular nunca llevan nota. */
+export function resultadoFila(fila: FilaBorrador): ResultadoFila {
+  if (fila.estado !== 'aprobada') return { estado: fila.estado, nota: null }
   if (fila.sinNota) return { estado: 'aprobada', nota: null }
   const nota = parsearNota(fila.nota)
-  if (nota === 'invalida') return 'invalida'
-  if (nota !== null) return { estado: 'aprobada', nota }
-  if (materia.estado === 'aprobada') return { estado: 'regular', nota: null }
-  return { estado: materia.estado, nota: null }
+  if (nota === 'invalida') return { invalida: MENSAJE_NOTA_INVALIDA }
+  if (nota === null) return { invalida: MENSAJE_FALTA_NOTA }
+  return { estado: 'aprobada', nota }
 }
 
 /** Materias como quedarían si se guardara el borrador (las filas inválidas no cambian). */
@@ -71,8 +74,8 @@ export function aplicarBorrador(materias: Materia[], borrador: Borrador): Materi
   return materias.map((m) => {
     const fila = borrador[m.codigo]
     if (!fila) return m
-    const r = resultadoFila(m, fila)
-    return r === 'invalida' ? m : { ...m, estado: r.estado, nota: r.nota }
+    const r = resultadoFila(fila)
+    return 'invalida' in r ? m : { ...m, estado: r.estado, nota: r.nota }
   })
 }
 
@@ -81,15 +84,15 @@ export function cambiosDelBorrador(materias: Materia[], borrador: Borrador): Cam
   return materias.flatMap((m) => {
     const fila = borrador[m.codigo]
     if (!fila) return []
-    const r = resultadoFila(m, fila)
-    if (r === 'invalida' || (r.estado === m.estado && r.nota === m.nota)) return []
+    const r = resultadoFila(fila)
+    if ('invalida' in r || (r.estado === m.estado && r.nota === m.nota)) return []
     return [{ codigo: m.codigo, estado: r.estado, nota: r.nota }]
   })
 }
 
-/** true si alguna fila tiene una nota inválida. */
-export function hayFilasInvalidas(materias: Materia[], borrador: Borrador): boolean {
-  return materias.some((m) => borrador[m.codigo] && resultadoFila(m, borrador[m.codigo]) === 'invalida')
+/** true si alguna fila no se puede guardar. */
+export function hayFilasInvalidas(borrador: Borrador): boolean {
+  return Object.values(borrador).some((f) => 'invalida' in resultadoFila(f))
 }
 
 // --- Resumen -----------------------------------------------------------------

@@ -2,7 +2,7 @@
  * Cliente de la API del back (Flask): URL base, cookie de sesión, errores,
  * endpoints y tipos de lo que se manda y se recibe. Ver docs/api.md.
  */
-import type { Cambio, Estado, MateriaPlan } from './dominio/tipos.ts'
+import type { Afectada, Cambio, ErrorDeMateria, Estado, MateriaPlan } from './dominio/tipos.ts'
 
 /**
  * URL del backend. Se cambia con VITE_API_URL (front-end/.env.local); por defecto, Flask local.
@@ -129,7 +129,35 @@ export function obtenerProgreso(carrera: string): Promise<ProgresoApi> {
   return pedir<ProgresoApi>(`/api/progreso/?carrera=${encodeURIComponent(carrera)}`)
 }
 
-/** Guarda varios cambios juntos (o ninguno, si alguno es inválido). */
-export function guardarCambios(carrera: string, cambios: Cambio[]): Promise<ProgresoApi> {
-  return pedir<ProgresoApi>(`/api/progreso/?carrera=${encodeURIComponent(carrera)}`, 'PUT', { cambios })
+/** Respuesta de POST /api/progreso/vista-previa. */
+export interface VistaPreviaApi {
+  valido: boolean
+  afectadas: Afectada[]
+  errores: ErrorDeMateria[]
+}
+
+/** Qué pasaría con estos cambios (cascada y errores). No guarda nada. */
+export function vistaPrevia(carrera: string, cambios: Cambio[]): Promise<VistaPreviaApi> {
+  return pedir<VistaPreviaApi>(`/api/progreso/vista-previa?carrera=${encodeURIComponent(carrera)}`, 'POST', {
+    cambios,
+  })
+}
+
+/**
+ * Guarda varios cambios juntos (o ninguno). `cascadaConfirmada` son los códigos
+ * que el usuario aceptó que vuelvan a pendiente (los de la vista previa).
+ */
+export function guardarCambios(
+  carrera: string,
+  cambios: Cambio[],
+  cascadaConfirmada?: string[],
+): Promise<ProgresoApi> {
+  const cuerpo = cascadaConfirmada ? { cambios, cascadaConfirmada } : { cambios }
+  return pedir<ProgresoApi>(`/api/progreso/?carrera=${encodeURIComponent(carrera)}`, 'PUT', cuerpo)
+}
+
+/** Afectadas que manda el back en un 409 confirmar_cascada o cascada_desactualizada. */
+export function afectadasDelError(e: unknown): Afectada[] | null {
+  if (!(e instanceof ErrorApi) || !Array.isArray(e.cuerpo?.afectadas)) return null
+  return e.cuerpo.afectadas as Afectada[]
 }

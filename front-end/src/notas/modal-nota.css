@@ -43,3 +43,31 @@
 .modal .chk {
   margin-bottom: 8px;
 }
+
+/* Aviso de cascada */
+.modal--cascada {
+  width: 420px;
+  max-height: 80%;
+  display: flex;
+  flex-direction: column;
+}
+.modal__aviso {
+  color: var(--color-error);
+}
+.cascada-lista {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  overflow: auto;
+  font-size: 13px;
+}
+.cascada-lista li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+.cascada-lista span {
+  color: var(--color-texto-secundario);
+}
