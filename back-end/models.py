@@ -6,11 +6,13 @@ Las rutas (routes/) no escriben SQL: llaman a estas funciones.
 
 import secrets
 from dataclasses import dataclass
+from pathlib import Path
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
+import importador
 import reglas
-from db import obtener_db, transaccion_inmediata
+from db import conectar, obtener_db, respaldar, transaccion_inmediata
 
 # La regla y la validación de formato viven en reglas.py (puro); se reexporta
 # el error para que las rutas y app.py sigan usando models.ErrorValidacion.
@@ -293,3 +295,170 @@ def guardar_progreso(usuario_id, carrera, cambios, cascada_confirmada=None):
                     (usuario_id, id_de[c.codigo], c.estado, c.nota),
                 )
     return progreso_de(usuario_id, carrera)
+
+
+# ---------------------------------------------------------------------
+# Importar un plan desde CSV (docs/tad.md §7.2)
+# ---------------------------------------------------------------------
+
+
+class ErrorImportacion(Exception):
+    """El archivo o la carrera tienen errores: no se escribió nada."""
+
+    def __init__(self, informe):
+        self.informe = informe
+        n = len(informe.errores)
+        super().__init__(f"El archivo tiene {n} error{'es' if n != 1 else ''}. No se importó nada.")
+
+
+class ErrorCarrera(Exception):
+    """La carrera ya existe (modo crear) o no existe (modo actualizar)."""
+
+    def __init__(self, codigo: str, mensaje: str):
+        self.codigo = codigo  # "carrera_existente" o "carrera_inexistente"
+        super().__init__(mensaje)
+
+
+@dataclass
+class ResultadoImportacion:
+    """Lo que devuelve `importar_plan` si todo salió bien."""
+
+    carrera_id: int
+    resumen: importador.Resumen
+    avisos: list
+    respaldo: Path
+
+
+def estado_base(con, codigo_carrera) -> importador.EstadoBase:
+    """Lo que el importador necesita saber de la carrera en la base (TAD §7.1)."""
+    fila = con.execute("SELECT id FROM carrera WHERE codigo = ?", (codigo_carrera,)).fetchone()
+    if fila is None:
+        return importador.EstadoBase(False)
+    materias = {
+        f[0]: importador.MateriaGuardada(f[1], f[2], f[3])
+        for f in con.execute(
+            "SELECT m.codigo, m.nombre, m.cuatrimestre, "
+            "(SELECT COUNT(*) FROM progreso p WHERE p.materia_id = m.id) "
+            "FROM materia m WHERE m.carrera_id = ?",
+            (fila[0],),
+        )
+    }
+    progresos: dict[int, dict[str, str]] = {}
+    for usuario_id, codigo, estado in con.execute(
+        "SELECT p.usuario_id, m.codigo, p.estado FROM progreso p "
+        "JOIN materia m ON m.id = p.materia_id WHERE m.carrera_id = ?",
+        (fila[0],),
+    ):
+        progresos.setdefault(usuario_id, {})[codigo] = estado
+    return importador.EstadoBase(True, materias, progresos)
+
+
+def _escribir_plan(con, plan, modo, despues_de_materias=None) -> int:
+    """Escribe el plan válido dentro de la transacción abierta. Devuelve el id de la carrera."""
+    datos = plan.carrera
+    if modo == "crear":
+        carrera_id = con.execute(
+            "INSERT INTO carrera (codigo, nombre, plan) VALUES (?, ?, ?)",
+            (datos.codigo, datos.nombre.strip(), datos.plan.strip()),
+        ).lastrowid
+    else:
+        carrera_id = con.execute(
+            "SELECT id FROM carrera WHERE codigo = ?", (datos.codigo,)
+        ).fetchone()[0]
+        con.execute(
+            "UPDATE carrera SET nombre = ?, plan = ? WHERE id = ?",
+            (datos.nombre.strip(), datos.plan.strip(), carrera_id),
+        )
+        con.execute(
+            "DELETE FROM correlativas WHERE materia_id IN "
+            "(SELECT id FROM materia WHERE carrera_id = ?)",
+            (carrera_id,),
+        )
+        con.execute(
+            "DELETE FROM requisito WHERE materia_id IN "
+            "(SELECT id FROM materia WHERE carrera_id = ?)",
+            (carrera_id,),
+        )
+        con.execute("DELETE FROM requisito_global WHERE carrera_id = ?", (carrera_id,))
+
+    for f in plan.materias:
+        con.execute(
+            "INSERT INTO materia (carrera_id, codigo, nombre, cuatrimestre) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(carrera_id, codigo) DO UPDATE SET "
+            "nombre = excluded.nombre, cuatrimestre = excluded.cuatrimestre",
+            (carrera_id, f.codigo, f.nombre, f.cuatrimestre),
+        )
+    if despues_de_materias:
+        despues_de_materias(con)  # solo para pruebas (CA-79)
+
+    id_de = dict(con.execute("SELECT codigo, id FROM materia WHERE carrera_id = ?", (carrera_id,)))
+    for f in plan.materias:
+        for c in f.correlativas:
+            con.execute(
+                "INSERT INTO correlativas (materia_id, correlativa_id) VALUES (?, ?)",
+                (id_de[f.codigo], id_de[c]),
+            )
+        if f.requisito:
+            r = f.requisito
+            con.execute(
+                "INSERT INTO requisito (materia_id, tipo, parametro, estado_minimo) "
+                "VALUES (?, ?, ?, ?)",
+                (id_de[f.codigo], r.tipo, r.parametro, r.estado_minimo),
+            )
+        if f.glob:
+            g = f.glob
+            con.execute(
+                "INSERT INTO requisito_global (carrera_id, materia_requerida_id, "
+                "desde_cuatrimestre, hasta_cuatrimestre, estado_minimo, descripcion) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (carrera_id, id_de[f.codigo], g.desde, g.hasta, g.estado_minimo, g.descripcion),
+            )
+    return carrera_id
+
+
+def _verificar_conteos(con, carrera_id, informe) -> None:
+    """Paso 4 del TAD §7.2: los conteos de la carrera coinciden con el plan y no hay huérfanas."""
+    r = informe.resumen
+    reales = con.execute(
+        "SELECT (SELECT COUNT(*) FROM materia WHERE carrera_id = ?1), "
+        "(SELECT COUNT(*) FROM correlativas x JOIN materia m ON m.id = x.materia_id "
+        " WHERE m.carrera_id = ?1), "
+        "(SELECT COUNT(*) FROM requisito q JOIN materia m ON m.id = q.materia_id "
+        " WHERE m.carrera_id = ?1), "
+        "(SELECT COUNT(*) FROM requisito_global WHERE carrera_id = ?1)",
+        (carrera_id,),
+    ).fetchone()
+    esperados = (r.materias + len(r.sobrantes), r.correlativas, r.requisitos, r.globales)
+    if tuple(reales) != esperados:
+        raise RuntimeError(f"Los conteos no coinciden: {tuple(reales)} en vez de {esperados}.")
+    if con.execute("PRAGMA foreign_key_check").fetchall():
+        raise RuntimeError("foreign_key_check encontró filas huérfanas.")
+
+
+def importar_plan(ruta_base, contenido, datos, modo, despues_de_materias=None):
+    """
+    Importa un plan (TAD §7.2): respaldo, `BEGIN IMMEDIATE`, valida contra la
+    base **dentro** de la transacción, escribe y verifica. Todo o nada.
+
+    Lanza `ErrorCarrera` si el único problema es que la carrera existe / no
+    existe, `ErrorImportacion` si hay otros errores. Nunca borra materias ni progreso.
+    Trabaja con su propia conexión (no necesita Flask).
+    """
+    respaldo = respaldar(ruta_base)
+    con = conectar(ruta_base)
+    try:
+        with transaccion_inmediata(con):
+            informe = importador.validar(contenido, datos, modo, estado_base(con, datos.codigo))
+            if not informe.valido:
+                existencia = {
+                    f"La carrera {datos.codigo} ya existe.": "carrera_existente",
+                    f"La carrera {datos.codigo} no existe.": "carrera_inexistente",
+                }
+                if len(informe.errores) == 1 and informe.errores[0] in existencia:
+                    raise ErrorCarrera(existencia[informe.errores[0]], informe.errores[0])
+                raise ErrorImportacion(informe)
+            carrera_id = _escribir_plan(con, informe.plan, modo, despues_de_materias)
+            _verificar_conteos(con, carrera_id, informe)
+    finally:
+        con.close()
+    return ResultadoImportacion(carrera_id, informe.resumen, informe.avisos, respaldo)

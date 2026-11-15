@@ -125,6 +125,22 @@ migracion_2 = _cargar_migracion_2()
 ErrorMigracion = migracion_2.ErrorMigracion
 
 
+def respaldar(db_path: Path) -> Path:
+    """
+    Copia la base al lado (`mapa.db.respaldo-AAAAMMDD-HHMMSS`) y devuelve la ruta.
+    Si ya hay un respaldo de ese mismo segundo, agrega -1, -2… (no lo pisa).
+    """
+    db_path = Path(db_path)
+    base = db_path.with_name(f"{db_path.name}.respaldo-{datetime.now():%Y%m%d-%H%M%S}")
+    respaldo, n = base, 0
+    while respaldo.exists():
+        n += 1
+        respaldo = base.with_name(f"{base.name}-{n}")
+    shutil.copy2(db_path, respaldo)
+    respaldo.chmod(0o600)
+    return respaldo
+
+
 def _texto_conteos(conteos: dict[str, int]) -> str:
     return ", ".join(f"{tabla} {n}" for tabla, n in conteos.items())
 
@@ -155,8 +171,7 @@ def migrar(db_path: Path, carrera_defecto: str = "LCC", avisar=print) -> int:
         return version
 
     # Copia de seguridad antes de tocar una base con datos.
-    respaldo = db_path.with_name(f"{db_path.name}.respaldo-{datetime.now():%Y%m%d-%H%M%S}")
-    shutil.copy2(db_path, respaldo)
+    respaldo = respaldar(db_path)
     avisar(f"Migrando {db_path.name} de la versión {version} a la {VERSION_ESQUEMA}.")
     avisar(f"Copia de seguridad: {respaldo}")
 
