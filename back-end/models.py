@@ -23,8 +23,14 @@ class ErrorValidacion(ValueError):
 # Carreras
 # ---------------------------------------------------------------------
 
+
 def carrera_dict(fila):
-    return {"id": fila["id"], "codigo": fila["codigo"], "nombre": fila["nombre"], "plan": fila["plan"]}
+    return {
+        "id": fila["id"],
+        "codigo": fila["codigo"],
+        "nombre": fila["nombre"],
+        "plan": fila["plan"],
+    }
 
 
 def listar_carreras():
@@ -33,15 +39,18 @@ def listar_carreras():
 
 
 def buscar_carrera(codigo):
-    fila = obtener_db().execute(
-        "SELECT id, codigo, nombre, plan FROM carrera WHERE codigo = ?", (codigo,)
-    ).fetchone()
+    fila = (
+        obtener_db()
+        .execute("SELECT id, codigo, nombre, plan FROM carrera WHERE codigo = ?", (codigo,))
+        .fetchone()
+    )
     return carrera_dict(fila) if fila else None
 
 
 # ---------------------------------------------------------------------
 # Materias del plan (lo que antes estaba en app.py)
 # ---------------------------------------------------------------------
+
 
 def requisitos_globales_para(cuatrimestre, filas_globales):
     """
@@ -140,6 +149,7 @@ def codigos_de_carrera(carrera_id):
 # Usuarios
 # ---------------------------------------------------------------------
 
+
 @dataclass
 class Usuario:
     id: int
@@ -185,25 +195,30 @@ def autenticar(email, contrasena):
     """Devuelve el usuario si el email y la contraseña coinciden; si no, None."""
     if not isinstance(email, str) or not isinstance(contrasena, str):
         return None
-    fila = obtener_db().execute(
-        "SELECT id, email, contrasena_hash FROM usuario WHERE email = ?",
-        (email.strip().lower(),),
-    ).fetchone()
+    fila = (
+        obtener_db()
+        .execute(
+            "SELECT id, email, contrasena_hash FROM usuario WHERE email = ?",
+            (email.strip().lower(),),
+        )
+        .fetchone()
+    )
     if fila is None or not check_password_hash(fila["contrasena_hash"], contrasena):
         return None
     return Usuario(fila["id"], fila["email"])
 
 
 def buscar_usuario(usuario_id):
-    fila = obtener_db().execute(
-        "SELECT id, email FROM usuario WHERE id = ?", (usuario_id,)
-    ).fetchone()
+    fila = (
+        obtener_db().execute("SELECT id, email FROM usuario WHERE id = ?", (usuario_id,)).fetchone()
+    )
     return Usuario(fila["id"], fila["email"]) if fila else None
 
 
 # ---------------------------------------------------------------------
 # Progreso (estado y nota de cada materia, por usuario y carrera)
 # ---------------------------------------------------------------------
+
 
 def validar_cambio(dato, codigos_validos):
     """
@@ -243,8 +258,7 @@ def validar_cambio(dato, codigos_validos):
 
 def progreso_de(usuario_id, carrera_id):
     filas = obtener_db().execute(
-        "SELECT codigo_materia, estado, nota FROM progreso "
-        "WHERE usuario_id = ? AND carrera_id = ?",
+        "SELECT codigo_materia, estado, nota FROM progreso WHERE usuario_id = ? AND carrera_id = ?",
         (usuario_id, carrera_id),
     )
     return {f["codigo_materia"]: {"estado": f["estado"], "nota": f["nota"]} for f in filas}

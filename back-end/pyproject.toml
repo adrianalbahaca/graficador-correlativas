@@ -1,7 +1,7 @@
 [project]
 name = "back-end"
 version = "0.1.0"
-description = "Add your description here"
+description = "API de Mapa de Carrera (Flask + SQLite)"
 readme = "README.md"
 authors = [
     { name = "Adrian Albahaca", email = "adrian.albahaca@gmail.com" }
@@ -24,3 +24,22 @@ back-end = "back_end:main"
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+    "ruff>=0.17",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+# Errores, avisos, imports ordenados, bugs comunes y sintaxis moderna.
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

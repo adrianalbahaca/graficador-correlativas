@@ -50,9 +50,7 @@ def _columnas(con, tabla):
 
 
 def _tablas(con):
-    return {
-        fila[0] for fila in con.execute("SELECT name FROM sqlite_master WHERE type='table'")
-    }
+    return {fila[0] for fila in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
 
 
 def _migracion_1(con, carrera_defecto):
@@ -113,9 +111,7 @@ def migrar(db_path: Path, carrera_defecto: str = "LCC", avisar=print) -> int:
         return version
 
     # Copia de seguridad antes de tocar una base con datos.
-    respaldo = db_path.with_name(
-        f"{db_path.name}.respaldo-{datetime.now():%Y%m%d-%H%M%S}"
-    )
+    respaldo = db_path.with_name(f"{db_path.name}.respaldo-{datetime.now():%Y%m%d-%H%M%S}")
     shutil.copy2(db_path, respaldo)
     avisar(f"Migrando {db_path.name} de la versión {version} a la {VERSION_ESQUEMA}.")
     avisar(f"Copia de seguridad: {respaldo}")
