@@ -1,10 +1,11 @@
 /**
  * Piezas chicas de interfaz compartidas: marca, resaltador, campo de formulario,
- * menú del usuario y barra superior.
+ * menú del usuario, barra superior y selector de carrera.
  */
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router'
 import { type Usuario } from './api.ts'
+import { MOTIVO_GUARDANDO, textoOpcion, type Carrera } from './dominio/carreras.ts'
 import { BotonTema } from './tema.tsx'
 
 /** «Mapa de Carrera» con «Carrera» en violeta; enlaza a `a` (por defecto, la landing). */
@@ -157,5 +158,73 @@ export function BarraSuperior({ children }: { children?: ReactNode }) {
         {children}
       </div>
     </header>
+  )
+}
+
+interface PropsSelectorCarrera {
+  carreras: Carrera[]
+  /** Código de la carrera de la URL (el `<select>` es controlado por la URL). */
+  valor: string
+  /** Por qué está deshabilitado; null = habilitado (D27). */
+  motivoDeshabilitado: string | null
+  /** Se llama solo si eligen una carrera distinta de `valor`. */
+  onElegir: (codigo: string) => void
+  ref?: Ref<HTMLSelectElement>
+}
+
+/**
+ * Selector de carrera (D23): `<select>` nativo dentro de la píldora 🎓, con etiqueta
+ * oculta «Carrera». No tiene estado propio: si la página no navega, React vuelve a
+ * poner `valor` y el control muestra otra vez la carrera actual. Deshabilitado, el
+ * motivo va en el `title` de la píldora y en la descripción accesible del `<select>`.
+ * Solo se atenúa (opacidad 0,6) mientras se guarda: con un diálogo abierto queda
+ * deshabilitado pero sin atenuar, porque si no cambiarían las capturas del modal de
+ * nota (D26; pregunta abierta en docs/diseno-y-pendientes.md).
+ */
+export function SelectorCarrera({
+  carreras,
+  valor,
+  motivoDeshabilitado,
+  onElegir,
+  ref,
+}: PropsSelectorCarrera) {
+  const id = useId()
+  const idMotivo = useId()
+  const actual = carreras.find((c) => c.codigo === valor)
+  const atenuado = motivoDeshabilitado === MOTIVO_GUARDANDO ? 'disabled:opacity-60' : 'disabled:opacity-100'
+  return (
+    <div
+      className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-borde bg-fondo px-3 py-1.5 text-[13px] font-semibold text-texto"
+      title={
+        motivoDeshabilitado ?? (actual ? `Carrera activa: ${actual.nombre} (plan ${actual.plan})` : undefined)
+      }
+    >
+      <span aria-hidden="true">🎓</span>
+      <label htmlFor={id} className="sr-only">
+        Carrera
+      </label>
+      <select
+        ref={ref}
+        id={id}
+        className={`max-w-64 cursor-pointer border-none bg-transparent [font-family:inherit] [font-size:inherit] leading-[inherit] font-semibold text-inherit [font-style:inherit] outline-none focus-visible:outline-solid disabled:cursor-not-allowed ${atenuado}`}
+        value={valor}
+        disabled={motivoDeshabilitado !== null}
+        aria-describedby={motivoDeshabilitado ? idMotivo : undefined}
+        onChange={(e) => {
+          if (e.target.value !== valor) onElegir(e.target.value)
+        }}
+      >
+        {carreras.map((c) => (
+          <option key={c.codigo} value={c.codigo}>
+            {textoOpcion(c, carreras.length)}
+          </option>
+        ))}
+      </select>
+      {motivoDeshabilitado && (
+        <span id={idMotivo} className="sr-only">
+          {motivoDeshabilitado}
+        </span>
+      )}
+    </div>
   )
 }

@@ -3,6 +3,7 @@
  * endpoints y tipos de lo que se manda y se recibe. Ver docs/api.md.
  */
 import type { Afectada, Cambio, ErrorDeMateria, Estado, MateriaPlan } from './dominio/tipos.ts'
+import type { Carrera as CarreraDeLista } from './dominio/carreras.ts'
 
 /**
  * URL del backend. Se cambia con VITE_API_URL (front-end/.env.local); por defecto, Flask local.
@@ -115,8 +116,8 @@ export async function usuarioActual(): Promise<Usuario | null> {
 // --- Plan y progreso ----------------------------------------------------------
 
 /** Lista de carreras. */
-export function obtenerCarreras(): Promise<Carrera[]> {
-  return pedir<Carrera[]>('/api/carreras/')
+export function obtenerCarreras(): Promise<CarreraDeLista[]> {
+  return pedir<CarreraDeLista[]>('/api/carreras/')
 }
 
 /** Materias del plan de una carrera. */
