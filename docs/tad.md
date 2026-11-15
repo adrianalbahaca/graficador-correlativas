@@ -388,7 +388,7 @@ Con estos dos errores, como con el encabezado roto, no se informan errores de fi
 | Caso | Mensaje |
 |---|---|
 | Código de carrera inválido | «El código de la carrera tiene que tener de 1 a 20 letras mayúsculas, números o guiones.» |
-| Falta nombre / plan (solo modo `crear`) | «Falta el nombre de la carrera.» / «Falta el plan de la carrera.» |
+| Falta nombre / plan (solo modo `crear`) | «Falta el nombre de la carrera.» / «Falta el plan de la carrera.» (lo produce `validar_carrera`; el comando `importar_plan.py` no llega a este caso porque lo frena antes como uso incorrecto, código 2, D21 y especificación §6.4) |
 | `crear` y ya existe | «La carrera PRU ya existe.» |
 | `actualizar` y no existe | «La carrera PRU no existe.» |
 
