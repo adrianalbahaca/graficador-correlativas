@@ -18,10 +18,20 @@ async function abrirLcc(page: Page) {
   await nodo(page, 'R-111').waitFor()
 }
 
+/** Deshabilitado con su motivo, y siempre atenuado (D28), sea cual sea el motivo. */
 async function esperarDeshabilitado(page: Page, motivo: string) {
   await expect(selector(page)).toBeDisabled()
   await expect(pildora(page)).toHaveAttribute('title', motivo)
   await expect(selector(page)).toHaveAccessibleDescription(motivo)
+  await expect(selector(page)).toHaveCSS('opacity', '0.6')
+  await expect(selector(page)).toHaveCSS('cursor', 'not-allowed')
+}
+
+/** Habilitado: sin atenuar y con el título de la carrera activa. */
+async function esperarHabilitado(page: Page, titulo = TITULO_LCC) {
+  await expect(selector(page)).toBeEnabled()
+  await expect(selector(page)).toHaveCSS('opacity', '1')
+  await expect(pildora(page)).toHaveAttribute('title', titulo)
 }
 
 test.describe('CA-97: URL, recordar y «Atrás»', () => {
@@ -148,10 +158,8 @@ test.describe('CA-102: cuándo se deshabilita', () => {
     await nodo(page, 'R-122').getByRole('button', { name: 'Aprobar' }).click()
     await page.getByRole('dialog').waitFor()
     await esperarDeshabilitado(page, MOTIVO_DIALOGO)
-    await expect(selector(page)).toHaveCSS('cursor', 'not-allowed')
     await page.keyboard.press('Escape')
-    await expect(selector(page)).toBeEnabled()
-    await expect(pildora(page)).toHaveAttribute('title', TITULO_LCC)
+    await esperarHabilitado(page)
   })
 
   test('con el aviso de cascada abierto', async ({ page }) => {
@@ -166,7 +174,26 @@ test.describe('CA-102: cuándo se deshabilita', () => {
     await page.getByRole('dialog').waitFor()
     await esperarDeshabilitado(page, MOTIVO_DIALOGO)
     await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click()
-    await expect(selector(page)).toBeEnabled()
+    await esperarHabilitado(page)
+  })
+
+  test('mientras corre la vista previa del panel, «Esperá…» y atenuado', async ({ page }) => {
+    const registro = await usarApiFalsa(page, true, 'lcc-ie')
+    await abrirLcc(page)
+    await page.getByRole('button', { name: 'Cargar notas' }).click()
+    const panel = page.getByRole('complementary', { name: 'Cargar notas' })
+    await panel
+      .getByLabel('Estado Álgebra y Geometría Analítica I', { exact: true })
+      .selectOption('pendiente')
+    registro.demoras.guardar = 1200
+    await panel.getByRole('button', { name: 'Guardar' }).click()
+    await esperarDeshabilitado(page, MOTIVO_GUARDANDO)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect(registro.pedidos.filter((p) => p.startsWith('POST /api/progreso/vista-previa'))).toHaveLength(1)
+    await page.getByRole('dialog').waitFor({ timeout: 5000 })
+    await esperarDeshabilitado(page, MOTIVO_DIALOGO)
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click()
+    await esperarHabilitado(page)
   })
 
   test('mientras guarda (gana sobre el diálogo), y se habilita al volver, también con error', async ({
@@ -177,10 +204,8 @@ test.describe('CA-102: cuándo se deshabilita', () => {
     registro.demoras.guardar = 1200
     await nodo(page, 'R-122').getByRole('button', { name: 'Regularizar' }).click()
     await esperarDeshabilitado(page, MOTIVO_GUARDANDO)
-    await expect(selector(page)).toHaveCSS('opacity', '0.6')
-    await expect(selector(page)).toHaveCSS('cursor', 'not-allowed')
     await expect(selector(page)).toBeEnabled({ timeout: 5000 })
-    await expect(selector(page)).toHaveCSS('opacity', '1')
+    await esperarHabilitado(page)
 
     // Con el modal de nota abierto y guardando, gana «Esperá…».
     await nodo(page, 'R-122').getByRole('button', { name: 'Aprobar' }).click()
