@@ -25,6 +25,7 @@ ErrorValidacion = reglas.ErrorValidacion
 
 
 def carrera_dict(fila):
+    """Fila de `carrera` → diccionario para la API."""
     return {
         "id": fila["id"],
         "codigo": fila["codigo"],
@@ -34,11 +35,13 @@ def carrera_dict(fila):
 
 
 def listar_carreras():
+    """Todas las carreras, ordenadas por código."""
     filas = obtener_db().execute("SELECT id, codigo, nombre, plan FROM carrera ORDER BY codigo")
     return [carrera_dict(f) for f in filas]
 
 
 def buscar_carrera(codigo):
+    """La carrera con ese código, o None."""
     fila = (
         obtener_db()
         .execute("SELECT id, codigo, nombre, plan FROM carrera WHERE codigo = ?", (codigo,))
@@ -114,14 +117,18 @@ def materias_de_carrera(carrera):
 
 @dataclass
 class Usuario:
+    """Usuario con sesión (sin el hash de la contraseña)."""
+
     id: int
     email: str
 
     def a_dict(self):
+        """Lo que se manda al front: id y email."""
         return {"id": self.id, "email": self.email}
 
 
 def normalizar_email(email):
+    """Email sin espacios y en minúsculas; ErrorValidacion si no parece un email."""
     if not isinstance(email, str):
         raise ErrorValidacion("Ingresá un email.")
     email = email.strip().lower()
@@ -133,6 +140,7 @@ def normalizar_email(email):
 
 
 def validar_contrasena(contrasena, largo_minimo):
+    """ErrorValidacion si la contraseña es más corta que el mínimo o más larga que el máximo."""
     if not isinstance(contrasena, str) or len(contrasena) < largo_minimo:
         raise ErrorValidacion(f"La contraseña tiene que tener al menos {largo_minimo} caracteres.")
     if len(contrasena) > 512:
@@ -140,6 +148,7 @@ def validar_contrasena(contrasena, largo_minimo):
 
 
 def crear_usuario(email, contrasena, largo_minimo):
+    """Crea la cuenta con la contraseña hasheada; ErrorValidacion si el email ya existe."""
     email = normalizar_email(email)
     validar_contrasena(contrasena, largo_minimo)
     con = obtener_db()
@@ -183,6 +192,7 @@ def autenticar(email, contrasena):
 
 
 def buscar_usuario(usuario_id):
+    """El usuario con ese id, o None."""
     fila = (
         obtener_db().execute("SELECT id, email FROM usuario WHERE id = ?", (usuario_id,)).fetchone()
     )

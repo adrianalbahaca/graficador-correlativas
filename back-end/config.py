@@ -47,6 +47,8 @@ def _secret_key() -> str:
 
 
 class Config:
+    """Configuración por defecto; cada valor se puede pisar con una variable MAPA_*."""
+
     DB_PATH = Path(os.environ.get("MAPA_DB_PATH", BASE_DIR / "database" / "mapa.db"))
     CARRERA_DEFECTO = os.environ.get("MAPA_CARRERA_DEFECTO", "LCC")
     CORS_ORIGINS = [

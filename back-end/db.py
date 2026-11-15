@@ -35,6 +35,7 @@ DIR_MIGRACIONES = Path(__file__).parent / "database" / "migraciones"
 
 
 def conectar(db_path: Path) -> sqlite3.Connection:
+    """Abre una conexión con filas como diccionarios y claves foráneas activas."""
     con = sqlite3.connect(db_path)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
@@ -67,6 +68,7 @@ def transaccion_inmediata(con: sqlite3.Connection) -> Iterator[sqlite3.Connectio
 
 
 def cerrar_db(_error=None):
+    """Cierra la conexión del pedido, si hubo (se registra con teardown_appcontext)."""
     con = g.pop("db", None)
     if con is not None:
         con.close()

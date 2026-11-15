@@ -42,6 +42,7 @@ def _iniciar_sesion(usuario):
 
 @bp.post("/registro")
 def registro():
+    """POST /api/auth/registro: crea la cuenta e inicia sesión."""
     datos = json_entrada()
     usuario = models.crear_usuario(
         datos.get("email"),
@@ -102,6 +103,7 @@ def ingresar():
 
 @bp.post("/salir")
 def salir():
+    """POST /api/auth/salir: cierra la sesión."""
     session.clear()
     return jsonify({"ok": True})
 
@@ -109,4 +111,5 @@ def salir():
 @bp.get("/yo")
 @login_requerido
 def yo():
+    """GET /api/auth/yo: el usuario de la sesión."""
     return jsonify({"usuario": g.usuario.a_dict()})

@@ -55,6 +55,7 @@ def simular(ruta: Path, carrera_defecto: str) -> int:
 
 
 def main(argv=None) -> int:
+    """Punto de entrada: migra la base (o la simula sobre una copia) e informa los conteos."""
     parser = argparse.ArgumentParser(description="Migra la base de Mapa de Carrera.")
     parser.add_argument("--base", type=Path, default=Config.DB_PATH, help="ruta de la base")
     parser.add_argument(

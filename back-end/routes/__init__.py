@@ -7,5 +7,6 @@ from routes.progreso import bp as progreso_bp
 
 
 def registrar_rutas(app):
+    """Registra todos los blueprints de la API en la app."""
     for bp in (auth_bp, carreras_bp, materias_bp, progreso_bp):
         app.register_blueprint(bp)

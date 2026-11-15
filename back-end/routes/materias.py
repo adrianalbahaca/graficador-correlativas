@@ -16,6 +16,7 @@ bp = Blueprint("materias", __name__, url_prefix="/api/materias")
 
 @bp.get("/")
 def listar():
+    """GET /api/materias/?carrera=: el plan de la carrera pedida."""
     carrera = carrera_pedida()
     if carrera is None:
         return error("Esa carrera no existe.", 404)

@@ -59,6 +59,7 @@ def _imprimir(errores, avisos) -> None:
 
 
 def main(argv=None) -> int:
+    """Punto de entrada del comando. Devuelve 0 (ok), 1 (errores del archivo) o 2 (uso o base)."""
     p = _Parser(description="Importa un plan de estudios desde un CSV.")
     p.add_argument("archivo", type=Path)
     p.add_argument("--carrera", required=True, help="código de la carrera (p. ej. LCC)")

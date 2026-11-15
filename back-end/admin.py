@@ -30,6 +30,7 @@ def cambiar_admin(ruta_base: Path, email: str, es_admin: bool) -> bool:
 
 
 def main(argv=None) -> int:
+    """Punto de entrada: hacer-admin / quitar-admin EMAIL. Devuelve el código de salida."""
     p = argparse.ArgumentParser(description="Administradores de Mapa de Carrera.")
     p.add_argument("accion", choices=["hacer-admin", "quitar-admin"])
     p.add_argument("email")

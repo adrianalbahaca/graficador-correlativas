@@ -19,6 +19,7 @@ from routes.comun import error_regla
 
 
 def crear_app(config=Config):
+    """Arma la app Flask: config, migración, CORS, rutas y manejo de errores."""
     app = Flask(__name__)
     app.config.from_object(config)
 

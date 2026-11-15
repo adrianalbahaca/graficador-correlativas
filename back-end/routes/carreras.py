@@ -9,4 +9,5 @@ bp = Blueprint("carreras", __name__, url_prefix="/api/carreras")
 
 @bp.get("/")
 def listar():
+    """GET /api/carreras/: todas las carreras."""
     return jsonify(models.listar_carreras())
