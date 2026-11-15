@@ -109,6 +109,13 @@ describe('contarCambiosSinGuardar (TAD §8.4)', () => {
     const b = { ...inicial, 'R-111': { ...inicial['R-111'], nota: '8 ' } }
     expect(contarCambiosSinGuardar(plan, b)).toBe(0)
   })
+  it('R-112 regular → aprobada con «9» → regular de nuevo: cuenta 1 (la nota quedó en la fila)', () => {
+    const b = { ...inicial, 'R-112': { ...inicial['R-112'], estado: 'aprobada' as const, nota: '9' } }
+    const vuelta = { ...b, 'R-112': { ...b['R-112'], estado: 'regular' as const } }
+    expect(vuelta['R-112']).toEqual({ estado: 'regular', nota: '9', sinNota: false })
+    expect(contarCambiosSinGuardar(plan, vuelta)).toBe(1)
+    expect(cambiosDelBorrador(plan, vuelta)).toEqual([])
+  })
 })
 
 describe('rebasarBorrador', () => {
