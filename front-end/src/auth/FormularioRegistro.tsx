@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ErrorApi } from '../api.ts'
-import { Campo } from '../components/Campo.tsx'
-import { useAuth } from './useAuth.ts'
+import { Campo } from '../ui.tsx'
+import { useSesion } from '../sesion.tsx'
 
 const LARGO_MINIMO = 8 // igual que LARGO_MINIMO_CONTRASENA en back-end/config.py
 
@@ -13,7 +13,7 @@ interface Errores {
 
 // Formulario de "Crear cuenta" (/ingresar?modo=crear).
 export function FormularioRegistro({ alRegistrarse }: { alRegistrarse: () => void }) {
-  const { registrar } = useAuth()
+  const { registrar } = useSesion()
   const [email, setEmail] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [confirmacion, setConfirmacion] = useState('')

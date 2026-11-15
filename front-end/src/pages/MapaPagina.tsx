@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useAuth } from '../auth/useAuth.ts'
-import { Marca } from '../components/Marca.tsx'
-import { MenuUsuario } from '../components/MenuUsuario.tsx'
+import { useSesion } from '../sesion.tsx'
+import { Marca } from '../ui.tsx'
+import { MenuUsuario } from '../ui.tsx'
 import { esCursable } from '../mapa/estados.ts'
 import { Grafo } from '../mapa/Grafo.tsx'
 import { Leyenda } from '../mapa/Leyenda.tsx'
@@ -10,7 +10,7 @@ import { ModalNota } from '../notas/ModalNota.tsx'
 import { PanelCargarNotas } from '../notas/PanelCargarNotas.tsx'
 import { calcularResumen, formatearPromedio } from '../notas/resumen.ts'
 import { useProgreso } from '../notas/useProgreso.ts'
-import { BotonTema } from '../theme/BotonTema.tsx'
+import { BotonTema } from '../tema.tsx'
 import './mapa-pagina.css'
 
 // Hoy hay una sola carrera. El selector ya está para cuando haya más.
@@ -18,7 +18,7 @@ const CARRERA = 'LCC'
 
 // Página principal (/mapa): resumen, grafo, panel "Cargar notas" y modal de nota.
 export function MapaPagina() {
-  const { usuario, salir } = useAuth()
+  const { usuario, salir } = useSesion()
   const navegar = useNavigate()
   const { materias, carrera, cargando, error, guardar } = useProgreso(CARRERA)
   const [panelAbierto, setPanelAbierto] = useState(false)

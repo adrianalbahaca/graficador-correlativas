@@ -1,13 +1,13 @@
 import { Link } from 'react-router'
-import { useAuth } from '../auth/useAuth.ts'
-import { BarraSuperior } from '../components/BarraSuperior.tsx'
-import { Resaltado } from '../components/Resaltado.tsx'
+import { useSesion } from '../sesion.tsx'
+import { BarraSuperior } from '../ui.tsx'
+import { Resaltado } from '../ui.tsx'
 import { TarjetaMateria } from '../components/TarjetaMateria.tsx'
 import './landing.css'
 
 // Página de presentación (/).
 export function Landing() {
-  const { usuario } = useAuth()
+  const { usuario } = useSesion()
   return (
     <>
       <BarraSuperior>

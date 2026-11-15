@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { Campo } from '../components/Campo.tsx'
-import { useAuth } from './useAuth.ts'
+import { Campo } from '../ui.tsx'
+import { useSesion } from '../sesion.tsx'
 
 // Formulario de /ingresar. Si el backend rechaza, el error va bajo la contraseña.
 export function FormularioIngreso({ alIngresar }: { alIngresar: () => void }) {
-  const { ingresar } = useAuth()
+  const { ingresar } = useSesion()
   const [email, setEmail] = useState('')
   const [contrasena, setContrasena] = useState('')
   const [error, setError] = useState<string | null>(null)

@@ -3,16 +3,16 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './index.css'
 import App from './App.tsx'
-import { ProveedorAuth } from './auth/ProveedorAuth.tsx'
-import { ProveedorTema } from './theme/ProveedorTema.tsx'
+import { ProveedorSesion } from './sesion.tsx'
+import { ProveedorTema } from './tema.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <ProveedorTema>
-        <ProveedorAuth>
+        <ProveedorSesion>
           <App />
-        </ProveedorAuth>
+        </ProveedorSesion>
       </ProveedorTema>
     </BrowserRouter>
   </StrictMode>,

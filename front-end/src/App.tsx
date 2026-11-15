@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
-import { RutaProtegida } from './auth/RutaProtegida.tsx'
+import { RutaProtegida } from './sesion.tsx'
 import { Ingresar } from './pages/Ingresar.tsx'
 import { Landing } from './pages/Landing.tsx'
 import { MapaPagina } from './pages/MapaPagina.tsx'

@@ -1,9 +1,9 @@
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { FormularioIngreso } from '../auth/FormularioIngreso.tsx'
 import { FormularioRegistro } from '../auth/FormularioRegistro.tsx'
-import { useAuth } from '../auth/useAuth.ts'
-import { BarraSuperior } from '../components/BarraSuperior.tsx'
-import { Resaltado } from '../components/Resaltado.tsx'
+import { useSesion } from '../sesion.tsx'
+import { BarraSuperior } from '../ui.tsx'
+import { Resaltado } from '../ui.tsx'
 import './auth.css'
 
 // /ingresar (iniciar sesión) y /ingresar?modo=crear (crear cuenta), como en
@@ -11,7 +11,7 @@ import './auth.css'
 export function Ingresar() {
   const [params] = useSearchParams()
   const crear = params.get('modo') === 'crear'
-  const { usuario, cargando } = useAuth()
+  const { usuario, cargando } = useSesion()
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const destino = (ubicacion.state as { desde?: string } | null)?.desde ?? '/mapa'

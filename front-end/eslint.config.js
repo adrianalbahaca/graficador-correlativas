@@ -18,5 +18,9 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // Proveedor y hook de un mismo tema conviven en un archivo (docs/especificacion.md §8).
+      'react-refresh/only-export-components': ['warn', { allowExportNames: ['useSesion', 'useTema'] }],
+    },
   },
 ])

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Resaltado } from '../components/Resaltado.tsx'
+import { Resaltado } from '../ui.tsx'
 import { type Materia } from '../types/Materia.ts'
 import { MENSAJE_NOTA_INVALIDA, NOTA_MAXIMA, NOTA_MINIMA, parsearNota } from './nota.ts'
 import './modal-nota.css'

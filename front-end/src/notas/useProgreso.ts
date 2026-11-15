@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ErrorApi } from '../api.ts'
 import { guardarCambios, obtenerMaterias, obtenerProgreso, type Carrera, type ProgresoApi } from '../api.ts'
 import { type Cambio as CambioProgreso, type MateriaPlan as MateriaApi } from '../dominio/tipos.ts'
-import { useAuth } from '../auth/useAuth.ts'
+import { useSesion } from '../sesion.tsx'
 import { type Materia } from '../types/Materia.ts'
 
 // Une las materias del plan con el progreso guardado del usuario.
@@ -40,7 +40,7 @@ export interface EstadoProgreso {
 
 // Carga y guarda el progreso de una carrera contra la API.
 export function useProgreso(codigoCarrera: string): EstadoProgreso {
-  const { olvidarSesion } = useAuth()
+  const { olvidarSesion } = useSesion()
   const [materias, setMaterias] = useState<Materia[]>([])
   const [carrera, setCarrera] = useState<Carrera | null>(null)
   const [cargando, setCargando] = useState(true)
