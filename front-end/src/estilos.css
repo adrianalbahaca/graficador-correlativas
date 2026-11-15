@@ -1,0 +1,277 @@
+/* =====================================================================
+   estilos.css — el único archivo de estilos del front (Tailwind CSS v4)
+   =====================================================================
+   - Tailwind sin Preflight (decisión D9): solo theme y utilities, así los
+     estilos base del navegador no cambian.
+   - Tokens: los --color-* van en @theme (generan bg-fondo, text-texto,
+     border-borde…); los --estado-* y --mapa-* entran como alias en
+     @theme inline (bg-estado-aprobada-fondo, …).
+   - Tema: sin elección manda prefers-color-scheme; el conmutador pone
+     data-theme="light" | "dark" en <html> (src/tema.tsx). Los valores oscuros
+     se pisan en [data-theme='dark'] y en la media query.
+   - @layer components: solo lo que no se expresa bien con utilidades
+     (resaltador, botones de marcador, rayas de «regular», React Flow).
+
+   Tokens (claro en @theme / :root; oscuro en [data-theme='dark']):
+     --color-fondo, --color-superficie, --color-superficie-elevada,
+     --color-borde, --color-texto, --color-texto-secundario
+     --color-resaltador-violeta | -malva | -azul, --color-tinta-sobre-azul | -malva
+     --estado-{bloqueada,cursable,regular,aprobada}-*  (fondo, borde, texto, halo)
+     --mapa-lienzo, --mapa-puntos, --mapa-linea
+     --color-error, --color-error-fondo, --color-foco, --color-overlay
+     --sombra-card, --sombra-drawer
+   ===================================================================== */
+
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* Claro (valores por defecto). static: se emiten siempre, porque el CSS propio los usa con var(). */
+@theme static {
+  --color-fondo: #f8f7fa;
+  --color-superficie: #ffffff;
+  --color-superficie-elevada: #ffffff;
+  --color-borde: #d9d6e0;
+  --color-texto: #26222b;
+  --color-texto-secundario: #565d6b;
+  --color-resaltador-violeta: #9940ba;
+  --color-resaltador-malva: #eab0fd;
+  --color-resaltador-azul: #4262e2;
+  --color-tinta-sobre-azul: #ffffff;
+  --color-tinta-sobre-malva: #26222b;
+  --color-error: #b42318;
+  --color-error-fondo: #fef3f2;
+  --color-foco: color-mix(in srgb, var(--color-resaltador-malva) 45%, transparent);
+  --color-overlay: rgba(38, 34, 43, 0.28);
+  --color-overlay-fuerte: rgba(38, 34, 43, 0.35);
+}
+
+/* Alias de estados del mapa y sombras (cambian con el tema: inline). */
+@theme inline {
+  --color-estado-bloqueada-fondo: var(--estado-bloqueada-fondo);
+  --color-estado-bloqueada-borde: var(--estado-bloqueada-borde);
+  --color-estado-bloqueada-texto: var(--estado-bloqueada-texto);
+  --color-estado-cursable-fondo: var(--estado-cursable-fondo);
+  --color-estado-cursable-borde: var(--estado-cursable-borde);
+  --color-estado-cursable-halo: var(--estado-cursable-halo);
+  --color-estado-cursable-texto: var(--estado-cursable-texto);
+  --color-estado-regular-borde: var(--estado-regular-borde);
+  --color-estado-regular-texto: var(--estado-regular-texto);
+  --color-estado-aprobada-fondo: var(--estado-aprobada-fondo);
+  --color-estado-aprobada-borde: var(--estado-aprobada-borde);
+  --color-estado-aprobada-texto: var(--estado-aprobada-texto);
+  --color-mapa-lienzo: var(--mapa-lienzo);
+  --color-mapa-puntos: var(--mapa-puntos);
+  --color-mapa-linea: var(--mapa-linea);
+  --shadow-card: var(--sombra-card);
+  --shadow-drawer: var(--sombra-drawer);
+}
+
+@layer base {
+  :root {
+    --hl-malva-opacidad-extremos: 52%;
+    --hl-malva-opacidad-centro: 74%;
+    --hl-azul-opacidad-extremos: 28%;
+    --hl-azul-opacidad-centro: 42%;
+    --hl-violeta-opacidad-extremos: 24%;
+    --hl-violeta-opacidad-centro: 36%;
+    --hl-link-opacidad-extremos: 55%;
+    --hl-link-opacidad-centro: 80%;
+    --btn-secundario-fondo: color-mix(in srgb, var(--color-resaltador-malva) 55%, white);
+    --btn-ghost-fondo: color-mix(in srgb, var(--color-resaltador-malva) 35%, transparent);
+    --estado-bloqueada-fondo: #f3f4f6;
+    --estado-bloqueada-borde: #b4bac4;
+    --estado-bloqueada-texto: #565d6b;
+    --estado-cursable-fondo: color-mix(in srgb, var(--color-resaltador-malva) 20%, transparent);
+    --estado-cursable-borde: var(--color-resaltador-violeta);
+    --estado-cursable-halo: color-mix(in srgb, var(--color-resaltador-violeta) 20%, transparent);
+    --estado-cursable-texto: var(--color-texto);
+    --estado-regular-borde: var(--color-resaltador-azul);
+    --estado-regular-texto: var(--color-texto);
+    --estado-regular-raya-opacidad: 28%;
+    --estado-aprobada-fondo: var(--color-resaltador-azul);
+    --estado-aprobada-borde: color-mix(in srgb, var(--color-resaltador-azul) 80%, black);
+    --estado-aprobada-texto: var(--color-tinta-sobre-azul);
+    --mapa-lienzo: #f8f7fa;
+    --mapa-puntos: #cfccd6;
+    --mapa-linea: #8d8a99;
+    --sombra-card: 0 8px 28px rgba(38, 34, 43, 0.08);
+    --sombra-drawer: -8px 0 32px rgba(38, 34, 43, 0.12);
+    --topbar-fondo: color-mix(in srgb, var(--color-fondo) 92%, white);
+    --input-fondo: #ffffff;
+    --leyenda-fondo: rgba(255, 255, 255, 0.92);
+    --nota-chip-fondo: color-mix(in srgb, #fff 22%, transparent);
+    --nota-chip-borde: color-mix(in srgb, #fff 55%, transparent);
+    --btn-hover-overlay: rgba(127, 127, 127, 0.18);
+    --mapa-nodo-ancho: 200px;
+    --mapa-nodo-alto: 260px;
+    --mapa-radio: 14px;
+    --font: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  /* Oscuro explícito */
+  [data-theme='dark'] {
+    --color-fondo: #12131a;
+    --color-superficie: #1c1e26;
+    --color-superficie-elevada: #24262f;
+    --color-borde: #3a3d48;
+    --color-texto: #e8e4ee;
+    --color-texto-secundario: #9ca3b0;
+    --color-resaltador-violeta: #c56be0;
+    --color-resaltador-malva: #b45fd4;
+    --color-resaltador-azul: #4262e2;
+    --color-tinta-sobre-azul: #ffffff;
+    --color-tinta-sobre-malva: #e8e4ee;
+    --hl-malva-opacidad-extremos: 28%;
+    --hl-malva-opacidad-centro: 42%;
+    --hl-azul-opacidad-extremos: 22%;
+    --hl-azul-opacidad-centro: 34%;
+    --hl-violeta-opacidad-extremos: 22%;
+    --hl-violeta-opacidad-centro: 34%;
+    --hl-link-opacidad-extremos: 30%;
+    --hl-link-opacidad-centro: 48%;
+    --btn-secundario-fondo: color-mix(
+      in srgb,
+      var(--color-resaltador-malva) 28%,
+      var(--color-superficie-elevada)
+    );
+    --btn-ghost-fondo: color-mix(in srgb, var(--color-resaltador-malva) 22%, transparent);
+    --estado-bloqueada-fondo: #1d1f26;
+    --estado-bloqueada-borde: #424753;
+    --estado-bloqueada-texto: #9ca3b0;
+    --estado-cursable-fondo: color-mix(in srgb, var(--color-resaltador-malva) 14%, transparent);
+    --estado-cursable-borde: var(--color-resaltador-malva);
+    --estado-cursable-halo: color-mix(in srgb, var(--color-resaltador-malva) 30%, transparent);
+    --estado-cursable-texto: var(--color-texto);
+    --estado-regular-borde: color-mix(in srgb, var(--color-resaltador-azul) 70%, white);
+    --estado-regular-texto: var(--color-texto);
+    --estado-regular-raya-opacidad: 55%;
+    --estado-aprobada-fondo: var(--color-resaltador-azul);
+    --estado-aprobada-borde: color-mix(in srgb, var(--color-resaltador-azul) 70%, white);
+    --estado-aprobada-texto: var(--color-tinta-sobre-azul);
+    --mapa-lienzo: #16171d;
+    --mapa-puntos: #3a3d48;
+    --mapa-linea: #7b7f8c;
+    --color-error: #f97066;
+    --color-error-fondo: #3b1c1c;
+    --color-foco: color-mix(in srgb, var(--color-resaltador-violeta) 35%, transparent);
+    --sombra-card: 0 8px 28px rgba(0, 0, 0, 0.35);
+    --sombra-drawer: -8px 0 32px rgba(0, 0, 0, 0.45);
+    --color-overlay: rgba(0, 0, 0, 0.45);
+    --color-overlay-fuerte: rgba(0, 0, 0, 0.55);
+    --topbar-fondo: color-mix(in srgb, var(--color-superficie) 92%, transparent);
+    --input-fondo: #1a1c24;
+    --leyenda-fondo: rgba(28, 30, 38, 0.92);
+    --nota-chip-fondo: color-mix(in srgb, #fff 18%, transparent);
+    --nota-chip-borde: color-mix(in srgb, #fff 40%, transparent);
+    --btn-hover-overlay: rgba(255, 255, 255, 0.1);
+  }
+
+  /* Preferencia del sistema cuando no hay data-theme explícito */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --color-fondo: #12131a;
+      --color-superficie: #1c1e26;
+      --color-superficie-elevada: #24262f;
+      --color-borde: #3a3d48;
+      --color-texto: #e8e4ee;
+      --color-texto-secundario: #9ca3b0;
+      --color-resaltador-violeta: #c56be0;
+      --color-resaltador-malva: #b45fd4;
+      --color-resaltador-azul: #4262e2;
+      --color-tinta-sobre-azul: #ffffff;
+      --color-tinta-sobre-malva: #e8e4ee;
+      --hl-malva-opacidad-extremos: 28%;
+      --hl-malva-opacidad-centro: 42%;
+      --hl-azul-opacidad-extremos: 22%;
+      --hl-azul-opacidad-centro: 34%;
+      --hl-violeta-opacidad-extremos: 22%;
+      --hl-violeta-opacidad-centro: 34%;
+      --hl-link-opacidad-extremos: 30%;
+      --hl-link-opacidad-centro: 48%;
+      --btn-secundario-fondo: color-mix(
+        in srgb,
+        var(--color-resaltador-malva) 28%,
+        var(--color-superficie-elevada)
+      );
+      --btn-ghost-fondo: color-mix(in srgb, var(--color-resaltador-malva) 22%, transparent);
+      --estado-bloqueada-fondo: #1d1f26;
+      --estado-bloqueada-borde: #424753;
+      --estado-bloqueada-texto: #9ca3b0;
+      --estado-cursable-fondo: color-mix(in srgb, var(--color-resaltador-malva) 14%, transparent);
+      --estado-cursable-borde: var(--color-resaltador-malva);
+      --estado-cursable-halo: color-mix(in srgb, var(--color-resaltador-malva) 30%, transparent);
+      --estado-cursable-texto: var(--color-texto);
+      --estado-regular-borde: color-mix(in srgb, var(--color-resaltador-azul) 70%, white);
+      --estado-regular-texto: var(--color-texto);
+      --estado-regular-raya-opacidad: 55%;
+      --estado-aprobada-fondo: var(--color-resaltador-azul);
+      --estado-aprobada-borde: color-mix(in srgb, var(--color-resaltador-azul) 70%, white);
+      --estado-aprobada-texto: var(--color-tinta-sobre-azul);
+      --mapa-lienzo: #16171d;
+      --mapa-puntos: #3a3d48;
+      --mapa-linea: #7b7f8c;
+      --color-error: #f97066;
+      --color-error-fondo: #3b1c1c;
+      --color-foco: color-mix(in srgb, var(--color-resaltador-violeta) 35%, transparent);
+      --sombra-card: 0 8px 28px rgba(0, 0, 0, 0.35);
+      --sombra-drawer: -8px 0 32px rgba(0, 0, 0, 0.45);
+      --color-overlay: rgba(0, 0, 0, 0.45);
+      --color-overlay-fuerte: rgba(0, 0, 0, 0.55);
+      --topbar-fondo: color-mix(in srgb, var(--color-superficie) 92%, transparent);
+      --input-fondo: #1a1c24;
+      --leyenda-fondo: rgba(28, 30, 38, 0.92);
+      --nota-chip-fondo: color-mix(in srgb, #fff 18%, transparent);
+      --nota-chip-borde: color-mix(in srgb, #fff 40%, transparent);
+      --btn-hover-overlay: rgba(255, 255, 255, 0.1);
+    }
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font);
+    color: var(--color-texto);
+    background: var(--color-fondo);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  img {
+    max-width: 100%;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  /* Controles nativos (inputs, checkboxes, scroll) en el tema que corresponde */
+  :root {
+    color-scheme: light;
+  }
+  [data-theme='dark'] {
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      color-scheme: dark;
+    }
+  }
+
+  /* Aro de foco visible al navegar con teclado. No lo saques: es accesibilidad. */
+  :focus-visible {
+    outline: 2px solid var(--color-resaltador-violeta);
+    outline-offset: 2px;
+  }
+}
