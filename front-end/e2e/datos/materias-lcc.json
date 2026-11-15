@@ -1,0 +1,408 @@
+[
+  {
+    "codigo": "R-111",
+    "correlativas": [],
+    "cuatrimestre": 1,
+    "nombre": "Álgebra y Geometría Analítica I",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-112",
+    "correlativas": [],
+    "cuatrimestre": 1,
+    "nombre": "Análisis Matemático I",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-113",
+    "correlativas": [],
+    "cuatrimestre": 1,
+    "nombre": "Programación I",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-121",
+    "correlativas": [
+      "R-111"
+    ],
+    "cuatrimestre": 2,
+    "nombre": "Álgebra y Geometría Analítica II",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-122",
+    "correlativas": [
+      "R-112"
+    ],
+    "cuatrimestre": 2,
+    "nombre": "Análisis Matemático II",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-123",
+    "correlativas": [
+      "R-113"
+    ],
+    "cuatrimestre": 2,
+    "nombre": "Programación II",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-211",
+    "correlativas": [
+      "R-121"
+    ],
+    "cuatrimestre": 3,
+    "nombre": "Álgebra Lineal",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-212",
+    "correlativas": [
+      "R-123"
+    ],
+    "cuatrimestre": 3,
+    "nombre": "Estructuras de Datos y Algoritmos I",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-213",
+    "correlativas": [
+      "R-123"
+    ],
+    "cuatrimestre": 3,
+    "nombre": "Lenguajes Formales y Computabilidad",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-221",
+    "correlativas": [
+      "R-211",
+      "R-212"
+    ],
+    "cuatrimestre": 4,
+    "nombre": "Complementos de Matemática I",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-222",
+    "correlativas": [
+      "R-212"
+    ],
+    "cuatrimestre": 4,
+    "nombre": "Arquitectura del Computador",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-223",
+    "correlativas": [
+      "R-123"
+    ],
+    "cuatrimestre": 4,
+    "nombre": "Lógica",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-224",
+    "correlativas": [
+      "R-122",
+      "R-211"
+    ],
+    "cuatrimestre": 4,
+    "nombre": "Métodos Numéricos",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-311",
+    "correlativas": [
+      "R-122"
+    ],
+    "cuatrimestre": 5,
+    "nombre": "Probabilidad y Estadística",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-312",
+    "correlativas": [
+      "R-212",
+      "R-221"
+    ],
+    "cuatrimestre": 5,
+    "nombre": "Estructuras de Datos y Algoritmos II",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-313",
+    "correlativas": [
+      "R-223"
+    ],
+    "cuatrimestre": 5,
+    "nombre": "Sistemas Operativos I",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-314",
+    "correlativas": [],
+    "cuatrimestre": 5,
+    "nombre": "Examen de Suficiencia de Inglés",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-321",
+    "correlativas": [
+      "R-311"
+    ],
+    "cuatrimestre": 6,
+    "nombre": "Modelos Físicos",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-322",
+    "correlativas": [
+      "R-223",
+      "R-312"
+    ],
+    "cuatrimestre": 6,
+    "nombre": "Análisis de Lenguajes de Programación",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-323",
+    "correlativas": [
+      "R-222"
+    ],
+    "cuatrimestre": 6,
+    "nombre": "Comunicaciones",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-324",
+    "correlativas": [
+      "R-312",
+      "R-223"
+    ],
+    "cuatrimestre": 6,
+    "nombre": "Teoría de Base de Datos",
+    "requisito": null,
+    "requisitosGlobales": []
+  },
+  {
+    "codigo": "R-411",
+    "correlativas": [
+      "R-223",
+      "R-312",
+      "R-314"
+    ],
+    "cuatrimestre": 7,
+    "nombre": "Ingeniería de Software I",
+    "requisito": null,
+    "requisitosGlobales": [
+      {
+        "codigoRequerido": "R-314",
+        "descripcion": "Requiere: Inglés aprobado",
+        "desdeCuatrimestre": 7,
+        "estadoMinimo": "aprobada",
+        "hastaCuatrimestre": null
+      }
+    ]
+  },
+  {
+    "codigo": "R-412",
+    "correlativas": [
+      "R-222",
+      "R-314",
+      "R-313"
+    ],
+    "cuatrimestre": 7,
+    "nombre": "Sistemas Operativos II",
+    "requisito": null,
+    "requisitosGlobales": [
+      {
+        "codigoRequerido": "R-314",
+        "descripcion": "Requiere: Inglés aprobado",
+        "desdeCuatrimestre": 7,
+        "estadoMinimo": "aprobada",
+        "hastaCuatrimestre": null
+      }
+    ]
+  },
+  {
+    "codigo": "R-413",
+    "correlativas": [
+      "R-223",
+      "R-312",
+      "R-314",
+      "R-324"
+    ],
+    "cuatrimestre": 7,
+    "nombre": "Introducción a la Inteligencia Artificial",
+    "requisito": null,
+    "requisitosGlobales": [
+      {
+        "codigoRequerido": "R-314",
+        "descripcion": "Requiere: Inglés aprobado",
+        "desdeCuatrimestre": 7,
+        "estadoMinimo": "aprobada",
+        "hastaCuatrimestre": null
+      }
+    ]
+  },
+  {
+    "codigo": "R-421",
+    "correlativas": [
+      "R-411"
+    ],
+    "cuatrimestre": 8,
+    "nombre": "Ingeniería de Software II",
+    "requisito": null,
+    "requisitosGlobales": [
+      {
+        "codigoRequerido": "R-314",
+        "descripcion": "Requiere: Inglés aprobado",
+        "desdeCuatrimestre": 7,
+        "estadoMinimo": "aprobada",
+        "hastaCuatrimestre": null
+      }
+    ]
+  },
+  {
+    "codigo": "R-422",
+    "correlativas": [
+      "R-213",
+      "R-312",
+      "R-322",
+      "R-314"
+    ],
+    "cuatrimestre": 8,
+    "nombre": "Compiladores",
+    "requisito": null,
+    "requisitosGlobales": [
+      {
+        "codigoRequerido": "R-314",
+        "descripcion": "Requiere: Inglés aprobado",
+        "desdeCuatrimestre": 7,
+        "estadoMinimo": "aprobada",
+        "hastaCuatrimestre": null
+      }
+    ]
+  },
+  {
+    "codigo": "R-423",
+    "correlativas": [
+      "R-122",
+      "R-211",
+      "R-223",
+      "R-314"
+    ],
+    "cuatrimestre": 8,
+    "nombre": "Complementos de Matemática II",
+    "requisito": null,
+    "requisitosGlobales": [
+      {
+        "codigoRequerido": "R-314",
+        "descripcion": "Requiere: Inglés aprobado",
+        "desdeCuatrimestre": 7,
+        "estadoMinimo": "aprobada",
+        "hastaCuatrimestre": null
+      }
+    ]
+  },
+  {
+    "codigo": "R-511",
+    "correlativas": [
+      "R-411"
+    ],
+    "cuatrimestre": 9,
+    "nombre": "Seguridad Informática",
+    "requisito": null,
+    "requisitosGlobales": [
+      {
+        "codigoRequerido": "R-314",
+        "descripcion": "Requiere: Inglés aprobado",
+        "desdeCuatrimestre": 7,
+        "estadoMinimo": "aprobada",
+        "hastaCuatrimestre": null
+      }
+    ]
+  },
+  {
+    "codigo": "R-512",
+    "correlativas": [],
+    "cuatrimestre": 9,
+    "nombre": "Práctica Profesional",
+    "requisito": {
+      "estadoMinimo": "regular",
+      "parametro": 7,
+      "tipo": "todas_hasta_cuatrimestre"
+    },
+    "requisitosGlobales": [
+      {
+        "codigoRequerido": "R-314",
+        "descripcion": "Requiere: Inglés aprobado",
+        "desdeCuatrimestre": 7,
+        "estadoMinimo": "aprobada",
+        "hastaCuatrimestre": null
+      }
+    ]
+  },
+  {
+    "codigo": "R-513",
+    "correlativas": [],
+    "cuatrimestre": 9,
+    "nombre": "Taller de Tesina",
+    "requisito": {
+      "estadoMinimo": "regular",
+      "parametro": 7,
+      "tipo": "todas_hasta_cuatrimestre"
+    },
+    "requisitosGlobales": [
+      {
+        "codigoRequerido": "R-314",
+        "descripcion": "Requiere: Inglés aprobado",
+        "desdeCuatrimestre": 7,
+        "estadoMinimo": "aprobada",
+        "hastaCuatrimestre": null
+      }
+    ]
+  },
+  {
+    "codigo": "R-521",
+    "correlativas": [],
+    "cuatrimestre": 10,
+    "nombre": "Tesina",
+    "requisito": {
+      "estadoMinimo": "aprobada",
+      "parametro": null,
+      "tipo": "todas_restantes"
+    },
+    "requisitosGlobales": [
+      {
+        "codigoRequerido": "R-314",
+        "descripcion": "Requiere: Inglés aprobado",
+        "desdeCuatrimestre": 7,
+        "estadoMinimo": "aprobada",
+        "hastaCuatrimestre": null
+      }
+    ]
+  }
+]
