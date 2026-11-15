@@ -16,6 +16,8 @@ Rama `v4`. Contrato: [idea](docs/idea.md), [especificación](docs/especificacion
 - **F7:** singular y plural correctos en todos los mensajes con número: «Probá de nuevo en 1 minuto.», «1 usuario tiene progreso», «se le va a avisar», «la fila tiene 1 columna», «El archivo tiene 1 error.», el resumen del comando y la migración.
 - **F8:** un cambio con `codigo` ausente o que no es texto da 400 «Cada cambio necesita un código de materia.» (antes mostraba «La materia None no existe…»).
 - **CA-81 / D11:** `importar_plan.py --modo actualizar` solo toca las materias; ya no cambia el nombre ni el plan de la carrera, y `--nombre`/`--plan` son opcionales en ese modo (siguen siendo obligatorios con `crear`).
+- **N1 (re-verificación):** el mensaje de materia inexistente va siempre con comillas simples, sin `repr`: «La materia 'O'Higgins' no existe en esta carrera.».
+- **N2 / D21 / CA-91:** con `--modo crear`, si falta `--nombre` o `--plan` (o quedan vacíos) el comando sale con código 2 como uso incorrecto, antes de abrir el archivo o la base, con «Error de uso: Con --modo crear hacen falta --nombre y --plan.» en stderr (antes salía con 1 y «Falta el nombre/plan de la carrera.», como si el archivo tuviera errores).
 - `EstadoBase.progresos` (usuario → {código: estado}) quedó documentado en TAD §7.1 y tiene una prueba contra la base.
 
 ### Reglas en el back y cascada (paquete A)
