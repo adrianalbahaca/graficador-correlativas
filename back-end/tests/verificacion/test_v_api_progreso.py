@@ -490,7 +490,9 @@ def test_listar_carreras_ordenadas(cliente, ruta_base):
     _con_pru(ruta_base)
     d = cliente.get("/api/carreras/").get_json()
     assert [x["codigo"] for x in d] == sorted(x["codigo"] for x in d) == ["LCC", "PRU", "PRU2"]
-    assert set(d[0]) == {"id", "codigo", "nombre", "plan"}
+    # Paquete E (D22): la lista suma `porDefecto`.
+    assert set(d[0]) == {"id", "codigo", "nombre", "plan", "porDefecto"}
+    assert [x["porDefecto"] for x in d] == [True, False, False]
 
 
 def test_ca45_dos_carreras_con_r111(base):
