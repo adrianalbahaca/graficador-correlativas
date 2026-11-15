@@ -26,6 +26,7 @@ Este documento es el **contrato** entre el Implementador y el Verificador. Cada 
 | Operación | Firma | Pre | Post |
 |---|---|---|---|
 | `listar_carreras` | `() → list[Carrera]` | — | Todas las carreras, ordenadas por `codigo`. |
+| `carreras_para_api` (paquete E, **propuesta D22, pendiente**) | `(carreras: list[Carrera], codigo_defecto: str) → list[dict]` | — | Misma longitud y orden que `carreras`; cada elemento `{id, codigo, nombre, plan, porDefecto}` con `porDefecto = (codigo == codigo_defecto)`. A lo sumo un `true`; ninguno si `codigo_defecto` no está. Vive en `routes/carreras.py` (no toca la base). |
 | `buscar_carrera` | `(codigo: str) → Carrera \| None` | — | La carrera con ese `codigo` exacto (distingue mayúsculas), o `None`. |
 
 **Invariantes:** `codigo` único, no vacío. `id` estable.
@@ -33,6 +34,8 @@ Este documento es el **contrato** entre el Implementador y el Verificador. Cada 
 **Casos límite:** `buscar_carrera("")` → `None`. `buscar_carrera("lcc")` → `None` (no se normaliza).
 
 **Errores (en la API):** carrera inexistente en `?carrera=` → 404 «Esa carrera no existe.».
+
+**Paquete E:** `listar_carreras([])` es válido y devuelve `[]` (la API responde `200 []`, no es error). `GET /api/carreras/` sigue sin sesión (D22, pendiente).
 
 ---
 
@@ -114,6 +117,8 @@ Si una materia aparece por más de una vía, queda el mínimo **más exigente** 
 ## 4. Progreso y reglas (`reglas.py` / `reglas.ts`)
 
 **Propósito:** el estado de cada materia para un usuario y una carrera, y **la** regla que decide si ese estado es válido. Es la autoridad: el back siempre la aplica; el front la usa solo para anticipar en pantalla.
+
+**Separación por carrera (paquete E):** ya se cumple en el código (`_leer_progreso`, `vista_previa` y `guardar_progreso` filtran por `carrera_id`). El invariante formal está en [§8](#8-carreraelegida-front).
 
 Todas las funciones de esta sección son **puras**: no tocan la base ni Flask. Reciben `Plan` y `Progreso` y devuelven valores nuevos.
 
@@ -443,6 +448,58 @@ Con estos dos errores, como con el encabezado roto, no se informan errores de fi
 | Comilla sin cerrar en la fila 2 de un archivo chico (`A,"Uno,,1` y más filas) | Un solo error: «El archivo tiene comillas sin cerrar (desde la fila 2).» |
 | Comilla sin cerrar en un archivo de ≤ 256 KB cuyo campo resultante supera el límite por defecto del módulo `csv` (131 072 caracteres) | El mismo error de archivo; nunca una excepción. |
 | `actualizar` con `--nombre`/`--plan` distintos de los guardados | Válido; la carrera conserva su nombre y su plan. |
+
+---
+
+## 8. CarreraElegida (front)
+
+**Paquete E, decisiones D24, D26 y D27 pendientes de Pedro.** Módulo puro `front-end/src/dominio/carreras.ts` (sin React; `localStorage` solo en las dos funciones de lectura/escritura). Pruebas: `dominio/carreras.test.ts`.
+
+**Valores:** `Carrera = {id: number, codigo: string, nombre: string, plan: string, porDefecto: boolean}` (la de `api.ts` más `porDefecto`). `Eleccion = {codigo: string | null, redirigir: boolean, aviso: string | null}`.
+
+| Operación | Firma | Pre | Post |
+|---|---|---|---|
+| `elegirCarrera` | `(carreras: Carrera[], enUrl: string \| null, guardada: string \| null) → Eleccion` | `carreras` sin códigos repetidos (lo garantiza `UNIQUE`). | Si `carreras` está vacía: `{codigo: null, redirigir: false, aviso: null}`. Si `enUrl` está en `carreras`: `{codigo: enUrl, redirigir: false, aviso: null}`. Si no: `codigo` = `guardada` si está en `carreras`; si no, la de `porDefecto: true`; si no, `carreras[0].codigo`. `redirigir = true` (hay que llevar la URL a `/mapa/{codigo}` con `replace`). `aviso` = «La carrera {enUrl} no existe; se muestra {codigo}.» solo si `enUrl` no es `null` ni vacío; si no, `null`. |
+| `leerCarreraGuardada` | `() → string \| null` | — | El valor de `localStorage['mapa-carrera:carrera']`, o `null` si no hay o si `localStorage` falla (no lanza). |
+| `guardarCarrera` | `(codigo: string) → void` | `codigo` no vacío. | Escribe la clave; si `localStorage` falla, no hace nada (no lanza). |
+| `selectorHabilitado` | `(estado: {panelAbierto: boolean, modalAbierto: boolean, guardando: boolean}) → {habilitado: boolean, motivo: string \| null}` | — | `habilitado = !(panelAbierto \|\| modalAbierto \|\| guardando)`. `motivo` = «Cerrá el panel de notas para cambiar de carrera.» si `panelAbierto`; si no y `guardando`: «Esperá a que termine de guardar.»; si no, `null` (con un modal abierto el selector no se alcanza). |
+
+**Invariantes:**
+
+- `elegirCarrera(...).codigo === null` **si y solo si** `carreras.length === 0`.
+- Si `codigo !== null`, siempre es uno de los códigos de `carreras` (nunca se navega a una carrera que no existe).
+- La comparación es exacta (distingue mayúsculas): `"lcc"` no es `"LCC"`.
+- `elegirCarrera` es pura: no lee ni escribe `localStorage`; la página le pasa `leerCarreraGuardada()`.
+- **Separación por carrera (vale para TAD §4):** toda operación de `Progreso` recibe una carrera y solo lee o escribe filas de `progreso` cuyas `materia_id` son de esa carrera. Para dos carreras A ≠ B, ninguna operación sobre A cambia el progreso de B. `vista_previa(A, …)` solo devuelve códigos de A en `faltantes`, `afectadas` y `errores`.
+- **Estado del front al cambiar de carrera:** apenas cambia `codigo`, `useProgreso` vale `{cargando: true, materias: [], error: null}`; ninguna respuesta pedida para la carrera anterior modifica ese estado.
+
+**Casos límite** (filas de `carreras.test.ts`; `L` = LCC con `porDefecto`, `I` = IE):
+
+| `carreras` | `enUrl` | `guardada` | Resultado |
+|---|---|---|---|
+| `[]` | `"LCC"` | `"IE"` | `{null, false, null}` |
+| `[I, L]` | `"IE"` | `"LCC"` | `{"IE", false, null}` |
+| `[I, L]` | `null` | `"IE"` | `{"IE", true, null}` |
+| `[I, L]` | `null` | `null` | `{"LCC", true, null}` |
+| `[I, L]` | `null` | `"XYZ"` | `{"LCC", true, null}` (guardada inexistente: sin aviso) |
+| `[I, L]` | `"XYZ"` | `null` | `{"LCC", true, "La carrera XYZ no existe; se muestra LCC."}` |
+| `[I, L]` | `"lcc"` | `null` | `{"LCC", true, "La carrera lcc no existe; se muestra LCC."}` |
+| `[I]` (sin `porDefecto`) | `null` | `null` | `{"IE", true, null}` (la primera) |
+| `[I, L]` | `""` | `null` | `{"LCC", true, null}` (vacío = sin código) |
+
+**Mensajes exactos (pantalla del mapa):**
+
+| Situación | Texto | Rol |
+|---|---|---|
+| Cargando la lista | «Cargando las carreras…» | `status` |
+| Lista vacía | «Todavía no hay ninguna carrera cargada.» + «Se carga con `python importar_plan.py` (ver el README).» | `status` |
+| Error de la lista | El mensaje de `ErrorApi` | `alert` |
+| Código inexistente en la URL | «La carrera {X} no existe; se muestra {Y}.» | `status` (aviso que se cierra) |
+| Selector deshabilitado | el `motivo` de `selectorHabilitado` | `title` del `<select>` |
+
+**Singular y plural:** la regla de Convenciones (singular solo con n = 1; plural con 0 y con más de 1). La propuesta no agrega mensajes con números. Si Pedro elige la alternativa (a) de D27, el modal dice «Tenés 1 cambio sin guardar en {C}. Si cambiás de carrera se descarta.» para n = 1 y «Tenés {n} cambios sin guardar en {C}. Si cambiás de carrera se descartan.» para n ≥ 2 (no se muestra con n = 0). El resumen «Aprobadas {a} de {t}» no tiene sustantivo variable y no cambia.
+
+**Errores:** ninguna operación lanza. Los errores de red de `GET /api/carreras/` los maneja la página con el mensaje de `ErrorApi`.
 
 ---
 

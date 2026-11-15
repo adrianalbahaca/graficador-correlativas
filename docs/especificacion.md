@@ -15,6 +15,7 @@ Etapa 2 del flujo (idea → **especificación** → implementación → verifica
 | **Simplificación del front** | De 59 archivos en 10 carpetas a ~25 en 5, sin perder modularidad. Se borra lo que no se usa. | `front-end/src/` |
 | **Tailwind CSS** | La evidencia dice que **sí es el estándar de facto** entre los frameworks CSS (ver §2.1). Se migra el CSS puro a Tailwind v4 **por etapas**, conservando los tokens claro/oscuro y la identidad visual, con capturas de pantalla para comprobar que todo se ve igual. | `front-end/src/estilos.css` y componentes |
 | **D. Carga de planes desde CSV** (sumado por Adrian el 14/11/2026) | Cargar un plan nuevo siguiendo un modelo: un CSV por carrera con código, nombre, correlativas y cuatrimestre (más requisitos opcionales). Validación completa sin escribir, errores por fila, importación todo o nada. En v4 **solo por comando**, para administradores (D14); endpoints y pantalla quedan para más adelante. | `back-end/importador.py`, `importar_plan.py`, `admin.py` |
+| **E. Selector de carreras** (pedido el 15/11/2026; decisiones D22–D27 **pendientes de Pedro**) | Elegir la carrera del mapa entre las cargadas, recordar la elección y mantener el progreso separado por carrera. Reusa `GET /api/carreras/`; casi todo el cambio es del front. Ver [§12](#12-paquete-e-selector-de-carreras-pedido-el-15112026). | `routes/carreras.py`, `front-end/src/` |
 
 **Fuera de alcance** (igual que en la idea): pulido visual (leyenda sobre la fila 3, nombres de filas, aristas cruzadas, mensaje de login genérico) y sumar una segunda carrera real (el paquete D deja la herramienta, no los datos de otra carrera). También quedan fuera de v4 los endpoints y la pantalla para importar planes (etapa 4c, D14) y cambiar el mensaje del registro (D8).
 
@@ -467,6 +468,8 @@ Orden sugerido en la idea, con una etapa 0 para tener red de seguridad. Cada eta
 | 6 | **Tailwind, por etapas:** 6.1 instalar `tailwindcss` + `@tailwindcss/vite`; importar theme y utilities **sin Preflight** (para no cambiar estilos base). 6.2 pasar los tokens a `estilos.css`: los `--color-*` a `@theme` y sus valores oscuros en `[data-theme="dark"]` y en `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])`; los `--estado-*` y `--mapa-*` como alias en `@theme inline`. 6.3 migrar un archivo CSS por vez, en este orden: `auth.css` → `landing.css` → `modal-nota.css` → `panel-notas.css` → `mapa-pagina.css` → `Mapa.css` → resto de `index.css`, borrando cada `.css` al terminarlo. 6.4 al final, evaluar activar Preflight. | Después de **cada** archivo, las capturas coinciden con las de la etapa 0 con **`maxDiffPixels: 0`** en `expect.toHaveScreenshot` de Playwright (`threshold` por defecto): cualquier píxel distinto falla. Un umbral relativo como `maxDiffPixelRatio ≤ 0,01` no sirve: dejó pasar un cambio real del panel de ~9.100 px (0,9 %). Al final no queda ningún `.css` salvo `estilos.css`. CA-60 a CA-64 pasan. |
 | 7 | **Documentación:** docs y CHANGELOG al día. | Los documentos describen la estructura y la API reales; `git grep` no encuentra referencias a archivos borrados. |
 
+El paquete E (selector de carreras) tiene sus propias etapas E0–E4 en [§12.9](#129-plan-por-etapas-paquete-e); va después de la etapa 7.
+
 ---
 
 ## 10. Criterios de aceptación
@@ -566,6 +569,8 @@ Cada uno es comprobable con una prueba automática salvo que diga «manual». «
 
 ### Decisiones tomadas
 
+Las decisiones D22–D27 del paquete E (selector de carreras) **no están tomadas**: están en [§12.8 Decisiones pendientes de Pedro](#128-decisiones-pendientes-de-pedro).
+
 Aprobadas por **Adrian el 14/11/2026 a las 21:12 (hora de Argentina, UTC-3)**: todas tal como estaban propuestas, con las precisiones de D6, D8 y D14.
 
 | # | Tema | Decisión tomada | Descartado |
@@ -602,3 +607,128 @@ Aprobadas por **Adrian el 14/11/2026 a las 21:12 (hora de Argentina, UTC-3)**: t
 - **Actualizar el plan de una carrera con usuarios:** cambiar correlativas puede dejar progreso guardado inconsistente. Mitigación: el informe lo cuantifica antes de importar, nunca se borra progreso y la cascada lo corrige con aviso (D11).
 - **Planillas que exportan raro** (Latin-1, `;`, BOM, comillas): mensajes claros a nivel archivo y casos de prueba para cada uno.
 - **Concurrencia:** dos pestañas guardando a la vez; mitigado con `BEGIN IMMEDIATE` y `cascada_desactualizada`.
+
+---
+
+## 12. Paquete E: selector de carreras (pedido el 15/11/2026)
+
+Objetivo: que el mapa deje de estar fijo en LCC y se pueda elegir cualquier carrera cargada (por ejemplo, Ingeniería Eléctrica importada con el paquete D). Es un paquete chico: **casi todo lo necesario ya existe en el código** y lo que falta es sobre todo del front. Las decisiones de esta sección están en [§12.8](#128-decisiones-pendientes-de-pedro) y **todavía no están tomadas**: el texto describe la propuesta de cada una y dónde cambia si Pedro elige otra.
+
+### 12.1 Qué hay hoy (revisado en el código, rama `selector-carreras` desde `f474f58`)
+
+| Pieza | Estado actual | Qué falta |
+|---|---|---|
+| `GET /api/carreras/` (`routes/carreras.py`) | **Ya existe**, es público y devuelve `[{id, codigo, nombre, plan}]` ordenado por `codigo` (`models.listar_carreras`). | Sumar `porDefecto` (D22). |
+| `obtenerCarreras()` en `front-end/src/api.ts` | **Ya existe**, pero nadie la llama. | Usarla en el mapa. |
+| `?carrera=` en materias, progreso, vista previa y guardar | El front ya lo manda en todos los pedidos; el back lo valida con `carrera_pedida()` (404 «Esa carrera no existe.»). Si falta, el back usa `CARRERA_DEFECTO` (LCC). | Nada en el back (D25). |
+| Progreso separado por carrera | **Ya está:** `_leer_progreso` filtra con `JOIN materia … WHERE m.carrera_id = ?`; `guardar_progreso` y `vista_previa` cargan solo el plan de esa carrera y traducen código → `materia.id` dentro de ella; un código de otra carrera da 400 «La materia 'X' no existe en esta carrera.» (`reglas.py`). | Solo pruebas (CA-95, CA-96). |
+| Selector en `MapaPagina.tsx` | Hay una píldora 🎓 con un `<select aria-label="Carrera">` con una sola opción, `onChange` vacío, y `const CARRERA = 'LCC'` fijo. | Llenarlo con la lista y que cambie la carrera. |
+| `useProgreso(codigoCarrera)` | Recarga materias y progreso cuando cambia el código y descarta la respuesta vieja (`vigente`). **Pero** no vuelve `cargando` a `true` ni vacía `materias`: durante la carga se sigue viendo el mapa de la carrera anterior. `guardar` no tiene esa guarda. | Reiniciar el estado al cambiar de carrera (§12.5). |
+| `PanelNotas` | Es un `<aside>` **no modal**: con el panel abierto se puede usar el encabezado. Su `borrador` se arma una sola vez con las materias del montaje. | Si se cambiara de carrera con el panel abierto, el borrador quedaría con los códigos de la carrera anterior. Lo resuelve D27. |
+| Base de prueba `/workspace/planes/mapa-prueba-ie.db` (leída en modo solo lectura) | Esquema v2 (`user_version = 2`), **una sola carrera: IE** (Ingeniería Eléctrica, plan 2014), 48 materias (5 por cuatrimestre del 1 al 9 y 3 en el 10), 64 correlativas, 4 requisitos, 0 globales, 1 usuario, sin progreso. **No tiene LCC.** | Con esa base, el front de hoy (fijo en LCC) muestra «Esa carrera no existe.». El selector lo arregla (D22, D24). |
+
+### 12.2 Lista de carreras: endpoint
+
+Se **reusa** `GET /api/carreras/`. No hay endpoint nuevo.
+
+- **Autenticación:** público, sin sesión, igual que hoy y que `GET /api/materias/` (D22). La lista no tiene datos de usuarios.
+- **Respuesta 200:** un arreglo, ordenado por `codigo` (orden de texto de SQLite, distingue mayúsculas, igual que hoy):
+  ```json
+  [
+    {"id": 2, "codigo": "IE",  "nombre": "Ingeniería Eléctrica", "plan": "2014", "porDefecto": false},
+    {"id": 1, "codigo": "LCC", "nombre": "Licenciatura en Ciencias de la Computación", "plan": "TO 2024", "porDefecto": true}
+  ]
+  ```
+  `porDefecto` es `true` solo en la carrera cuyo `codigo` es `MAPA_CARRERA_DEFECTO` (por defecto LCC). Si esa carrera no existe, todas tienen `false`. Sin carreras: `200 []` (no es error).
+- **Errores:** ninguno propio. Si la base falla, el 500 genérico de la app. El front muestra el mensaje de `ErrorApi` (por ejemplo, «No se pudo conectar con el servidor. ¿Está corriendo el backend?»).
+- **El resto de la API no cambia:** `GET /api/materias/`, `GET|PUT /api/progreso/` y `POST /api/progreso/vista-previa` siguen recibiendo `?carrera=CODIGO`. El front lo manda **siempre explícito** (nunca depende de `CARRERA_DEFECTO`).
+
+### 12.3 Dónde va el selector y cómo se ve
+
+- **Lugar:** el mismo de hoy, en el encabezado de `MapaPagina`, dentro de la píldora 🎓 (`inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-borde bg-fondo px-3 py-1.5 text-[13px] font-semibold text-texto`). No se agrega otra barra.
+- **Componente:** `SelectorCarrera` en `front-end/src/ui.tsx` (archivo de componentes chicos que ya existe; no suma archivos). Props: `carreras: Carrera[]`, `valor: string`, `deshabilitado: boolean`, `motivo?: string`, `onCambiar: (codigo: string) => void`. No pide nada a la API: la página le pasa la lista.
+- **Control:** `<select>` nativo (D23). Teclado gratis y accesible: Tab llega al control, flechas/Inicio/Fin cambian la opción, Enter/Espacio abren la lista en los navegadores que la despliegan.
+- **Etiqueta:** `<label>` real con `htmlFor`, texto «Carrera», oculto a la vista con `sr-only` (el 🎓 queda `aria-hidden="true"`). Reemplaza al `aria-label` de hoy; el nombre accesible sigue siendo «Carrera».
+- **Texto de cada opción:** `«{codigo} · {nombre}»` (por ejemplo, «IE · Ingeniería Eléctrica»). El `<select>` lleva `max-w-64 truncate bg-transparent` para que un nombre largo no rompa el encabezado; la píldora conserva `title="Carrera activa: {nombre} (plan {plan})"`.
+- **Foco:** el aro global de `:focus-visible` de `estilos.css` (2 px, `--color-resaltador-violeta`); no hace falta nada propio.
+- **Deshabilitado:** `disabled` + `title` con el motivo (ver §12.6) y `opacity-60 cursor-not-allowed`.
+
+### 12.4 Carrera por defecto y recordar la elección
+
+Propuesta (D24): **la URL manda** y `localStorage` solo resuelve `/mapa` sin código.
+
+- Ruta nueva protegida `/mapa/:codigo` (en `RutaProtegida`, como `/mapa`). `/mapa` sigue existiendo y **redirige** (`replace`) a `/mapa/{elegida}`.
+- Al cambiar el selector: `navigate('/mapa/' + codigo)` (entrada nueva en el historial: «Atrás» vuelve a la carrera anterior) y se guarda el código en `localStorage['mapa-carrera:carrera']` (mismo prefijo que el tema). Sin `localStorage` (modo privado estricto) no pasa nada: vale para la visita, igual que en `tema.tsx`.
+- **Cuál se elige** (función pura `elegirCarrera`, [TAD §8](tad.md#8-carreraelegida-front)), en este orden:
+  1. el `:codigo` de la URL, si existe en la lista;
+  2. si no hay código en la URL: el guardado en `localStorage`, si existe en la lista;
+  3. la que tiene `porDefecto: true`;
+  4. la primera de la lista (orden por código).
+- `:codigo` que no está en la lista (por ejemplo `/mapa/XYZ`): se redirige (`replace`) a la que salga de los pasos 2 a 4 y se muestra el aviso «La carrera XYZ no existe; se muestra LCC.» (con los códigos reales). Un código guardado que ya no existe se ignora en silencio.
+- La comparación es exacta (distingue mayúsculas), como `buscar_carrera`: `/mapa/lcc` no es LCC.
+
+### 12.5 Progreso separado por carrera y cambio de carrera en el front
+
+- **Back:** sin cambios; ya filtra y valida por carrera (§12.1). Las pruebas CA-95 y CA-96 lo dejan fijo. El progreso de cada carrera se conserva: cambiar de carrera no borra ni toca nada.
+- **`useProgreso`:** al cambiar `codigoCarrera`, en el mismo render: `cargando = true`, `materias = []`, `error = null`; se descartan las respuestas de la carrera anterior (también la de `guardar`/`previsualizar`, con la misma guarda `vigente` o un `AbortController`). Así nunca se ve un mapa de LCC con el título de IE, ni se guarda en una carrera lo que se armó en otra.
+- **`MapaPagina`:** monta el contenido del mapa con `key={codigo}` (lienzo, panel y modales), así cada carrera arranca con su estado limpio (encuadre, materia seleccionada, borrador).
+
+### 12.6 Una sola carrera, ninguna, y cambios pendientes
+
+| Situación | Comportamiento (propuesta) | Decisión |
+|---|---|---|
+| Cargando la lista | En el lienzo, `role="status"`: «Cargando las carreras…». No se pide materias ni progreso hasta tener la carrera elegida. | — |
+| Error al cargar la lista | En el lienzo, `role="alert"`: el mensaje de `ErrorApi`. El selector no se muestra. | — |
+| **Ninguna carrera** (`[]`) | En el lienzo, `role="status"`: «Todavía no hay ninguna carrera cargada.» y debajo, en `text-texto-secundario`: «Se carga con `python importar_plan.py` (ver el README).». El selector no se muestra, «Cargar notas» queda deshabilitado y **no** se llama a `/api/materias/` ni a `/api/progreso/`. | D26 |
+| **Una sola carrera** | El `<select>` se muestra igual que hoy, habilitado, con una sola opción. No hay caso especial y las capturas de referencia no cambian. | D26 |
+| Dos o más | Selector normal. | — |
+| **Panel «Cargar notas» abierto** (tenga o no cambios sin guardar) | Selector deshabilitado con `title`: «Cerrá el panel de notas para cambiar de carrera.». Al cerrar el panel se habilita. | D27 |
+| **Modal de cascada o de nota abierto** | Ya son modales (`aria-modal="true"`) con foco atrapado: el selector no se alcanza. Además queda deshabilitado mientras haya un guardado en curso. | D27 |
+| Guardando (desde una tarjeta o desde el panel) | Selector deshabilitado hasta que vuelva la respuesta, con `title`: «Esperá a que termine de guardar.». | D27 |
+
+### 12.7 Vista previa y cascada
+
+- Siempre dentro de la carrera elegida: `vistaPrevia` y `guardarCambios` reciben el `codigo` de la carrera de la URL, el back carga **solo** ese plan y calcula faltantes, afectadas y avisos con él.
+- Una cascada nunca cruza carreras: si por error llegara `cascadaConfirmada` armada en otra carrera, el back responde 409 `cascada_desactualizada` (el conjunto no coincide) o 400 «La materia 'X' no existe en esta carrera.» si el código no está en el plan. CA-96 lo prueba.
+- Con la propuesta de D27 no hay forma de cambiar de carrera con una confirmación de cascada pendiente: el modal está abierto y el selector deshabilitado. Si Pedro elige otra alternativa de D27, el cambio de carrera **cierra el modal sin guardar** (equivale a «Cancelar») y descarta el borrador.
+
+### 12.8 Decisiones pendientes de Pedro
+
+Una por punto pedido, numeradas desde D22. **Ninguna está tomada**; las propuestas son lo que describe §12.1 a §12.7.
+
+| ID | Punto | Propuesta | Alternativas reales |
+|---|---|---|---|
+| **D22** | Origen de la lista | Reusar `GET /api/carreras/` público, orden por `codigo`, y **sumar `porDefecto`** (booleano, sale de `MAPA_CARRERA_DEFECTO`). Un cambio de una línea en el back, compatible con lo que ya consume la lista. | (a) Dejarlo exactamente como está y que el front elija la primera por código: cero cambios en el back, pero con LCC e IE la elegida sería **IE** (cambia el comportamiento de hoy). (b) Exigir sesión (`@login_requerido`, 401 sin sesión): más cerrado, pero `/api/materias/` sigue público y no hay nada privado en la lista. (c) Endpoint aparte `GET /api/carreras/defecto`: un pedido más y un endpoint más para mantener. |
+| **D23** | Lugar y aspecto | En la píldora 🎓 del encabezado que ya existe, `<select>` nativo con `<label class="sr-only">Carrera</label>`, opciones «CÓDIGO · Nombre», componente `SelectorCarrera` en `ui.tsx`. | (a) Lista desplegable propia (botón + `role="listbox"`): más control del estilo, pero hay que programar teclado, foco y ARIA a mano. (b) Pestañas o botones segmentados por carrera: claro con 2–3 carreras, no escala. (c) Elegir la carrera en una pantalla previa (`/carreras`) y no en el encabezado: un paso más cada vez que se cambia. |
+| **D24** | Defecto y recordar | URL `/mapa/:codigo` como fuente de verdad + `localStorage` solo para `/mapa` sin código; si no hay nada, `porDefecto`, y si tampoco, la primera. | (a) Solo `localStorage` (sin rutas nuevas): lo más simple, recarga y vuelve a la última, pero no hay enlaces por carrera ni «Atrás». (b) Guardarla en la cuenta (`usuario.carrera_preferida` + `PUT /api/cuenta/carrera`): sigue al usuario entre dispositivos, pero suma migración v3, endpoint y pruebas. (c) Solo URL, sin recordar: `/mapa` siempre abre la por defecto. |
+| **D25** | Separación del progreso | No tocar el back: ya filtra y valida por carrera. El front manda siempre `?carrera=`; el respaldo `CARRERA_DEFECTO` del back queda para compatibilidad. Se suman pruebas (CA-95, CA-96). | (a) Hacer `?carrera=` **obligatorio** en `/api/progreso/*` y `/api/materias/`: 400 «Falta la carrera (?carrera=CODIGO).» con `codigo: "falta_carrera"`; más explícito, pero rompe a quien hoy llama sin parámetro. (b) Sumar `carrera_id` a `progreso` (desnormalizado): no hace falta, `materia_id` ya determina la carrera y agregaría una migración. |
+| **D26** | Una carrera / ninguna | Una: `<select>` normal con una opción (sin caso especial, capturas iguales). Ninguna: sin selector, mensaje «Todavía no hay ninguna carrera cargada.» + ayuda, «Cargar notas» deshabilitado. | (a) Una: ocultar el `<select>` y mostrar solo «🎓 LCC» como texto (más limpio, pero hay que regenerar las capturas del encabezado, con aprobación como en D18). (b) Una: `<select disabled>` (se ve apagado, parece un error). (c) Ninguna: redirigir a `/` con el mensaje en vez de mostrarlo en el mapa. |
+| **D27** | Cambio de carrera con pendientes | Selector deshabilitado mientras el panel de notas esté abierto, haya un modal abierto o un guardado en curso, con `title` «Cerrá el panel de notas para cambiar de carrera.». Sin diálogos nuevos. | (a) Dejarlo habilitado y, si hay cambios sin guardar, preguntar con un modal «Tenés 1 cambio sin guardar en LCC. Si cambiás de carrera se descarta.» / «Tenés 3 cambios sin guardar en LCC. Si cambiás de carrera se descartan.» con «Descartar y cambiar» / «Seguir en LCC». Más cómodo, más código y más pruebas. (b) Cambiar sin preguntar: cerrar panel/modal y descartar el borrador. Simple, pero se pierden cambios sin aviso. |
+
+### 12.9 Plan por etapas (paquete E)
+
+Cada etapa deja la app funcionando y en verde (`pytest`, `ruff`, `npm run lint`, `npm test`, `npm run build`, Playwright).
+
+| # | Tarea | Terminado cuando |
+|---|---|---|
+| E0 | **Datos de prueba:** copiar `/workspace/planes/ingenieria-electrica.csv` a `back-end/tests/datos/planes/ingenieria-electrica.csv`; fixture `base_lcc_ie` en `conftest.py` (base temporal v2 con LCC y con IE importada por `models.importar_plan`); en `e2e/api-falsa.ts`, una lista de carreras y las materias de IE. | La fixture crea las dos carreras (LCC 31 materias, IE 48) y las pruebas existentes siguen pasando sin cambios. |
+| E1 | **Back:** `porDefecto` en `GET /api/carreras/` (`listar_carreras` sin cambios; lo agrega la ruta). Pruebas de separación por carrera. | CA-92, CA-93, CA-95 y CA-96 pasan; el resto de la API responde igual. |
+| E2 | **Dominio del front:** `front-end/src/dominio/carreras.ts` con `elegirCarrera`, `leerCarreraGuardada`, `guardarCarrera`, `selectorHabilitado` ([TAD §8](tad.md#8-carreraelegida-front)) y su `carreras.test.ts`. | Todas las filas de casos de TAD §8 pasan en Vitest. |
+| E3 | **Selector y rutas:** `/mapa/:codigo` en `App.tsx`, `SelectorCarrera` en `ui.tsx`, `MapaPagina` lee la lista, elige y navega; `useProgreso` reinicia el estado; `key={codigo}`; estados de §12.6. | CA-97 a CA-103 pasan; con una sola carrera las capturas de referencia dan `maxDiffPixels: 0`. |
+| E4 | **IE de punta a punta y docs:** prueba de CA-94 con la base temporal y el CSV de IE; README (cómo elegir carrera y cómo cargar otra), CHANGELOG. | CA-94 y CA-104 pasan; los docs describen el selector real. |
+
+### 12.10 Criterios de aceptación (paquete E) — [TAD §1](tad.md#1-carrera), [TAD §8](tad.md#8-carreraelegida-front)
+
+- **CA-92** (D22) Con una base con LCC e IE y `MAPA_CARRERA_DEFECTO` sin definir: `GET /api/carreras/` **sin sesión** responde 200 con `[IE, LCC]` en ese orden, cada uno con exactamente `id`, `codigo`, `nombre`, `plan`, `porDefecto`, y `porDefecto` es `true` solo en LCC. Con `MAPA_CARRERA_DEFECTO=IE`, solo IE tiene `true`.
+- **CA-93** (D22) Con una base v2 sin carreras: `GET /api/carreras/` responde `200 []`. Con la base `mapa-prueba-ie.db` (solo IE) y el defecto LCC: una carrera, `porDefecto: false`.
+- **CA-94** (IE, 48 materias) En una base temporal con LCC, `python importar_plan.py tests/datos/planes/ingenieria-electrica.csv --carrera IE --nombre "Ingeniería Eléctrica" --plan 2014 --modo crear` termina con código 0; luego `GET /api/materias/?carrera=IE` devuelve **48** materias (5 por cuatrimestre del 1 al 9 y 3 en el 10), con 64 correlativas y 4 requisitos en total; en el front, `/mapa/IE` muestra 48 tarjetas en 10 filas y el resumen «Aprobadas 0 de 48»; el progreso de LCC del mismo usuario queda idéntico (misma huella de filas antes y después). Los códigos de IE (`FB1`, …) no siguen el patrón R-xxx: el layout usa el `cuatrimestre` del back y lo registra como anomalía, sin errores en pantalla.
+- **CA-95** (D25) Usuario con R-111 aprobada en LCC: `GET /api/progreso/?carrera=IE` no la incluye; `PUT /api/progreso/?carrera=IE` con `FB1` aprobada no cambia ninguna fila de LCC; `PUT /api/progreso/?carrera=IE` con `R-111` responde 400 «La materia 'R-111' no existe en esta carrera.»; con dos carreras de prueba que comparten el código `R-111`, aprobarla en una no la aprueba en la otra.
+- **CA-96** (D25, §12.7) `POST /api/progreso/vista-previa?carrera=IE` con un cambio que baja una materia de IE devuelve `afectadas` solo con códigos de IE; un `PUT ?carrera=IE` con `cascadaConfirmada` armada con códigos de LCC responde 400 o 409 `cascada_desactualizada` y no escribe nada.
+- **CA-97** (D24) Con LCC e IE: elegir IE en el selector lleva a `/mapa/IE` y muestra el plan de IE; recargar la página sigue en IE; «Atrás» vuelve a `/mapa/LCC`; entrar a `/mapa` con `mapa-carrera:carrera = IE` guardado redirige a `/mapa/IE`; sin nada guardado redirige a `/mapa/LCC` (`porDefecto`).
+- **CA-98** (D24) `/mapa/XYZ` redirige a `/mapa/LCC` y muestra «La carrera XYZ no existe; se muestra LCC.»; un código guardado que ya no existe se ignora sin aviso; `/mapa/lcc` no es LCC (mismo aviso con «lcc»).
+- **CA-99** (D23) `getByRole('combobox', { name: 'Carrera' })` encuentra el selector; con solo teclado (Tab hasta el selector, flecha abajo) se pasa a la otra carrera y el mapa cambia; el foco es visible (aro de `:focus-visible`); hay un único `<label>` asociado al `<select>` (`htmlFor` = `id`).
+- **CA-100** (D26) Con una sola carrera, el selector se ve con una opción, habilitado, y las capturas de referencia existentes pasan con `maxDiffPixels: 0`.
+- **CA-101** (D26) Con `GET /api/carreras/` → `[]`: se ve «Todavía no hay ninguna carrera cargada.», no hay selector, «Cargar notas» está deshabilitado y no hubo ningún pedido a `/api/materias/` ni a `/api/progreso/`.
+- **CA-102** (D27) Con el panel «Cargar notas» abierto (con y sin cambios sin guardar) el selector está deshabilitado y su `title` es «Cerrá el panel de notas para cambiar de carrera.»; al cerrar el panel se habilita. Con el modal de cascada abierto, el selector no recibe foco ni clics; durante un guardado en curso está deshabilitado.
+- **CA-103** (§12.5) Con la API falsa demorando las respuestas de LCC: cambiar a IE muestra «Cargando el plan…» (no el mapa de LCC) y cuando llega la respuesta tardía de LCC no reemplaza al plan de IE.
+- **CA-104** Archivos de `front-end/src/` sin pruebas: como máximo 28 (CA-50 sigue valiendo; el paquete suma solo `dominio/carreras.ts`); `pytest`, `ruff`, `npm run lint`, `npm test`, `npm run build` y Playwright en verde.
