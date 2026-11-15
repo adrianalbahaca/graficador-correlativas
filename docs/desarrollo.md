@@ -93,7 +93,7 @@ npm test           # vitest: dominio (reglas, notas, códigos)
 npm run test:visual  # playwright: capturas en claro y oscuro, cascada, ingreso y tema
 ```
 
-`npm run test:visual` levanta Vite en el puerto 5199 con una API falsa (`e2e/api-falsa.ts`): no hace falta el back. La primera vez: `npx playwright install chromium`. Las capturas de referencia están en `e2e/visual.spec.ts-snapshots/` y se comparan con `maxDiffPixels: 0` (cualquier píxel distinto falla); si un cambio visual es a propósito, se regeneran con `npx playwright test --update-snapshots`.
+`npm run test:visual` levanta Vite en el puerto 5199 con una API falsa (`e2e/api-falsa.ts`): no hace falta el back. Por defecto sirve solo LCC (como las capturas); `usarApiFalsa(page, true, 'lcc-ie')` suma IE (sus materias, en `e2e/datos/materias-ie.json`, salen de importar `back-end/tests/datos/planes/ingenieria-electrica.csv`) y `'vacia'` no tiene carreras. Las pruebas del selector de carreras están en `e2e/carreras.spec.ts`. La primera vez: `npx playwright install chromium`. Las capturas de referencia están en `e2e/visual.spec.ts-snapshots/` y se comparan con `maxDiffPixels: 0` (cualquier píxel distinto falla); si un cambio visual es a propósito, se regeneran con `npx playwright test --update-snapshots`.
 
 **Estilos:** Tailwind CSS v4 con el plugin de Vite, sin Preflight. Todo está en `src/estilos.css` (tokens, tema oscuro y las pocas clases de componente); el resto son utilidades en los `.tsx`. No uses colores sueltos (`#…`) en los `.tsx`: usá los tokens (`bg-superficie`, `text-texto`, `border-borde`, …).
 

@@ -103,33 +103,42 @@ Las reglas del back y del front se prueban con los mismos casos: `pruebas-compar
 ```
 front-end/src/
 ├── main.tsx            BrowserRouter > ProveedorTema > ProveedorSesion > App; importa estilos.css
-├── App.tsx             solo las rutas (/, /ingresar, /mapa, * → /)
+├── App.tsx             solo las rutas (/, /ingresar, /mapa/:codigo? —/mapa redirige a la carrera elegida—, * → /)
 ├── estilos.css         el único archivo de estilos: Tailwind, tokens, tema oscuro y clases de componente
 ├── api.ts              cliente de la API: pedir() con credentials:'include', ErrorApi(status, cuerpo), endpoints y tipos
 ├── sesion.tsx          ProveedorSesion, useSesion, RutaProtegida (sin sesión → /ingresar, recuerda a dónde se iba)
 ├── tema.tsx            ProveedorTema, useTema, BotonTema (☾ / ☀)
-├── ui.tsx              Marca, Resaltado, Campo, Casilla, MenuUsuario, BarraSuperior
+├── ui.tsx              Marca, Resaltado, Campo, Casilla, MenuUsuario, BarraSuperior, SelectorCarrera (<select> nativo, D23)
 ├── vite-env.d.ts       tipo de VITE_API_URL
 ├── dominio/            lógica pura (con pruebas de Vitest al lado)
 │   ├── tipos.ts        Estado, Materia, Requisito, Faltante, Afectada, Cambio, EstadoVisual…
 │   ├── reglas.ts       espejo de reglas.py: armarPlan, faltantes, cumple, mensaje, estadoVisual, previsualizar
-│   ├── notas.ts        nota (entero 1–10), borrador del panel → cambios, resumen y promedio
+│   ├── notas.ts        nota (entero 1–10), borrador del panel → cambios, cambios sin guardar, resumen y promedio
+│   ├── carreras.ts     carrera elegida (URL > guardada > porDefecto > primera), texto de opción, motivo y confirmación (TAD §8)
 │   └── codigos.ts      parseo de R-xyz, etiquetas «1.º año, 1.º cuatrimestre», cuatrimestreDe()
 ├── mapa/               el grafo
 │   ├── Grafo.tsx       <ReactFlow>, encuadre, zoom, etiquetas de fila y Leyenda
 │   ├── NodoMateria.tsx TarjetaMateria (también la usa la landing) y el nodo con sus puntos de conexión
 │   └── layout.ts       layout por cuatrimestre y aristas (lisas/punteadas)
 ├── notas/              progreso y carga de notas
-│   ├── useProgreso.ts  carga plan + progreso; guardar(cambios, cascadaConfirmada?) optimista con vuelta atrás; previsualizar()
+│   ├── useProgreso.ts  carga plan + progreso de una carrera; al cambiarla vuelve a «cargando» y descarta respuestas viejas; guardar() optimista con vuelta atrás; previsualizar(); guardando
 │   ├── PanelNotas.tsx  panel «Cargar notas»: selector de estado, nota, cascada en vivo
-│   └── Modales.tsx     ModalNota («¿Qué nota sacaste?») y ModalCascada
+│   └── Modales.tsx     ModalNota («¿Qué nota sacaste?»), ModalCascada y ModalCambioCarrera («¿Cambiar de carrera?»)
 └── paginas/            una página por ruta
     ├── Landing.tsx
     ├── Ingresar.tsx    /ingresar y /ingresar?modo=crear (muestra el 429)
-    └── MapaPagina.tsx  /mapa
+    └── MapaPagina.tsx  /mapa/:codigo: lista de carreras, selector, resumen, grafo, panel y modales
 ```
 
-Pruebas: `src/dominio/*.test.ts` (Vitest) y `e2e/` (Playwright, con una API falsa con estado en `e2e/api-falsa.ts` que usa el espejo de reglas).
+Pruebas: `src/**/*.test.ts(x)` (Vitest) y `e2e/` (Playwright, con una API falsa con estado en `e2e/api-falsa.ts` que usa el espejo de reglas; puede servir solo LCC, LCC e IE o ninguna carrera, demorar respuestas y hacer fallar el guardado).
+
+### Selector de carreras (paquete E)
+
+- **La URL manda:** `/mapa/:codigo`. `MapaPagina` pide `GET /api/carreras/` una vez y `elegirCarrera` (TAD §8.2) decide: el código de la URL si existe; si no, el guardado en `localStorage['mapa-carrera:carrera']`, el de `porDefecto` o el primero, y redirige con `replace` (con el aviso «La carrera X no existe; se muestra Y.» en el estado de la navegación si la URL traía un código inexistente). Elegir otra carrera hace `navigate` (entrada nueva en el historial) y la guarda.
+- **Estado por carrera:** el lienzo, el panel y los modales van dentro de un `Fragment key={codigo}`; el encabezado no, así el `<select>` no se desmonta y conserva el foco. El panel abierto, la materia que se está aprobando y el aviso de error se guardan junto con la carrera a la que pertenecen, así que dejan de valer apenas cambia el código (también con «Atrás»).
+- **Deshabilitado (D27):** `motivoSelectorDeshabilitado({guardando, dialogoAbierto})`. `guardando` sale de `useProgreso` (cuenta los guardados y vistas previas en curso); `dialogoAbierto` es ModalNota, la cascada del panel (`onCascadaAbierta`) o la confirmación. Mientras se guarda el `<select>` se atenúa (opacidad 0,6); con un diálogo abierto queda deshabilitado sin atenuar, para no cambiar las capturas del modal de nota (pregunta abierta en [pendientes](diseno-y-pendientes.md)).
+- **Confirmación:** el panel informa los cambios sin guardar (`onPendientes`, con `contarCambiosSinGuardar`). Con 0 se cambia directo; con 1 o más se abre `ModalCambioCarrera`. Cancelar, `Esc` o el fondo dejan todo como estaba; el foco vuelve al `<select>`.
+- **Estructuras:** `elegirCarrera` y `textoOpcion` recorren la lista de carreras (O(c), c = carreras, unas pocas); `contarCambiosSinGuardar` y `rebasarBorrador`, O(n).
 
 ### Layout por cuatrimestre (`mapa/layout.ts`)
 
