@@ -598,12 +598,81 @@ def test_comando_actualizar_sin_nombre_ni_plan(base_lcc, capsys):
     assert carrera_guardada(base_lcc, "LCC") == antes
 
 
-def test_comando_crear_sin_nombre_ni_plan_da_error(base_lcc, capsys):
-    argv = [str(PLANES / "plantilla.csv"), "--carrera", "PRU", "--base", str(base_lcc)]
-    assert comando.main(argv) == 1
-    salida = capsys.readouterr().out
-    assert "Falta el nombre de la carrera." in salida
-    assert "Falta el plan de la carrera." in salida
-    assert carrera_guardada(base_lcc, "PRU") is None
-    assert comando.main([*argv, "--plan", "P", "--validar"]) == 1
-    assert "Falta el nombre de la carrera." in capsys.readouterr().out
+USO_CREAR = "Error de uso: Con --modo crear hacen falta --nombre y --plan."
+
+
+def huella_archivos(carpeta: Path) -> dict:
+    """Nombre y hash de cada archivo de la carpeta (la base y sus respaldos)."""
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in carpeta.iterdir()}
+
+
+@pytest.mark.parametrize("validar", [False, True], ids=["importar", "validar"])
+@pytest.mark.parametrize(
+    "extra",
+    [
+        [],
+        ["--plan", "P"],
+        ["--nombre", "N"],
+        ["--nombre", "  ", "--plan", "P"],
+        ["--nombre", "N", "--plan", " \t "],
+        ["--nombre", "", "--plan", ""],
+    ],
+    ids=[
+        "faltan-los-dos",
+        "falta-nombre",
+        "falta-plan",
+        "nombre-espacios",
+        "plan-espacios",
+        "vacios",
+    ],
+)
+def test_ca91_crear_sin_nombre_o_plan_es_uso_incorrecto(base_lcc, capsys, extra, validar):
+    antes = huella_archivos(base_lcc.parent)
+    argv = [str(PLANES / "plantilla.csv"), "--carrera", "PRU", *extra, "--base", str(base_lcc)]
+    with pytest.raises(SystemExit) as e:
+        comando.main([*argv, *(["--validar"] if validar else [])])
+    assert e.value.code == 2
+    salida = capsys.readouterr()
+    assert salida.out == ""
+    lineas = salida.err.splitlines()
+    assert len(lineas) == 2
+    assert lineas[0].startswith("usage: importar_plan.py ")
+    assert lineas[-1] == USO_CREAR
+    assert huella_archivos(base_lcc.parent) == antes
+
+
+def test_ca91_se_chequea_antes_del_archivo_y_la_base(tmp_path, capsys):
+    argv = [str(tmp_path / "no-existe.csv"), "--carrera", "PRU", "--modo", "crear"]
+    for extra in ([], ["--base", str(tmp_path / "tampoco.db")], ["--validar"]):
+        with pytest.raises(SystemExit) as e:
+            comando.main([*argv, *extra])
+        assert e.value.code == 2
+        salida = capsys.readouterr()
+        assert salida.out == "" and salida.err.splitlines()[-1] == USO_CREAR
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_ca91_como_proceso_sale_con_2(base_lcc):
+    import subprocess
+    import sys
+
+    antes = huella_archivos(base_lcc.parent)
+    r = subprocess.run(
+        [sys.executable, "importar_plan.py", str(PLANES / "plantilla.csv"), "--carrera", "PRU"]
+        + ["--nombre", "N", "--base", str(base_lcc)],
+        cwd=Path(comando.__file__).parent,
+        capture_output=True,
+        text=True,
+    )
+    assert (r.returncode, r.stdout) == (2, "")
+    assert len(r.stderr.splitlines()) == 2
+    assert r.stderr.splitlines()[0].startswith("usage: importar_plan.py")
+    assert r.stderr.splitlines()[-1] == USO_CREAR
+    assert huella_archivos(base_lcc.parent) == antes
+
+
+def test_ca91_actualizar_sin_nombre_ni_plan_no_es_uso_incorrecto(base_lcc, capsys):
+    argv = [str(RAIZ / "lcc.csv"), "--carrera", "LCC", "--modo", "actualizar"]
+    assert comando.main([*argv, "--validar", "--base", str(base_lcc)]) == 0
+    assert comando.main([*argv, "--nombre", " ", "--base", str(base_lcc)]) == 0
+    assert USO_CREAR not in capsys.readouterr().err

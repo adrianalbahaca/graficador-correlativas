@@ -7,7 +7,8 @@ Uso, desde back-end/:
         [--modo crear|actualizar] [--validar] [--base RUTA]
 
 - `--modo` por defecto `crear` (la carrera no tiene que existir; `--nombre` y
-  `--plan` son obligatorios). `actualizar` exige que exista y solo toca las
+  `--plan` son obligatorios: si falta alguno, o queda vacío, es uso incorrecto y
+  sale con 2 antes de abrir el archivo). `actualizar` exige que exista y solo toca las
   materias: actualiza su nombre y cuatrimestre, reemplaza correlativas,
   requisitos y globales, y nunca borra materias ni progreso. El nombre y el plan
   de la carrera quedan como estaban: `--nombre`/`--plan` se pueden omitir y, si
@@ -37,7 +38,11 @@ class _Parser(argparse.ArgumentParser):
     """argparse que sale con código 2 y mensaje en español."""
 
     def error(self, message):
-        self.print_usage(sys.stderr)
+        # La línea de uso va entera en una sola línea (sin cortar por el ancho de la
+        # terminal), así stderr queda en dos líneas: uso y «Error de uso: …» (D21).
+        formato = argparse.HelpFormatter(self.prog, width=10_000)
+        formato.add_usage(self.usage, self._actions, self._mutually_exclusive_groups)
+        sys.stderr.write(formato.format_help())
         print(f"Error de uso: {message}", file=sys.stderr)
         sys.exit(2)
 
@@ -67,7 +72,7 @@ def _imprimir(errores, avisos) -> None:
 
 def main(argv=None) -> int:
     """Punto de entrada del comando. Devuelve 0 (ok), 1 (errores del archivo) o 2 (uso o base)."""
-    p = _Parser(description="Importa un plan de estudios desde un CSV.")
+    p = _Parser(prog="importar_plan.py", description="Importa un plan de estudios desde un CSV.")
     p.add_argument("archivo", type=Path)
     p.add_argument("--carrera", required=True, help="código de la carrera (p. ej. LCC)")
     p.add_argument("--nombre", help="nombre de la carrera (obligatorio con --modo crear)")
@@ -76,6 +81,10 @@ def main(argv=None) -> int:
     p.add_argument("--validar", action="store_true", help="solo validar, sin escribir")
     p.add_argument("--base", type=Path, default=Config.DB_PATH, help="ruta de la base")
     args = p.parse_args(argv)
+    # D21: en crear, nombre y plan son argumentos obligatorios; se chequea antes
+    # de tocar el archivo o la base (sale con 2 y no escribe nada en stdout).
+    if args.modo == "crear" and not ((args.nombre or "").strip() and (args.plan or "").strip()):
+        p.error("Con --modo crear hacen falta --nombre y --plan.")
 
     if not args.archivo.is_file():
         print(f"Error de uso: no existe el archivo {args.archivo}.", file=sys.stderr)
