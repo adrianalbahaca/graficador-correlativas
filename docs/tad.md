@@ -453,16 +453,12 @@ Con estos dos errores, como con el encabezado roto, no se informan errores de fi
 
 ## 8. CarreraElegida (front)
 
-**Paquete E; decisiones D23, D24, D26 y D27 tomadas por Pedro el 15/11/2026.** Módulo puro `front-end/src/dominio/carreras.ts` (sin React ni DOM; `localStorage` solo en `leerCarreraGuardada` y `guardarCarrera`). `contarCambiosSinGuardar` vive en `dominio/notas.ts`, junto al borrador. Pruebas: `dominio/carreras.test.ts` y `dominio/notas.test.ts` (CA-105).
+**Paquete E; decisiones D23 (`<select>` nativo), D24, D26 y D27 tomadas por Pedro el 15/11/2026.** Módulo puro `front-end/src/dominio/carreras.ts` (sin React ni DOM; `localStorage` solo en `leerCarreraGuardada` y `guardarCarrera`). `contarCambiosSinGuardar` vive en `dominio/notas.ts`, junto al borrador. Pruebas: `dominio/carreras.test.ts` y `dominio/notas.test.ts` (CA-105).
 
 ### 8.1 Valores
 
 - `Carrera = {id: number, codigo: string, nombre: string, plan: string, porDefecto: boolean}` (la de `api.ts` más `porDefecto`).
 - `Eleccion = {codigo: string | null, redirigir: boolean, aviso: string | null}`.
-- `EstadoDesplegable = {abierto: boolean, activa: number, busqueda: string, ultimaTecla: number}` (`activa` es un índice de `carreras`; `ultimaTecla` en ms, de `performance.now()`).
-- `Tecla = {key: string, alt: boolean}` (el `KeyboardEvent.key` y si estaba Alt; Ctrl y Meta no se manejan: con ellos, `teclaDesplegable` devuelve `accion: 'ignorar'`).
-- `AccionDesplegable = 'nada' | 'elegir' | 'cerrar' | 'ignorar'` (`ignorar` = el componente no llama a `preventDefault` y deja pasar la tecla).
-- `REINICIO_BUSQUEDA_MS = 500`.
 
 ### 8.2 Elegir la carrera (D24)
 
@@ -472,32 +468,16 @@ Con estos dos errores, como con el encabezado roto, no se informan errores de fi
 | `leerCarreraGuardada` | `() → string \| null` | — | El valor de `localStorage['mapa-carrera:carrera']`, o `null` si no hay o si `localStorage` falla (no lanza). |
 | `guardarCarrera` | `(codigo: string) → void` | `codigo` no vacío. | Escribe la clave; si `localStorage` falla, no hace nada (no lanza). |
 
-### 8.3 Desplegable (D23)
+### 8.3 Selector nativo (D23)
+
+El `<select>` es nativo: teclado, búsqueda por letra y lista los da el navegador, así que no hay operaciones de teclado. El componente `SelectorCarrera` (en `ui.tsx`) es controlado: `value` = código de la URL; `onChange` llama a `onElegir(nueva)` solo si `nueva ≠ valor` y no cambia estado propio.
 
 | Operación | Firma | Pre | Post |
 |---|---|---|---|
-| `abrir` | `(carreras, actual: string, donde: 'actual' \| 'primera' \| 'ultima') → EstadoDesplegable` | `carreras` no vacía; `actual` está en `carreras`. | `abierto = true`, `busqueda = ""`, `activa` = índice de `actual`, `0` o `length − 1` según `donde`. |
-| `buscarOpcion` | `(carreras, busqueda: string, desde: number, incluirDesde: boolean) → number \| null` | `busqueda` no vacía; `0 ≤ desde < length`. | Recorre circularmente desde `desde` (inclusive si `incluirDesde`, si no desde `desde + 1`) y devuelve el primer índice cuyo `codigo` o `nombre`, normalizados (NFD sin marcas diacríticas, `toLocaleLowerCase('es')`), **empiezan** con `busqueda` normalizada. `null` si ninguno. |
-| `teclaDesplegable` | `(estado, carreras, actual: string, tecla: Tecla, ahora: number) → {estado: EstadoDesplegable, accion: AccionDesplegable}` | Igual que `abrir`; si `estado.abierto`, `0 ≤ activa < length`. | Según la tabla de abajo. Si `accion = 'elegir'`, el elegido es `carreras[estado.activa]` (el componente llama a `onElegir` solo si su código ≠ `actual`). Tras `elegir` o `cerrar`, `estado.abierto = false` y `busqueda = ""`. |
-| `motivoSelectorDeshabilitado` | `({guardando: boolean, dialogoAbierto: boolean}) → string \| null` | — | «Esperá a que termine de guardar.» si `guardando`; si no, «Respondé el aviso abierto antes de cambiar de carrera.» si `dialogoAbierto`; si no, `null` (habilitado). El panel abierto **no** deshabilita. |
+| `textoOpcion` | `(carrera: Carrera, cantidad: number) → string` | `cantidad ≥ 1`. | «{codigo} · {nombre}» si `cantidad ≥ 2`; «{codigo}» si `cantidad = 1` (así el `<select>` cerrado con una sola carrera muestra lo mismo que hoy y las capturas no cambian). |
+| `motivoSelectorDeshabilitado` | `({guardando: boolean, dialogoAbierto: boolean}) → string \| null` | — | «Esperá a que termine de guardar.» si `guardando`; si no, «Respondé el aviso abierto antes de cambiar de carrera.» si `dialogoAbierto`; si no, `null` (habilitado). El panel abierto **no** deshabilita. Con motivo: `<select disabled>`, el motivo en el `title` de la píldora y en `aria-describedby` del `<select>`. |
 
-**Tabla de `teclaDesplegable`** (`n = carreras.length`; «buscar(c)» = paso de búsqueda descrito abajo):
-
-| `key` | Cerrado | Abierto |
-|---|---|---|
-| `ArrowDown` | `abrir(actual)`, `nada` (con o sin Alt) | sin Alt: `activa = min(activa + 1, n − 1)`, `nada`; con Alt: `nada` |
-| `ArrowUp` | sin Alt: `abrir(actual)`, `nada`; con Alt: `ignorar` | sin Alt: `activa = max(activa − 1, 0)`, `nada`; con Alt: `elegir` |
-| `Enter` | `abrir(actual)`, `nada` | `elegir` |
-| `" "` (Espacio) | `abrir(actual)`, `nada` | si `busqueda ≠ ""` y `ahora − ultimaTecla ≤ 500`: buscar(" "); si no, `elegir` |
-| `Home` / `End` | `abrir(primera / ultima)`, `nada` | `activa = 0 / n − 1`, `nada` |
-| `Escape` | `ignorar` | `cerrar` |
-| `Tab` | `ignorar` | `cerrar` (el componente **no** llama a `preventDefault`) |
-| un solo carácter imprimible (`key.length === 1`) | `abrir(actual)` y luego buscar(c) | buscar(c) |
-| cualquier otra | `ignorar` | `ignorar` |
-
-**buscar(c):** si `ahora − ultimaTecla > 500`, `busqueda = ""`; luego `busqueda += c`, `ultimaTecla = ahora`; `i = buscarOpcion(carreras, busqueda, activa, busqueda.length > 1)`; si `i ≠ null`, `activa = i`; `accion = 'nada'`.
-
-**Invariantes del desplegable:** si `abierto`, `0 ≤ activa < n`. Ninguna tecla cambia la carrera elegida salvo `elegir`. `Escape`, `Tab`, el clic afuera y la pérdida de foco nunca eligen. `teclaDesplegable` es pura (el tiempo entra por `ahora`).
+**Invariantes del selector:** el `value` del `<select>` es siempre el código de la URL (si no se navega, React lo repone en el render siguiente: un cambio cancelado vuelve a mostrar la carrera actual). Con motivo ≠ `null` el `<select>` tiene `disabled` y no puede emitir `change`. Elegir la carrera actual no llama a `onElegir`.
 
 ### 8.4 Confirmación al cambiar de carrera (D27)
 
@@ -506,14 +486,14 @@ Con estos dos errores, como con el encabezado roto, no se informan errores de fi
 | `contarCambiosSinGuardar` (en `notas.ts`) | `(materias: Materia[], borrador: Borrador) → number` | — | Cantidad de materias `m` con fila en `borrador` que difiere de `borradorInicial(materias)[m.codigo]` en `estado`, en `nota.trim()` o en `sinNota`. Cuenta las filas inválidas. `0` si el borrador es igual a lo guardado. Siempre `≥ cambiosDelBorrador(...).length`. |
 | `textoConfirmacionCambio` | `(n: number, actual: string, nueva: string) → {titulo, cuerpo, seguir, descartar}` | `n ≥ 1`; `actual ≠ nueva`. | `titulo` = «¿Cambiar de carrera?»; `cuerpo` = n = 1: «Tenés 1 cambio sin guardar en {actual}. Si cambiás a {nueva}, se descarta.»; n ≥ 2: «Tenés {n} cambios sin guardar en {actual}. Si cambiás a {nueva}, se descartan.»; `seguir` = «Seguir en {actual}»; `descartar` = «Descartar y cambiar». |
 
-**Flujo** (lo arma `MapaPagina`; ver [especificación §12.7](especificacion.md#127-confirmación-al-cambiar-de-carrera-vista-previa-y-cascada-d27)): `onElegir(nueva)` → si `motivoSelectorDeshabilitado(...) ≠ null`, nada; si `n = 0`, cambiar; si `n ≥ 1`, abrir `ModalCambioCarrera` con `textoConfirmacionCambio(n, actual, nueva)`. «Descartar y cambiar» → cerrar panel, `navigate('/mapa/' + nueva)`, `guardarCarrera(nueva)`, foco al combobox. «Seguir en {actual}», `Esc` o clic en el fondo → cerrar el diálogo, sin tocar panel, borrador ni URL, foco al combobox.
+**Flujo** (lo arma `MapaPagina`; ver [especificación §12.7](especificacion.md#127-confirmación-al-cambiar-de-carrera-vista-previa-y-cascada-d27)): `onElegir(nueva)` → si `motivoSelectorDeshabilitado(...) ≠ null`, nada; si `n = 0`, cambiar; si `n ≥ 1`, abrir `ModalCambioCarrera` con `textoConfirmacionCambio(n, actual, nueva)`. «Descartar y cambiar» → cerrar panel, `navigate('/mapa/' + nueva)`, `guardarCarrera(nueva)`, foco al `<select>` (que ya muestra `nueva`). «Seguir en {actual}», `Esc` o clic en el fondo → cerrar el diálogo, sin tocar panel, borrador ni URL; el `<select>` controlado vuelve a mostrar `actual`; foco al `<select>`.
 
 ### 8.5 Invariantes generales
 
 - `elegirCarrera(...).codigo === null` **si y solo si** `carreras.length === 0`.
 - Si `codigo !== null`, siempre es uno de los códigos de `carreras` (nunca se navega a una carrera que no existe).
-- La comparación de códigos es exacta (distingue mayúsculas): `"lcc"` no es `"LCC"`. Solo la búsqueda por escritura ignora mayúsculas y tildes.
-- `elegirCarrera`, `teclaDesplegable`, `buscarOpcion`, `motivoSelectorDeshabilitado`, `textoConfirmacionCambio` y `contarCambiosSinGuardar` son puras; la página les pasa `leerCarreraGuardada()` y el tiempo.
+- La comparación de códigos es exacta (distingue mayúsculas): `"lcc"` no es `"LCC"`. La búsqueda por letra es la nativa del `<select>`.
+- `elegirCarrera`, `textoOpcion`, `motivoSelectorDeshabilitado`, `textoConfirmacionCambio` y `contarCambiosSinGuardar` son puras; la página les pasa `leerCarreraGuardada()`.
 - **Separación por carrera (vale para TAD §4):** toda operación de `Progreso` recibe una carrera y solo lee o escribe filas de `progreso` cuyas `materia_id` son de esa carrera. Para dos carreras A ≠ B, ninguna operación sobre A cambia el progreso de B. `vista_previa(A, …)` solo devuelve códigos de A en `faltantes`, `afectadas` y `errores`.
 - **Estado del front al cambiar de carrera:** apenas cambia `codigo`, `useProgreso` vale `{cargando: true, materias: [], error: null}`; ninguna respuesta pedida para la carrera anterior modifica ese estado; el panel está cerrado.
 - Nunca hay dos diálogos abiertos a la vez: con un diálogo abierto el selector está deshabilitado.
@@ -538,28 +518,7 @@ Con estos dos errores, como con el encabezado roto, no se informan errores de fi
 | `[I]` | `null` | `null` | `{"IE", true, null}` (la primera) |
 | `[I, L]` | `""` | `null` | `{"LCC", true, null}` (vacío = sin código) |
 
-**`teclaDesplegable`** (`actual = "LCC"`, índice 1; `t` en ms):
-
-| Estado previo | Tecla (`t`) | Estado después | Acción |
-|---|---|---|---|
-| cerrado | `ArrowDown` | abierto, `activa = 1` | `nada` |
-| cerrado | `Home` | abierto, `activa = 0` | `nada` |
-| abierto, `activa = 1` | `ArrowDown` | `activa = 1` (no da la vuelta) | `nada` |
-| abierto, `activa = 0` | `ArrowUp` | `activa = 0` | `nada` |
-| abierto, `activa = 0` | `Enter` | cerrado | `elegir` (IE) |
-| abierto, `activa = 0` | `ArrowUp` + Alt | cerrado | `elegir` (IE) |
-| abierto, `activa = 0` | `Escape` | cerrado | `cerrar` |
-| abierto, `activa = 0` | `Tab` | cerrado | `cerrar` |
-| cerrado | `Escape` | cerrado | `ignorar` |
-| cerrado | `"i"` (t = 0) | abierto, `activa = 0`, `busqueda = "i"` | `nada` |
-| abierto, `activa = 0`, `busqueda = "i"`, `ultimaTecla = 0` | `"l"` (t = 600) | `activa = 1`, `busqueda = "l"` (se reinició) | `nada` |
-| abierto, `activa = 1`, `busqueda = "l"`, `ultimaTecla = 0` | `"i"` (t = 200) | `activa = 1`, `busqueda = "li"` (coincide «Licenciatura…», desde la activa inclusive) | `nada` |
-| abierto, `activa = 1`, `busqueda = ""` | `" "` | cerrado | `elegir` (LCC = actual: el componente solo cierra) |
-| abierto, `activa = 0` | `"x"` | `activa = 0` (sin coincidencia) | `nada` |
-| abierto (lista `[L]`) | `ArrowDown` | `activa = 0` | `nada` |
-| abierto | `"a"` con Ctrl | sin cambios | `ignorar` |
-
-**`buscarOpcion`:** con `[A1 «Arquitectura», A2 «Agronomía», IE]`, `buscarOpcion(_, "a", 0, false)` → `1`; `buscarOpcion(_, "a", 1, false)` → `0` (da la vuelta); `buscarOpcion(_, "ing", 0, true)` → `2` («Ingeniería», sin tilde en la búsqueda); `buscarOpcion(_, "ÁG", 0, true)` → `1`.
+**`textoOpcion`:** `(L, 1)` → «LCC»; `(L, 2)` → «LCC · Licenciatura en Ciencias de la Computación»; `(I, 2)` → «IE · Ingeniería Eléctrica».
 
 **`motivoSelectorDeshabilitado`:** `{false, false}` → `null`; `{false, true}` → «Respondé el aviso abierto antes de cambiar de carrera.»; `{true, true}` → «Esperá a que termine de guardar.».
 
@@ -575,10 +534,11 @@ Con estos dos errores, como con el encabezado roto, no se informan errores de fi
 | Lista vacía | «Todavía no hay ninguna carrera cargada.» + «Se carga con `python importar_plan.py` (ver el README).» | lienzo, `role="status"` |
 | Error de la lista | El mensaje de `ErrorApi` | lienzo, `role="alert"` |
 | Código inexistente en la URL | «La carrera {X} no existe; se muestra {Y}.» | aviso que se cierra, `role="status"` |
-| Guardando | «Esperá a que termine de guardar.» | `title` y `aria-describedby` del combobox |
-| Diálogo abierto | «Respondé el aviso abierto antes de cambiar de carrera.» | `title` y `aria-describedby` del combobox |
-| Etiqueta del combobox | «Carrera» | `span.sr-only` + `aria-labelledby` |
-| `title` habilitado | «Carrera activa: {nombre} (plan {plan})» | combobox |
+| Guardando | «Esperá a que termine de guardar.» | `title` de la píldora y `aria-describedby` del `<select disabled>` |
+| Diálogo abierto | «Respondé el aviso abierto antes de cambiar de carrera.» | `title` de la píldora y `aria-describedby` del `<select disabled>` |
+| Etiqueta del `<select>` | «Carrera» | `<label class="sr-only" htmlFor>` |
+| `title` habilitado | «Carrera activa: {nombre} (plan {plan})» | píldora |
+| Opción | «{codigo} · {nombre}» (dos o más carreras) o «{codigo}» (una) | `<option>` |
 | Confirmación | Título «¿Cambiar de carrera?»; cuerpo de `textoConfirmacionCambio`; botones «Seguir en {actual}» y «Descartar y cambiar» | `ModalCambioCarrera` |
 
 **Singular y plural:** la regla de Convenciones (singular solo con n = 1; plural con 0 y con más de 1). El único mensaje con número es el cuerpo de la confirmación, que nunca se muestra con n = 0: n = 1 → «1 cambio … se descarta»; n ≥ 2 → «{n} cambios … se descartan». El resumen «Aprobadas {a} de {t}» no tiene sustantivo variable y no cambia.
