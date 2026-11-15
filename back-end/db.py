@@ -15,7 +15,8 @@ Nunca se borran datos.
 
 import shutil
 import sqlite3
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -37,6 +38,24 @@ def obtener_db() -> sqlite3.Connection:
     if "db" not in g:
         g.db = conectar(current_app.config["DB_PATH"])
     return g.db
+
+
+@contextmanager
+def transaccion_inmediata(con: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    """
+    Transacción de escritura `BEGIN IMMEDIATE`: toma el lock de escritura al
+    empezar, así leer y escribir es atómico aunque haya dos pedidos a la vez.
+    Hace COMMIT al salir bien y ROLLBACK si hay una excepción.
+    """
+    if con.in_transaction:
+        con.commit()
+    con.execute("BEGIN IMMEDIATE")
+    try:
+        yield con
+    except BaseException:
+        con.rollback()
+        raise
+    con.commit()
 
 
 def cerrar_db(_error=None):

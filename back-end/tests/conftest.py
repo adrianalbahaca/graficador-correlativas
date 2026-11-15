@@ -76,3 +76,31 @@ def cliente_logueado(cliente):
     )
     assert r.status_code == 200, r.get_json()
     return cliente
+
+
+def poner_progreso(ruta: Path, usuario_id: int, estados: dict[str, str]) -> None:
+    """
+    Reemplaza a mano (sin pasar por la API ni las reglas) el progreso del usuario.
+    Sirve para armar escenarios, incluso inválidos (CA-20). Funciona en v1 y en v2.
+    """
+    con = sqlite3.connect(ruta)
+    try:
+        columnas = {f[1] for f in con.execute("PRAGMA table_info(progreso)")}
+        con.execute("DELETE FROM progreso WHERE usuario_id = ?", (usuario_id,))
+        for codigo, estado in estados.items():
+            if "materia_id" in columnas:
+                con.execute(
+                    "INSERT INTO progreso (usuario_id, materia_id, estado) SELECT ?, m.id, ? "
+                    "FROM materia m JOIN carrera c ON c.id = m.carrera_id "
+                    "WHERE c.codigo = 'LCC' AND m.codigo = ?",
+                    (usuario_id, estado, codigo),
+                )
+            else:
+                con.execute(
+                    "INSERT INTO progreso (usuario_id, carrera_id, codigo_materia, estado) "
+                    "VALUES (?, 1, ?, ?)",
+                    (usuario_id, codigo, estado),
+                )
+        con.commit()
+    finally:
+        con.close()

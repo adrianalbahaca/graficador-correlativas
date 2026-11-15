@@ -6,7 +6,16 @@ import models
 
 
 def error(mensaje, status):
+    """Respuesta de error estándar: `{"error": mensaje}` con el status dado."""
     return jsonify({"error": mensaje}), status
+
+
+def error_regla(e):
+    """
+    Respuesta 409 de una regla de negocio:
+    `{"error", "codigo", ...detalles/afectadas}` (docs/especificacion.md §6).
+    """
+    return jsonify({"error": e.mensaje, "codigo": e.codigo, **e.datos}), 409
 
 
 def json_entrada():

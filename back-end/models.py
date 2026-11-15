@@ -1,5 +1,5 @@
 """
-models.py: acceso a datos (consultas SQL) y reglas de validación.
+models.py: acceso a datos (consultas SQL). Usa reglas.py para las reglas de negocio.
 
 Las rutas (routes/) no escriben SQL: llaman a estas funciones.
 """
@@ -8,15 +8,12 @@ from dataclasses import dataclass
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from db import obtener_db
+import reglas
+from db import obtener_db, transaccion_inmediata
 
-ESTADOS = ("pendiente", "regular", "aprobada")
-NOTA_MINIMA = 1
-NOTA_MAXIMA = 10
-
-
-class ErrorValidacion(ValueError):
-    """Dato inválido mandado por el cliente. Se responde con 400."""
+# La regla y la validación de formato viven en reglas.py (puro); se reexporta
+# el error para que las rutas y app.py sigan usando models.ErrorValidacion.
+ErrorValidacion = reglas.ErrorValidacion
 
 
 # ---------------------------------------------------------------------
@@ -48,101 +45,57 @@ def buscar_carrera(codigo):
 
 
 # ---------------------------------------------------------------------
-# Materias del plan (lo que antes estaba en app.py)
+# Plan de estudios (docs/tad.md §3)
 # ---------------------------------------------------------------------
 
 
-def requisitos_globales_para(cuatrimestre, filas_globales):
+def cargar_plan(carrera, con=None) -> reglas.Plan:
     """
-    Devuelve los requisitos globales que le aplican a un cuatrimestre.
-    Una regla global se aplica a todas las materias cuyo cuatrimestre
-    esté dentro de [desde_cuatrimestre, hasta_cuatrimestre]. Si `hasta` es
-    None, no hay límite superior. Ejemplo: desde 4.º año, Inglés aprobado.
+    Plan de una carrera: sus materias, correlativas, requisitos y globales,
+    **solo de esa carrera**. `carrera` es el dict de `buscar_carrera`.
+    Ver docs/tad.md §3 (`cargar_plan`).
     """
-    if cuatrimestre is None:
-        return []
-
-    return [
-        {
-            "codigoRequerido": codigo_requerido,
-            "desdeCuatrimestre": desde,
-            "hastaCuatrimestre": hasta,
-            "estadoMinimo": estado_minimo,
-            "descripcion": descripcion,
-        }
-        for codigo_requerido, desde, hasta, estado_minimo, descripcion in filas_globales
-        if cuatrimestre >= desde and (hasta is None or cuatrimestre <= hasta)
-    ]
-
-
-def materias_de_carrera(carrera_id):
-    """
-    Devuelve las materias de una carrera con sus correlativas y requisitos.
-    Formato de cada materia:
-        {
-            "codigo": "R-421",
-            "nombre": "Ingeniería de Software II",
-            "cuatrimestre": 8,
-            "correlativas": ["R-411"],
-            "requisito": {...} | None,
-            "requisitosGlobales": [...]
-        }
-    """
-    con = obtener_db()
-    # Consultas separadas: así no se repiten filas cuando una materia tiene
-    # varias correlativas.
-    filas_materias = con.execute(
-        "SELECT codigo, nombre, cuatrimestre FROM materia WHERE carrera_id = ? ORDER BY codigo",
-        (carrera_id,),
-    ).fetchall()
-    codigos = {f["codigo"] for f in filas_materias}
-
-    filas_correlativas = con.execute(
-        "SELECT codigo_materia, codigo_correlativa FROM correlativas"
-    ).fetchall()
-    # Requisitos especiales de una materia
-    filas_requisitos = con.execute(
-        "SELECT codigo_materia, tipo, parametro, estado_minimo FROM requisito"
-    ).fetchall()
-    # Requisitos globales por rango de cuatrimestres. Son del plan: nos quedamos
-    # con los que piden una materia de esta carrera.
-    filas_globales = [
-        tuple(f)
+    con = con or obtener_db()
+    carrera_id = carrera["id"]
+    materias = {
+        f["codigo"]: reglas.Materia(f["codigo"], f["nombre"], f["cuatrimestre"], None, carrera_id)
         for f in con.execute(
-            "SELECT codigo_requerido, desde_cuatrimestre, hasta_cuatrimestre, "
-            "estado_minimo, descripcion FROM requisito_global"
+            "SELECT codigo, nombre, cuatrimestre FROM materia WHERE carrera_id = ?", (carrera_id,)
         )
-        if f["codigo_requerido"] in codigos
-    ]
-
-    correlativas_por_materia = {}
-    for codigo_materia, codigo_correlativa in filas_correlativas:
-        correlativas_por_materia.setdefault(codigo_materia, []).append(codigo_correlativa)
-
-    # El frontend espera `estadoMinimo` en camelCase.
-    requisitos_por_materia = {
-        codigo: {"tipo": tipo, "parametro": parametro, "estadoMinimo": estado_minimo}
-        for codigo, tipo, parametro, estado_minimo in filas_requisitos
     }
-
-    return [
-        {
-            "codigo": codigo,
-            "nombre": nombre,
-            "cuatrimestre": cuatrimestre,
-            "correlativas": correlativas_por_materia.get(codigo, []),
-            "requisito": requisitos_por_materia.get(codigo),
-            # Solo devolvemos las reglas que aplican a esta materia. Así el
-            # frontend no tiene que saber de rangos de cuatrimestres.
-            "requisitosGlobales": requisitos_globales_para(cuatrimestre, filas_globales),
-        }
-        for codigo, nombre, cuatrimestre in filas_materias
+    correlativas: dict[str, list[str]] = {}
+    for f in con.execute(
+        "SELECT c.codigo_materia, c.codigo_correlativa FROM correlativas c "
+        "JOIN materia m ON m.codigo = c.codigo_materia WHERE m.carrera_id = ?",
+        (carrera_id,),
+    ):
+        correlativas.setdefault(f[0], []).append(f[1])
+    requisito = {
+        f["codigo_materia"]: reglas.Requisito(f["tipo"], f["parametro"], f["estado_minimo"])
+        for f in con.execute(
+            "SELECT r.codigo_materia, r.tipo, r.parametro, r.estado_minimo FROM requisito r "
+            "JOIN materia m ON m.codigo = r.codigo_materia WHERE m.carrera_id = ?",
+            (carrera_id,),
+        )
+    }
+    globales = [
+        reglas.RequisitoGlobal(f[0], f[1], f[2], f[3], f[4])
+        for f in con.execute(
+            "SELECT g.codigo_requerido, g.desde_cuatrimestre, g.hasta_cuatrimestre, "
+            "g.estado_minimo, g.descripcion FROM requisito_global g "
+            "JOIN materia m ON m.codigo = g.codigo_requerido WHERE m.carrera_id = ? ORDER BY g.id",
+            (carrera_id,),
+        )
     ]
+    datos_carrera = reglas.Carrera(
+        carrera_id, carrera["codigo"], carrera["nombre"], carrera["plan"]
+    )
+    return reglas.Plan(datos_carrera, materias, correlativas, requisito, globales)
 
 
-def codigos_de_carrera(carrera_id):
-    filas = obtener_db().execute("SELECT codigo FROM materia WHERE carrera_id = ?", (carrera_id,))
-    return {f["codigo"] for f in filas}
+def materias_de_carrera(carrera):
+    """Materias de una carrera en el formato de `GET /api/materias/` (ver docs/api.md)."""
+    return reglas.a_json(cargar_plan(carrera))
 
 
 # ---------------------------------------------------------------------
@@ -216,74 +169,106 @@ def buscar_usuario(usuario_id):
 
 
 # ---------------------------------------------------------------------
-# Progreso (estado y nota de cada materia, por usuario y carrera)
+# Progreso (docs/tad.md §4.4)
 # ---------------------------------------------------------------------
 
 
-def validar_cambio(dato, codigos_validos):
-    """
-    Valida un cambio de progreso que manda el front:
-        {"codigo": "R-111", "estado": "aprobada", "nota": 8}
-    Reglas:
-      - estado: pendiente, regular o aprobada.
-      - nota: entero de 1 a 10, solo si está aprobada. null = aprobada sin nota.
-      - regular y pendiente no llevan nota.
-    Devuelve (codigo, estado, nota).
-    """
-    if not isinstance(dato, dict):
-        raise ErrorValidacion("Cada cambio tiene que ser un objeto.")
-
-    codigo = dato.get("codigo")
-    if not isinstance(codigo, str) or codigo not in codigos_validos:
-        raise ErrorValidacion(f"La materia {codigo!r} no existe en esta carrera.")
-
-    estado = dato.get("estado")
-    if estado not in ESTADOS:
-        raise ErrorValidacion(f"{codigo}: el estado tiene que ser pendiente, regular o aprobada.")
-
-    nota = dato.get("nota")
-    if nota is not None:
-        # bool es subclase de int en Python: lo descartamos a propósito.
-        if isinstance(nota, bool) or not isinstance(nota, int):
-            raise ErrorValidacion(f"{codigo}: la nota tiene que ser un número entero.")
-        if estado != "aprobada":
-            raise ErrorValidacion(f"{codigo}: solo una materia aprobada lleva nota.")
-        if not NOTA_MINIMA <= nota <= NOTA_MAXIMA:
-            raise ErrorValidacion(
-                f"{codigo}: la nota tiene que estar entre {NOTA_MINIMA} y {NOTA_MAXIMA}."
-            )
-
-    return codigo, estado, nota
-
-
-def progreso_de(usuario_id, carrera_id):
-    filas = obtener_db().execute(
+def _leer_progreso(con, usuario_id, carrera_id):
+    filas = con.execute(
         "SELECT codigo_materia, estado, nota FROM progreso WHERE usuario_id = ? AND carrera_id = ?",
         (usuario_id, carrera_id),
     )
     return {f["codigo_materia"]: {"estado": f["estado"], "nota": f["nota"]} for f in filas}
 
 
-def guardar_progreso(usuario_id, carrera_id, cambios):
+def estados(progreso) -> reglas.Progreso:
+    """Pasa el progreso guardado `{codigo: {estado, nota}}` a `{codigo: estado}`."""
+    return {codigo: datos["estado"] for codigo, datos in progreso.items()}
+
+
+def progreso_de(usuario_id, carrera):
     """
-    Aplica una lista de cambios ya validados [(codigo, estado, nota), ...] en una
-    sola transacción. 'pendiente' borra la fila (sin fila = pendiente).
+    Progreso guardado del usuario en la carrera, con las inconsistencias:
+    `{"materias": {codigo: {estado, nota}}, "inconsistencias": [...]}`.
     """
     con = obtener_db()
-    with con:
-        for codigo, estado, nota in cambios:
-            if estado == "pendiente":
-                con.execute(
-                    "DELETE FROM progreso WHERE usuario_id = ? AND carrera_id = ? "
-                    "AND codigo_materia = ?",
-                    (usuario_id, carrera_id, codigo),
-                )
-            else:
+    materias = _leer_progreso(con, usuario_id, carrera["id"])
+    plan = cargar_plan(carrera, con)
+    return {
+        "materias": materias,
+        "inconsistencias": [e.a_json() for e in reglas.inconsistencias(plan, estados(materias))],
+    }
+
+
+def vista_previa(usuario_id, carrera, cambios):
+    """`previsualizar` contra el progreso guardado. No escribe nada (docs/tad.md §4.3)."""
+    con = obtener_db()
+    plan = cargar_plan(carrera, con)
+    guardado = estados(_leer_progreso(con, usuario_id, carrera["id"]))
+    return reglas.previsualizar(plan, guardado, cambios)
+
+
+def _mensaje_conjunto(errores) -> str:
+    """Une los primeros 3 mensajes con un espacio y agrega «Y N más.» si hay más."""
+    texto = " ".join(e.mensaje for e in errores[:3])
+    if len(errores) > 3:
+        texto += f" Y {len(errores) - 3} más."
+    return texto
+
+
+def _texto_cascada(cantidad: int) -> str:
+    materias = "1 materia" if cantidad == 1 else f"{cantidad} materias"
+    return f"Este cambio vuelve a pendiente {materias}. Confirmalo para seguir."
+
+
+def guardar_progreso(usuario_id, carrera, cambios, cascada_confirmada=None):
+    """
+    Guarda los cambios validando las reglas sobre el **estado final**, todo o nada.
+    Ver docs/tad.md §4.4.
+
+    Lanza `reglas.ErrorRegla` (409) con codigo `requisitos_incumplidos`,
+    `confirmar_cascada` o `cascada_desactualizada`; en ese caso no escribe nada.
+    """
+    con = obtener_db()
+    carrera_id = carrera["id"]
+    with transaccion_inmediata(con):
+        plan = cargar_plan(carrera, con)
+        guardado = estados(_leer_progreso(con, usuario_id, carrera_id))
+        vp = reglas.previsualizar(plan, guardado, cambios)
+        if vp.errores:
+            raise reglas.ErrorRegla(
+                "requisitos_incumplidos",
+                _mensaje_conjunto(vp.errores),
+                detalles=[e.a_json() for e in vp.errores],
+            )
+        afectadas = {a.codigo for a in vp.afectadas}
+        if afectadas and cascada_confirmada is None:
+            raise reglas.ErrorRegla(
+                "confirmar_cascada",
+                _texto_cascada(len(afectadas)),
+                afectadas=[a.a_json() for a in vp.afectadas],
+            )
+        if cascada_confirmada is not None and set(cascada_confirmada) != afectadas:
+            raise reglas.ErrorRegla(
+                "cascada_desactualizada",
+                "Las materias afectadas cambiaron. Revisá el aviso de nuevo.",
+                afectadas=[a.a_json() for a in vp.afectadas],
+            )
+        bajas = [c.codigo for c in cambios if c.estado == "pendiente"] + sorted(afectadas)
+        for codigo in bajas:
+            con.execute(
+                "DELETE FROM progreso WHERE usuario_id = ? AND carrera_id = ? "
+                "AND codigo_materia = ?",
+                (usuario_id, carrera_id, codigo),
+            )
+        for c in cambios:
+            if c.estado != "pendiente":
                 con.execute(
                     "INSERT INTO progreso (usuario_id, carrera_id, codigo_materia, estado, nota) "
                     "VALUES (?, ?, ?, ?, ?) "
                     "ON CONFLICT(usuario_id, carrera_id, codigo_materia) DO UPDATE SET "
                     "estado = excluded.estado, nota = excluded.nota, "
                     "actualizado = datetime('now')",
-                    (usuario_id, carrera_id, codigo, estado, nota),
+                    (usuario_id, carrera_id, c.codigo, c.estado, c.nota),
                 )
+    return progreso_de(usuario_id, carrera)

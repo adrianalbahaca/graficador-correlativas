@@ -12,8 +12,10 @@ from flask_cors import CORS
 
 import db
 import models
+import reglas
 from config import Config
 from routes import registrar_rutas
+from routes.comun import error_regla
 
 
 def crear_app(config=Config):
@@ -34,6 +36,8 @@ def crear_app(config=Config):
     @app.errorhandler(models.ErrorValidacion)
     def error_validacion(e):
         return jsonify({"error": str(e)}), 400
+
+    app.register_error_handler(reglas.ErrorRegla, error_regla)
 
     @app.route("/")
     def hola():

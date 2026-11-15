@@ -19,4 +19,4 @@ def listar():
     carrera = carrera_pedida()
     if carrera is None:
         return error("Esa carrera no existe.", 404)
-    return jsonify(models.materias_de_carrera(carrera["id"]))
+    return jsonify(models.materias_de_carrera(carrera))
