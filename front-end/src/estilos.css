@@ -277,3 +277,76 @@
     outline-offset: 2px;
   }
 }
+
+/* =====================================================================
+   Piezas que no se expresan bien con utilidades
+   ===================================================================== */
+@layer components {
+  /* React Flow: sus colores se cambian pisando las variables --xy-… que usa por dentro. */
+  .react-flow {
+    --xy-background-color-default: var(--mapa-lienzo);
+    --xy-background-pattern-dots-color-default: var(--mapa-puntos);
+    --xy-edge-stroke-default: var(--mapa-linea);
+    --xy-edge-stroke-width-default: 1.5;
+    --xy-edge-stroke-selected-default: var(--color-resaltador-violeta);
+  }
+
+  /* Puntos de conexión escondidos (siguen funcionando, solo no se ven). */
+  .react-flow__handle {
+    opacity: 0;
+  }
+
+  /* Crédito de React Flow: discreto. */
+  .react-flow__attribution {
+    background: transparent;
+    opacity: 0.6;
+  }
+  .react-flow__attribution a {
+    color: var(--color-texto-secundario);
+  }
+
+  /* Tarjeta de materia: cada estado define --nodo-fondo, --nodo-borde,
+     --nodo-texto, --nodo-grosor, --nodo-estilo y --nodo-halo, que usan las
+     utilidades de TarjetaMateria (mapa/NodoMateria.tsx). Los nombres tienen
+     que coincidir con EstadoVisual (dominio/tipos.ts). */
+  .nodo-materia--bloqueada {
+    --nodo-fondo: var(--estado-bloqueada-fondo);
+    --nodo-borde: var(--estado-bloqueada-borde);
+    --nodo-texto: var(--estado-bloqueada-texto);
+    --nodo-estilo: dashed;
+  }
+  .nodo-materia--cursable {
+    --nodo-fondo: var(--estado-cursable-fondo);
+    --nodo-borde: var(--estado-cursable-borde);
+    --nodo-texto: var(--estado-cursable-texto);
+    --nodo-grosor: 3px;
+    --nodo-halo: var(--estado-cursable-halo);
+  }
+  /* Regular: rayas diagonales azules (135deg = «/»), todavía sin completar. */
+  .nodo-materia--regular {
+    --raya-grosor: 6px;
+    --raya-espacio: 8px;
+    --nodo-fondo: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-resaltador-azul) var(--estado-regular-raya-opacidad), transparent) 0
+        var(--raya-grosor),
+      transparent var(--raya-grosor) calc(var(--raya-grosor) + var(--raya-espacio))
+    );
+    --nodo-borde: var(--estado-regular-borde);
+    --nodo-texto: var(--estado-regular-texto);
+  }
+  .nodo-materia--aprobada {
+    --nodo-fondo: var(--estado-aprobada-fondo);
+    --nodo-borde: var(--estado-aprobada-borde);
+    --nodo-texto: var(--estado-aprobada-texto);
+  }
+
+  /* Las mismas rayas, más finas, para la muestra de la leyenda. */
+  .rayas-regular-chicas {
+    background: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-resaltador-azul) var(--estado-regular-raya-opacidad), transparent) 0 3px,
+      transparent 3px 7px
+    );
+  }
+}

@@ -39,31 +39,49 @@ export function TarjetaMateria({
 }: PropsTarjeta) {
   const bloqueada = estado === 'bloqueada'
   return (
-    <div className={`nodo-materia nodo-materia--${estado}`} title={titulo}>
+    <div
+      className={`nodo-materia nodo-materia--${estado} relative box-border flex h-(--mapa-nodo-alto) w-(--mapa-nodo-ancho) flex-col items-center justify-center gap-2.5 rounded-(--mapa-radio) p-4 text-center text-[color:var(--nodo-texto,var(--color-texto))] [box-shadow:0_0_0_4px_var(--nodo-halo,transparent)] [background:var(--nodo-fondo,transparent)] [border:var(--nodo-grosor,2px)_var(--nodo-estilo,solid)_var(--nodo-borde)] [transition:background-color_150ms_ease,border-color_150ms_ease,box-shadow_150ms_ease] motion-reduce:[transition:none]`}
+      title={titulo}
+    >
       {estado === 'aprobada' &&
         nota !== undefined &&
         (nota === null ? (
-          <span className="nodo-materia__nota nodo-materia__nota--sin">Sin nota</span>
+          <span className="absolute top-2.5 right-2.5 rounded-full border-[1.5px] border-(--nota-chip-borde) bg-(--nota-chip-fondo) px-2 py-0.5 text-[11px] font-semibold tracking-[0.02em] opacity-90">
+            Sin nota
+          </span>
         ) : (
-          <span className="nodo-materia__nota" aria-label={`Nota ${nota}`}>
+          <span
+            className="absolute top-2.5 right-2.5 rounded-full border-[1.5px] border-(--nota-chip-borde) bg-(--nota-chip-fondo) px-2 py-0.5 text-[12px] font-bold tracking-[0.02em]"
+            aria-label={`Nota ${nota}`}
+          >
             {nota}
           </span>
         ))}
-      <p>{nombre}</p>
+      <p className="m-0 text-[15px] leading-[1.25] font-semibold wrap-break-word">{nombre}</p>
       {requisitos.length > 0 && (
-        <div className="nodo-materia__requisitos">
+        <div className="flex flex-col gap-1">
           {requisitos.map((texto, i) => (
-            <p key={i} className="nodo-materia__requisito">
+            <p key={i} className="m-0 text-[11px] leading-[1.2] font-normal wrap-break-word opacity-80">
               {texto}
             </p>
           ))}
         </div>
       )}
-      <div className="nodo-materia__btns">
-        <button type="button" className="nodrag" disabled={bloqueada} onClick={onAprobar}>
+      <div className="flex w-full flex-col gap-1.5">
+        <button
+          type="button"
+          className="nodrag cursor-pointer rounded-lg border border-current bg-transparent px-3 py-1.5 [font-family:inherit] text-[13px] leading-[inherit] [font-weight:inherit] text-inherit [font-style:inherit] hover:bg-(--btn-hover-overlay) disabled:cursor-not-allowed disabled:opacity-50! disabled:hover:bg-transparent"
+          disabled={bloqueada}
+          onClick={onAprobar}
+        >
           Aprobar
         </button>
-        <button type="button" className="nodrag" disabled={bloqueada} onClick={onRegularizar}>
+        <button
+          type="button"
+          className="nodrag cursor-pointer rounded-lg border border-current bg-transparent px-3 py-1.5 [font-family:inherit] text-[13px] leading-[inherit] [font-weight:inherit] text-inherit [font-style:inherit] hover:bg-(--btn-hover-overlay) disabled:cursor-not-allowed disabled:opacity-50! disabled:hover:bg-transparent"
+          disabled={bloqueada}
+          onClick={onRegularizar}
+        >
           Regularizar
         </button>
       </div>
