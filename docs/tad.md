@@ -168,6 +168,8 @@ Ejemplos con el plan real de LCC que el Verificador tiene que reproducir textual
 3. `errores := [ ErrorDeMateria(m, …) | m ∈ E, F(m) ≠ pendiente, ¬cumple(plan, F, m) ]`, ordenados por código.
 4. Devolver `VistaPrevia(F, afectadas ordenadas por código, errores)`.
 
+**Orden dentro de una vuelta (decisión D16):** las materias de `X` se recorren por código y cada una baja a pendiente **antes** de calcular los faltantes de la siguiente; por eso el `mensaje` de una afectada puede incluir otra afectada de la misma vuelta.
+
 **Post:**
 
 - `errores == [] ⇒ es_valido(plan, estado_final)`.
