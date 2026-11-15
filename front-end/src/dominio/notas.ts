@@ -93,6 +93,25 @@ export function cambiosDelBorrador(materias: Materia[], borrador: Borrador): Cam
   })
 }
 
+/**
+ * Cuántas materias tienen una fila del borrador distinta de lo guardado
+ * (estado, nota sin espacios en los bordes o «Sin nota»), contando las filas
+ * inválidas, que también se perderían (TAD §8.4, D27).
+ */
+export function contarCambiosSinGuardar(materias: Materia[], borrador: Borrador): number {
+  const inicial = borradorInicial(materias)
+  return materias.filter((m) => {
+    const fila = borrador[m.codigo]
+    const guardada = inicial[m.codigo]
+    if (!fila) return false
+    return (
+      fila.estado !== guardada.estado ||
+      fila.nota.trim() !== guardada.nota.trim() ||
+      fila.sinNota !== guardada.sinNota
+    )
+  }).length
+}
+
 /** true si alguna fila no se puede guardar. */
 export function hayFilasInvalidas(borrador: Borrador): boolean {
   return Object.values(borrador).some((f) => 'invalida' in resultadoFila(f))

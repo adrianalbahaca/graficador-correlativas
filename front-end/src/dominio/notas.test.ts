@@ -3,6 +3,7 @@ import {
   borradorInicial,
   calcularResumen,
   cambiosDelBorrador,
+  contarCambiosSinGuardar,
   formatearPromedio,
   hayFilasInvalidas,
   MENSAJE_FALTA_NOTA,
@@ -76,5 +77,35 @@ describe('borrador del panel', () => {
   it('bajar una aprobada a pendiente es un cambio', () => {
     const b = { ...borradorInicial(lista), A: { estado: 'pendiente' as const, nota: '8', sinNota: false } }
     expect(cambiosDelBorrador(lista, b)).toEqual([{ codigo: 'A', estado: 'pendiente', nota: null }])
+  })
+})
+
+describe('contarCambiosSinGuardar (TAD §8.4)', () => {
+  const plan: Materia[] = [
+    { ...base, codigo: 'R-111', estado: 'aprobada', nota: 8 },
+    { ...base, codigo: 'R-112', estado: 'regular', nota: null },
+    { ...base, codigo: 'R-113', estado: 'regular', nota: null },
+  ]
+  const inicial = borradorInicial(plan)
+  it('borrador igual a lo guardado → 0', () => {
+    expect(contarCambiosSinGuardar(plan, inicial)).toBe(0)
+  })
+  it('R-111 de aprobada 8 a regular → 1', () => {
+    const b = { ...inicial, 'R-111': { ...inicial['R-111'], estado: 'regular' as const } }
+    expect(contarCambiosSinGuardar(plan, b)).toBe(1)
+  })
+  it('suma una fila inválida (nota 11) y una con «Sin nota» → 3', () => {
+    const b = {
+      ...inicial,
+      'R-111': { ...inicial['R-111'], estado: 'regular' as const },
+      'R-112': { estado: 'aprobada' as const, nota: '11', sinNota: false },
+      'R-113': { estado: 'aprobada' as const, nota: '', sinNota: true },
+    }
+    expect(contarCambiosSinGuardar(plan, b)).toBe(3)
+    expect(contarCambiosSinGuardar(plan, b)).toBeGreaterThanOrEqual(cambiosDelBorrador(plan, b).length)
+  })
+  it('«8 » sobre un 8 guardado no cuenta', () => {
+    const b = { ...inicial, 'R-111': { ...inicial['R-111'], nota: '8 ' } }
+    expect(contarCambiosSinGuardar(plan, b)).toBe(0)
   })
 })
