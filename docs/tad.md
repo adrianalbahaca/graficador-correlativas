@@ -12,6 +12,7 @@ Este documento es el **contrato** entre el Implementador y el Verificador. Cada 
 - `EstadoMinimo` = `"regular" | "aprobada"`.
 - `Progreso` = función total `Codigo → Estado` sobre las materias del plan. En la base, **sin fila = pendiente**.
 - «Ordenado por código» = orden lexicográfico ascendente de `str`.
+- **Cantidades en los mensajes:** todo mensaje con un número usa **singular cuando el número es 1** y plural en cualquier otro caso (incluido 0): «1 minuto» / «15 minutos», «1 usuario tiene» / «3 usuarios tienen», «1 materia» / «2 materias», «1 error» / «3 errores», «1 columna» / «9 columnas». Vale también para la salida de los comandos. (El verbo concuerda: «tiene» / «tienen».)
 - Los errores de formato son `ErrorValidacion` (HTTP 400). Los de reglas de negocio son `ErrorRegla` (HTTP 409). Ver la API en [especificacion.md §6](especificacion.md#6-api-y-pantallas).
 
 ---
@@ -51,6 +52,7 @@ Este documento es el **contrato** entre el Implementador y el Verificador. Cada 
 - `carrera_id` no es nulo (desde el esquema v2).
 - `cuatrimestre` es `None` o un entero en `[1, 10]`.
 - `nombre` no vacío.
+- `codigo` es siempre **texto** (`str`). En la API, un `codigo` que no es texto es un error de formato (400, ver §4.5), no una materia inexistente.
 
 **Casos límite:** materia con `cuatrimestre = None`: no le aplican requisitos globales y no cuenta para `todas_hasta_cuatrimestre`.
 
@@ -223,7 +225,8 @@ Ejemplos con el plan real de LCC que el Verificador tiene que reproducir textual
 | No es lista o es lista vacía | «Mandá una lista de cambios.» |
 | Más de 200 elementos | «Demasiados cambios en un solo pedido.» |
 | Elemento que no es objeto | «Cada cambio tiene que ser un objeto.» |
-| Código inexistente en la carrera | «La materia 'X' no existe en esta carrera.» |
+| `codigo` ausente o que **no es texto** (`null`, número, booleano, lista, objeto) (**nuevo**) | «Cada cambio necesita un código de materia.» (se chequea antes que la existencia; el mensaje nunca muestra el valor recibido) |
+| Código de texto inexistente en la carrera (incluye `""`) | «La materia 'X' no existe en esta carrera.» |
 | Código repetido en el pedido (**nuevo**) | «R-111 aparece más de una vez en el pedido.» |
 | Estado inválido | «R-111: el estado tiene que ser pendiente, regular o aprobada.» |
 | Nota no entera (incluye `true`/`false`) | «R-111: la nota tiene que ser un número entero.» |
@@ -269,7 +272,7 @@ Todas las operaciones reciben `ahora: int` (inyectable) para poder probarlas sin
 **Flujo de `ingresar` (normativo):**
 
 1. Exigir JSON (400 como hoy).
-2. `limpiar(ahora)`; `s := verificar(email, ip, ahora)`. Si `s > 0` → **429** con `Retry-After: s` y cuerpo `{"error": "Demasiados intentos. Probá de nuevo en N minutos.", "codigo": "demasiados_intentos", "reintentarEn": s}`, con `N = ceil(s / 60)`. **No** se verifica la contraseña ni se cuenta el intento.
+2. `limpiar(ahora)`; `s := verificar(email, ip, ahora)`. Si `s > 0` → **429** con `Retry-After: s` y cuerpo `{"error": "Demasiados intentos. Probá de nuevo en N minutos.", "codigo": "demasiados_intentos", "reintentarEn": s}`, con `N = ceil(s / 60)`; si `N = 1`, el texto es «Demasiados intentos. Probá de nuevo en 1 minuto.». **No** se verifica la contraseña ni se cuenta el intento.
 3. `autenticar`. Si falla → `registrar_fallo` y 401 «El email o la contraseña no coinciden.».
 4. Si anda → `registrar_exito` e iniciar sesión (200).
 
@@ -308,8 +311,14 @@ FilaMateria(fila: int, codigo: Codigo, nombre: str, cuatrimestre: int,
             correlativas: list[Codigo], requisito: Requisito | None, glob: RequisitoGlobal | None)
 PlanImportado(carrera: DatosCarrera, materias: list[FilaMateria])      # en el orden del archivo
 EstadoBase(carrera_existe: bool,
-           materias: dict[Codigo, MateriaGuardada])                    # solo si la carrera existe
+           materias: dict[Codigo, MateriaGuardada],                    # solo si la carrera existe
+           progresos: dict[int, dict[Codigo, Estado]])                 # usuario_id → progreso en esa carrera
 MateriaGuardada(nombre: str, cuatrimestre: int | None, usuarios_con_progreso: int)
+```
+
+`EstadoBase.progresos`: para cada usuario con al menos una fila de progreso en la carrera, sus materias regulares o aprobadas (las que faltan están pendientes). Vacío si la carrera no existe o nadie tiene progreso. Se usa solo en modo `actualizar` para calcular `usuarios_con_inconsistencias` = cantidad de usuarios `u` con `inconsistencias(plan_nuevo, progresos[u]) ≠ []`, donde `plan_nuevo` = materias del archivo + sobrantes (que siguen en la base). `validar` no lo modifica.
+
+```
 Resumen(materias, correlativas, requisitos, globales: int,
         nuevas: int, actualizadas: int, sin_cambios: int,
         sobrantes: list[Codigo], usuarios_con_inconsistencias: int)
@@ -324,7 +333,7 @@ Límites: `MAX_BYTES = 262144` (256 KB), `MAX_MATERIAS = 300`, código ≤ 20, n
 | Operación | Firma | Pre | Post |
 |---|---|---|---|
 | `leer_csv` | `(contenido: bytes \| str) → tuple[list[FilaMateria], list[str], list[str]]` (filas, errores, avisos) | — | Puro. No corta en el primer error. Si el encabezado está roto (separador, columnas obligatorias faltantes, desconocidas o repetidas), devuelve `filas = []` y solo los errores de archivo/encabezado. |
-| `validar_carrera` | `(datos: DatosCarrera, modo: Modo, base: EstadoBase) → list[str]` | — | Puro. Errores de datos de la carrera y de existencia según el modo. |
+| `validar_carrera` | `(datos: DatosCarrera, modo: Modo, base: EstadoBase) → list[str]` | — | Puro. Errores de datos de la carrera y de existencia según el modo. En `actualizar` solo se valida el código (nombre y plan se ignoran). |
 | `validar` | `(contenido, datos: DatosCarrera, modo: Modo, base: EstadoBase) → Informe` | — (acepta cualquier entrada) | Puro, **no escribe**. `valido ⟺ errores == []`. Contiene **todos** los errores de `leer_csv`, de las validaciones entre filas y de `validar_carrera`. Si `valido`, `plan ≠ None` y cumple las invariantes de PlanDeEstudios (§3); `resumen` calculado contra `base`. Determinista: misma entrada → mismo informe. |
 | `importar_plan` | `(contenido, datos, modo) → Resultado` · lanza `ErrorImportacion(informe)` o `ErrorCarrera(codigo)` | Base en esquema v2. | Ver abajo. |
 
@@ -333,7 +342,7 @@ Límites: `MAX_BYTES = 262144` (256 KB), `MAX_MATERIAS = 300`, código ≤ 20, n
 1. Respaldo de la base (`mapa.db.respaldo-AAAAMMDD-HHMMSS`).
 2. `BEGIN IMMEDIATE`. Lee `EstadoBase` **dentro** de la transacción y llama a `validar`. Si `¬valido` → `ROLLBACK` y `ErrorImportacion(informe)` (o `ErrorCarrera` si el único problema es la existencia de la carrera).
 3. Modo `crear`: inserta la carrera, sus materias, correlativas, requisitos y globales.
-   Modo `actualizar`: por cada fila, si el código existe en la carrera actualiza `nombre` y `cuatrimestre`; si no, la inserta. Borra y vuelve a insertar las correlativas, requisitos y globales **de esa carrera**. No borra materias ni filas de `progreso`.
+   Modo `actualizar`: **solo toca las materias**; el nombre y el plan de la carrera no cambian (no se usan `datos.nombre` ni `datos.plan`). Por cada fila, si el código existe en la carrera actualiza `nombre` y `cuatrimestre`; si no, la inserta. Borra y vuelve a insertar las correlativas, requisitos y globales **de esa carrera**. No borra materias ni filas de `progreso`.
 4. Verifica que los conteos de la carrera coincidan con el plan (en `actualizar`: materias = archivo + sobrantes; correlativas, requisitos y globales = archivo) y que `PRAGMA foreign_key_check` esté vacío; si no → `ROLLBACK` y error.
 5. `COMMIT` y devuelve `Resultado`.
 
@@ -341,7 +350,7 @@ Límites: `MAX_BYTES = 262144` (256 KB), `MAX_MATERIAS = 300`, código ≤ 20, n
 
 - Si lanzó error: la base quedó **igual** que antes (salvo el archivo de respaldo).
 - `crear`: la carrera existe y su plan es exactamente el del archivo.
-- `actualizar`: para cada código del archivo, nombre y cuatrimestre iguales al archivo; correlativas, requisitos y globales de la carrera iguales al archivo; las sobrantes siguen igual; **la tabla `progreso` es idéntica** a la de antes (mismas filas).
+- `actualizar`: la fila de `carrera` (nombre y plan) queda **igual**; para cada código del archivo, nombre y cuatrimestre iguales al archivo; correlativas, requisitos y globales de la carrera iguales al archivo; las sobrantes siguen igual; **la tabla `progreso` es idéntica** a la de antes (mismas filas).
 - Otras carreras no cambian.
 
 **Invariantes:**
@@ -369,13 +378,17 @@ Formato fijo; el Verificador los compara textualmente. `N` = número de fila en 
 | Faltan columnas obligatorias | «Faltan columnas: nombre, cuatrimestre.» |
 | Columna desconocida | «Columna desconocida: semestre.» |
 | Columna repetida | «Columna repetida: codigo.» |
+| Comillas sin cerrar: un campo que empieza con `"` llega al final del archivo sin su comilla de cierre (también si el campo resultante es enorme) | «El archivo tiene comillas sin cerrar (desde la fila N).» (`N` = fila donde empieza ese campo) |
+| Cualquier otro CSV mal formado que el lector no puede interpretar | «El archivo no es un CSV válido (fila N).» (`N` = fila donde el lector falló) |
+
+Con estos dos errores, como con el encabezado roto, no se informan errores de filas (el resto del archivo no se puede interpretar). `validar` **nunca** lanza una excepción por el contenido: el límite de tamaño por campo del lector tiene que ser al menos `MAX_BYTES`, y cualquier error del lector se convierte en uno de estos mensajes.
 
 **Carrera:**
 
 | Caso | Mensaje |
 |---|---|
 | Código de carrera inválido | «El código de la carrera tiene que tener de 1 a 20 letras mayúsculas, números o guiones.» |
-| Falta nombre / plan | «Falta el nombre de la carrera.» / «Falta el plan de la carrera.» |
+| Falta nombre / plan (solo modo `crear`) | «Falta el nombre de la carrera.» / «Falta el plan de la carrera.» |
 | `crear` y ya existe | «La carrera PRU ya existe.» |
 | `actualizar` y no existe | «La carrera PRU no existe.» |
 
@@ -383,7 +396,7 @@ Formato fijo; el Verificador los compara textualmente. `N` = número de fila en 
 
 | Caso | Mensaje |
 |---|---|
-| Cantidad de columnas distinta del encabezado | «Fila N: la fila tiene 9 columnas y el encabezado 11.» (y no se validan sus valores) |
+| Cantidad de columnas distinta del encabezado | «Fila N: la fila tiene 9 columnas y el encabezado 11.» / con una: «Fila N: la fila tiene 1 columna y el encabezado 11.» (y no se validan sus valores) |
 | Código vacío | «Fila N: falta el código.» |
 | Código con caracteres no permitidos o > 20 | «Fila N: el código "R 111" no es válido (hasta 20 letras, números, punto, guion o guion bajo).» |
 | Código repetido en el archivo | «Fila 7: el código R-111 ya está en la fila 3.» |
@@ -412,8 +425,8 @@ Formato fijo; el Verificador los compara textualmente. `N` = número de fila en 
 |---|---|
 | Parámetro con `todas_restantes` | «Fila N: requisito_parametro se ignora con todas_restantes.» |
 | La materia requerida está dentro del rango de su propio global | «Fila N: R-314 está dentro del rango de su propio requisito global; para ella no se aplica.» |
-| `actualizar`: materia de la base que no está en el archivo | «R-999 está en la carrera pero no en el archivo: no se borra (3 usuarios tienen progreso).» |
-| `actualizar`: progreso que queda inconsistente | «Con el plan nuevo, 2 usuarios tienen materias que ya no cumplen sus requisitos; se les va a avisar en su próximo cambio.» |
+| `actualizar`: materia de la base que no está en el archivo | «R-999 está en la carrera pero no en el archivo: no se borra (3 usuarios tienen progreso).» / «… (1 usuario tiene progreso).» / «… (0 usuarios tienen progreso).» |
+| `actualizar`: progreso que queda inconsistente (solo si hay al menos 1) | «Con el plan nuevo, 2 usuarios tienen materias que ya no cumplen sus requisitos; se les va a avisar en su próximo cambio.» / con uno: «Con el plan nuevo, 1 usuario tiene materias que ya no cumplen sus requisitos; se le va a avisar en su próximo cambio.» |
 
 ### 7.4 Casos límite
 
@@ -427,6 +440,9 @@ Formato fijo; el Verificador los compara textualmente. `N` = número de fila en 
 | Fila totalmente vacía en el medio | Se ignora; los números de fila siguientes no cambian (siguen siendo los del archivo). |
 | Archivo con una sola materia y `todas_restantes` | Válido (no requiere nada). |
 | Mismo código que una materia de otra carrera | Válido; no la toca. |
+| Comilla sin cerrar en la fila 2 de un archivo chico (`A,"Uno,,1` y más filas) | Un solo error: «El archivo tiene comillas sin cerrar (desde la fila 2).» |
+| Comilla sin cerrar en un archivo de ≤ 256 KB cuyo campo resultante supera el límite por defecto del módulo `csv` (131 072 caracteres) | El mismo error de archivo; nunca una excepción. |
+| `actualizar` con `--nombre`/`--plan` distintos de los guardados | Válido; la carrera conserva su nombre y su plan. |
 
 ---
 

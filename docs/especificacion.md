@@ -122,7 +122,7 @@ back-end/
 │   ├── esquema.sql
 │   └── migraciones/
 │       ├── 001_usuarios_carreras_progreso.sql
-│       └── 002_codigo_por_carrera.sql   NUEVO
+│       └── 002_codigo_por_carrera.py    NUEVO: módulo Python (chequeos previos, transacción a mano, huella y ROLLBACK; D20)
 └── tests/              NUEVO
     ├── conftest.py     base temporal por prueba + cliente Flask + reloj
     ├── datos/plan_prueba.sql, datos/base_v1.sql
@@ -229,7 +229,7 @@ Esta migración sí usa `DROP TABLE` (después de copiar y verificar), cosa que 
 - **Separador:** coma (`,`). También se acepta punto y coma (`;`), que es lo que exporta Excel en español; se detecta mirando el encabezado (ver D12). Comillas dobles `"` para valores que tienen el separador adentro (`"Bases de Datos, parte I"`).
 - **Encabezado obligatorio** en la fila 1, con estos nombres exactos (minúsculas, sin espacios). Las columnas pueden estar en cualquier orden. Las opcionales pueden faltar del todo. Una columna desconocida o repetida es un error.
 - **Una fila por materia.** Se recortan los espacios de cada valor. Las filas totalmente vacías se ignoran.
-- La **carrera no va en el CSV**: su código, nombre y plan se pasan al importar (comando o pantalla), así un mismo archivo sirve para crear o actualizar.
+- La **carrera no va en el CSV**: su código, nombre y plan se pasan al importar (comando o pantalla), así un mismo archivo sirve para crear o actualizar. En modo `actualizar` solo se usa el código: **se tocan solo las materias** (y sus correlativas, requisitos y globales); el nombre y el plan de la carrera **no cambian**.
 
 | Columna | ¿Obligatoria? | Valor |
 |---|---|---|
@@ -300,7 +300,7 @@ Además de los errores, el informe trae **avisos** (no bloquean) y un **resumen*
 
 - Cuerpo y 200/400/401 como hoy.
 - **429** (bloqueo vigente por email o por IP): cabecera `Retry-After: <segundos>` y
-  `{"error": "Demasiados intentos. Probá de nuevo en 15 minutos.", "codigo": "demasiados_intentos", "reintentarEn": 900}`.
+  `{"error": "Demasiados intentos. Probá de nuevo en 15 minutos.", "codigo": "demasiados_intentos", "reintentarEn": 900}`. Con 60 segundos o menos: «Probá de nuevo en 1 minuto.» (singular; regla general en [TAD, Convenciones](tad.md#convenciones)).
   Mismo comportamiento exista o no el email. Detalle en [TAD §5](tad.md#5-intentoslogin).
 
 #### `GET /api/progreso/?carrera=LCC`
@@ -330,7 +330,7 @@ Además de los errores, el informe trae **avisos** (no bloquean) y un **resumen*
 
 - Cuerpo: `{"cambios": [...], "cascadaConfirmada": ["R-121", "R-211"]}`. `cascadaConfirmada` es opcional: se manda cuando el usuario aceptó el aviso, con los códigos que se le mostraron.
 - **200:** progreso completo (como el GET).
-- **400:** formato (mensajes en [TAD §4.5](tad.md#45-validación-de-formato-validar_cambios)).
+- **400:** formato, incluido un `codigo` que falta o no es texto (mensajes en [TAD §4.5](tad.md#45-validación-de-formato-validar_cambios)).
 - **409 `requisitos_incumplidos`:** una materia del pedido queda regular o aprobada sin cumplir.
   `{"error": "R-221: faltan regularizar R-211 y R-212.", "codigo": "requisitos_incumplidos", "detalles": [{"codigo", "faltantes", "mensaje"}]}`. Si hay varias, `error` une los primeros 3 mensajes con un espacio y agrega «Y N más.».
 - **409 `confirmar_cascada`:** el cambio baja materias en cascada y no vino `cascadaConfirmada`.
@@ -375,7 +375,7 @@ Decisión D14: en v4 se importa **solo por comando** (etapa 4b). Endpoints y pan
 python importar_plan.py ARCHIVO.csv --carrera LCC --nombre "Licenciatura en Ciencias de la Computación" --plan "TO 2024" [--modo crear|actualizar] [--validar] [--base RUTA]
 ```
 
-- `--modo` por defecto `crear`. `--validar` solo imprime el informe y no escribe (como `--simular` de `migrar.py`). `--base` apunta a otra base (por defecto `MAPA_DB_PATH`).
+- `--modo` por defecto `crear`. `--nombre` y `--plan` son obligatorios con `crear`; con `actualizar` se pueden omitir y, si vienen, no se usan: el modo `actualizar` solo toca las materias, nunca el nombre ni el plan de la carrera. `--validar` solo imprime el informe y no escribe (como `--simular` de `migrar.py`). `--base` apunta a otra base (por defecto `MAPA_DB_PATH`).
 - Salida: los errores uno por línea, luego los avisos, luego el resumen. Código de salida: `0` importado (o válido con `--validar`), `1` el archivo o la carrera tienen errores, `2` uso incorrecto (falta un argumento, no existe el archivo o la base).
 - Quién puede usarlo: un administrador con acceso a la base en el servidor. En v4 el permiso real es ese acceso; `usuario.es_admin` queda listo para cuando haya endpoints.
 
@@ -397,7 +397,7 @@ Cuerpo de los dos: `{"carrera": {"codigo": "PRU", "nombre": "...", "plan": "2026
 - **`POST /api/planes/validar`** → **200** siempre que el pedido esté bien formado, aunque el archivo tenga errores:
   `{"valido": false, "errores": ["Fila 7: la correlativa R-999 no existe en el archivo."], "avisos": [], "resumen": {"materias": 8, "correlativas": 5, "requisitos": 2, "globales": 1, "nuevas": 8, "actualizadas": 0, "sinCambios": 0, "sobrantes": [], "usuariosConInconsistencias": 0}}`.
 - **`POST /api/planes/importar`** → **201** (modo `crear`) o **200** (modo `actualizar`): `{"carrera": {...}, "resumen": {...}, "avisos": [...]}`.
-  - **422** `archivo_invalido`: el archivo tiene errores → `{"error": "El archivo tiene 3 errores. No se importó nada.", "codigo": "archivo_invalido", "errores": [...], "avisos": [...]}`.
+  - **422** `archivo_invalido`: el archivo tiene errores → `{"error": "El archivo tiene 3 errores. No se importó nada." (con uno: «El archivo tiene 1 error. No se importó nada.»), "codigo": "archivo_invalido", "errores": [...], "avisos": [...]}`.
   - **409** `carrera_existente` («La carrera PRU ya existe.», modo `crear`) o `carrera_inexistente` («La carrera PRU no existe.», modo `actualizar`).
 - Errores comunes: **400** cuerpo mal formado (no es JSON, falta `contenido`, `modo` inválido, datos de la carrera inválidos; mensajes en [TAD §7.3](tad.md#73-mensajes-de-error-y-avisos)); **401** sin sesión; **403** «No tenés permiso para importar planes.»; **413** el pedido supera `MAX_CONTENT_LENGTH` = 512 KB (Flask) o `contenido` supera 256 KB → «El archivo pesa más de 256 KB.».
 
@@ -457,7 +457,7 @@ Orden sugerido en la idea, con una etapa 0 para tener red de seguridad. Cada eta
 | 4 | **Migración v2:** `002_codigo_por_carrera`, `models.py` traduce código ↔ id, `migrar.py --simular`. Probar primero con `--simular` sobre una **copia** de la base real. | CA-40 a CA-47 pasan; `--simular` sobre la copia de la base real muestra conteos iguales y la huella coincide. |
 | 4b | **Importador por comando:** `importador.py` (puro), `models.importar_plan` (transacción), `importar_plan.py` con `--validar`, `admin.py`, `docs/plantilla-plan.csv` y su guía. Necesita el esquema v2 (etapa 4, que ya agrega `es_admin`). | CA-70 a CA-85, CA-88 y CA-90 pasan; `lcc.csv` se importa en una base vacía y queda igual a la actual. |
 | 5 | **Simplificación del front:** estructura de §3.1, borrar `assets/`, `routes/correlativas.py`, `src/back_end/`. Sin cambios visuales. | CA-50 a CA-53 pasan; las capturas de la etapa 0 siguen idénticas. |
-| 6 | **Tailwind, por etapas:** 6.1 instalar `tailwindcss` + `@tailwindcss/vite`; importar theme y utilities **sin Preflight** (para no cambiar estilos base). 6.2 pasar los tokens a `estilos.css`: los `--color-*` a `@theme` y sus valores oscuros en `[data-theme="dark"]` y en `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])`; los `--estado-*` y `--mapa-*` como alias en `@theme inline`. 6.3 migrar un archivo CSS por vez, en este orden: `auth.css` → `landing.css` → `modal-nota.css` → `panel-notas.css` → `mapa-pagina.css` → `Mapa.css` → resto de `index.css`, borrando cada `.css` al terminarlo. 6.4 al final, evaluar activar Preflight. | Después de **cada** archivo, las capturas coinciden con las de la etapa 0 (umbral `maxDiffPixelRatio` ≤ 0,01; diferencias de antialiasing se revisan a mano). Al final no queda ningún `.css` salvo `estilos.css`. CA-60 a CA-64 pasan. |
+| 6 | **Tailwind, por etapas:** 6.1 instalar `tailwindcss` + `@tailwindcss/vite`; importar theme y utilities **sin Preflight** (para no cambiar estilos base). 6.2 pasar los tokens a `estilos.css`: los `--color-*` a `@theme` y sus valores oscuros en `[data-theme="dark"]` y en `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])`; los `--estado-*` y `--mapa-*` como alias en `@theme inline`. 6.3 migrar un archivo CSS por vez, en este orden: `auth.css` → `landing.css` → `modal-nota.css` → `panel-notas.css` → `mapa-pagina.css` → `Mapa.css` → resto de `index.css`, borrando cada `.css` al terminarlo. 6.4 al final, evaluar activar Preflight. | Después de **cada** archivo, las capturas coinciden con las de la etapa 0 con **`maxDiffPixels: 0`** en `expect.toHaveScreenshot` de Playwright (`threshold` por defecto): cualquier píxel distinto falla. Un umbral relativo como `maxDiffPixelRatio ≤ 0,01` no sirve: dejó pasar un cambio real del panel de ~9.100 px (0,9 %). Al final no queda ningún `.css` salvo `estilos.css`. CA-60 a CA-64 pasan. |
 | 7 | **Documentación:** docs y CHANGELOG al día. | Los documentos describen la estructura y la API reales; `git grep` no encuentra referencias a archivos borrados. |
 
 ---
@@ -471,7 +471,7 @@ Cada uno es comprobable con una prueba automática salvo que diga «manual». «
 - **CA-01** Con progreso vacío, `PUT` con `R-121` aprobada → **409** `requisitos_incumplidos`, `error` = «R-121: falta regularizar R-111.» y no se guarda nada.
 - **CA-02** `PUT` con `[R-121 aprobada, R-111 regular]` (dependiente primero) → **200**: se valida el estado final, no el orden.
 - **CA-03** Con un progreso válido donde R-223 y R-312 (y sus correlativas) están regulares y R-314 está regular, `PUT` con R-411 regular → 409 con «R-411: falta aprobar R-314.» (requisito global desde el 7.º cuatrimestre).
-- **CA-04** `PUT` con `R-512` regular sin todas las materias hasta el 7.º cuatrimestre regulares → 409; `detalles[0].faltantes` lista exactamente las que faltan, con `origen = "requisito"`.
+- **CA-04** `PUT` con `R-512` regular sin todas las materias hasta el 7.º cuatrimestre regulares → 409; `detalles[0].faltantes` lista exactamente las que faltan: las de cuatrimestres ≤ 7 con `origen = "requisito"`, y R-314 (que entra también por el requisito global, con mínimo aprobada) con `origen = "global"`, como manda [TAD §3](tad.md#3-plandeestudios-grafo-de-requisitos).
 - **CA-05** `PUT` con `R-521` aprobada y alguna otra materia no aprobada → 409 (`todas_restantes`, mínimo aprobada).
 - **CA-06** Un pedido con un cambio inválido y otros válidos → 409 y **ningún** cambio guardado (todo o nada).
 - **CA-07** El mismo código dos veces en `cambios` → **400** «R-111 aparece más de una vez en el pedido.».
@@ -520,9 +520,9 @@ Cada uno es comprobable con una prueba automática salvo que diga «manual». «
 ### Tailwind
 
 - **CA-60** `tailwindcss` y `@tailwindcss/vite` en `package.json`; un único archivo de estilos `src/estilos.css`.
-- **CA-61** Las capturas de Playwright de la etapa 0 coinciden en claro y oscuro (umbral de §9, etapa 6).
+- **CA-61** Las capturas de Playwright de la etapa 0 (con las 2 del panel regeneradas según D18) coinciden en claro y oscuro con **`maxDiffPixels: 0`** (`threshold` por defecto), configurado en `expect.toHaveScreenshot` de `playwright.config.ts`.
 - **CA-62** El conmutador de tema sigue funcionando y sin elección se respeta `prefers-color-scheme` (prueba de Playwright emulando el esquema de color).
-- **CA-63** `git grep -nE '#[0-9a-fA-F]{3,6}' front-end/src -- '*.tsx'` no encuentra colores sueltos.
+- **CA-63** Desde la raíz del repo, `git grep -nE '#[0-9a-fA-F]{3,6}' -- 'front-end/src/*.tsx' 'front-end/src/*.ts'` no encuentra colores sueltos (sale con código 1).
 - **CA-64** (manual) El resaltador de punta chata se ve igual en títulos, botones y enlaces.
 
 ### Carga de planes desde CSV (paquete D) — [§5.4](#54-carga-de-un-plan-desde-csv-paquete-d), [TAD §7](tad.md#7-importadorplan)
@@ -538,7 +538,7 @@ Cada uno es comprobable con una prueba automática salvo que diga «manual». «
 - **CA-78** `importar_plan.py --validar` no modifica la base (mismo hash del archivo de la base antes y después).
 - **CA-79** Si la escritura falla a mitad de camino (prueba que fuerza un error después de insertar materias), la base queda igual que antes: ni carrera ni materias nuevas.
 - **CA-80** Modo `crear` con una carrera que ya existe → código de salida 1 / 409 `carrera_existente`; modo `actualizar` con una que no existe → 409 `carrera_inexistente`.
-- **CA-81** Modo `actualizar`: cambia nombre y cuatrimestre, reemplaza correlativas, requisitos y globales de la carrera; las materias que están en la base y no en el archivo **no se borran** y aparecen como aviso; las filas de `progreso` quedan idénticas (huella antes y después).
+- **CA-81** Modo `actualizar`: cambia nombre y cuatrimestre **de las materias**, reemplaza correlativas, requisitos y globales de la carrera; las materias que están en la base y no en el archivo **no se borran** y aparecen como aviso; las filas de `progreso` quedan idénticas (huella antes y después). El nombre y el plan de la **carrera** quedan iguales aunque se pasen `--nombre`/`--plan` distintos.
 - **CA-82** Importar dos veces el mismo archivo en `actualizar` da `actualizadas = 0` y la base no cambia.
 - **CA-83** Importar en modo `crear` una carrera `PRU2` que repite códigos de LCC (por ejemplo R-111) funciona y no toca nada de LCC.
 - **CA-84** Un archivo en Latin-1 da «El archivo no está en UTF-8.»; un archivo UTF-8 con BOM se importa bien.
@@ -572,7 +572,7 @@ Aprobadas por **Adrian el 14/11/2026 a las 21:12 (hora de Argentina, UTC-3)**: t
 | **D8** | Registro revela si el email existe | El registro sigue como hoy: dice «Ya hay una cuenta con ese email.». Sin límite en `/registro` en v4. | Mensaje genérico y límite también en `/registro`. |
 | **D9** | Preflight de Tailwind | Arrancar sin Preflight y evaluarlo al final. | Activarlo desde el principio y ajustar las diferencias. |
 | **D10** | Pruebas visuales | Playwright con capturas (agrega una dependencia y navegadores). | Lista de control manual con capturas de antes y después. |
-| **D11** | Qué pasa si la carrera **ya existe** | Dos modos explícitos: `crear` (rechaza si existe) y `actualizar` (por código: actualiza nombre y cuatrimestre, reemplaza correlativas, requisitos y globales de esa carrera, agrega las nuevas y **no borra** las que faltan en el archivo). **No hay modo «reemplazar»** en v4, porque borrar materias borra en cascada el progreso de los usuarios. Si el plan nuevo deja progreso inconsistente, se informa en el resumen (cantidad de usuarios) y se resuelve con la cascada del próximo cambio de cada usuario (coherente con D3). | «Reemplazar» permitido solo si ninguna materia de la carrera tiene progreso; o rechazar siempre y obligar a crear una carrera nueva (otro código o plan) cuando cambia el plan. |
+| **D11** | Qué pasa si la carrera **ya existe** | Dos modos explícitos: `crear` (rechaza si existe) y `actualizar` (por código: actualiza nombre y cuatrimestre, reemplaza correlativas, requisitos y globales de esa carrera, agrega las nuevas y **no borra** las que faltan en el archivo). **No hay modo «reemplazar»** en v4, porque borrar materias borra en cascada el progreso de los usuarios. Si el plan nuevo deja progreso inconsistente, se informa en el resumen (cantidad de usuarios) y se resuelve con la cascada del próximo cambio de cada usuario (coherente con D3). Aclarado el 14/11/2026: `actualizar` solo toca las materias; el nombre y el plan de la carrera no cambian. | «Reemplazar» permitido solo si ninguna materia de la carrera tiene progreso; o rechazar siempre y obligar a crear una carrera nueva (otro código o plan) cuando cambia el plan. |
 | **D12** | Separador del CSV | Coma, y también `;` detectado en el encabezado (Excel en español exporta con `;`). | Solo coma: más simple, pero quien use Excel tiene que cambiar la configuración regional o exportar a mano. |
 | **D13** | Correlativas que piden **aprobada** | No se distingue en v4: toda correlativa pide regular o aprobada (el modelo y `lcc.csv` no lo distinguen). Queda reservada la sintaxis `R-111:aprobada` dentro de la celda para el futuro. Ligada a D7. | Agregarlo ya: columna `correlativas_aprobadas` y columna nueva `estado_minimo` en `correlativas` (cambia esquema, reglas y TAD). |
 | **D14** | **Quién puede importar** y si la pantalla entra en v4 | Solo administradores, marcados con `usuario.es_admin` (0/1, por defecto 0, se activa con `python admin.py hacer-admin EMAIL`). **En v4 solo el comando (etapa 4b).** Endpoints y pantalla (etapa 4c) quedan fuera de v4, para más adelante. | Endpoints y pantalla en v4. |
@@ -581,6 +581,7 @@ Aprobadas por **Adrian el 14/11/2026 a las 21:12 (hora de Argentina, UTC-3)**: t
 | **D17** | Dónde se crea `intento_login` (la etapa 3 va antes que la migración 2) | `CREATE TABLE IF NOT EXISTS intento_login` en cada `db.migrar`, independiente de `user_version` (no toca datos). Aprobada por Adrian el 14/11/2026. | Crearla dentro de la migración 2 y reordenar las etapas. |
 | **D18** | Capturas de la etapa 0 y el selector de estado de la etapa 2 | En la etapa 2 se regeneran **solo** las 2 capturas del panel «Cargar notas» (claro y oscuro), que cambian a propósito; el resto sigue siendo la referencia de la etapa 0. Aprobada por Adrian el 14/11/2026. | Mantener las capturas viejas del panel (fallarían siempre). |
 | **D19** | Singular del aviso `confirmar_cascada` | «Este cambio vuelve a pendiente 1 materia. Confirmalo para seguir.» (plural igual que en §6.2). Aprobada por Adrian el 14/11/2026. | — |
+| **D20** | Formato de la migración 2 (§3.1, §5.2) | Es un módulo Python, `database/migraciones/002_codigo_por_carrera.py`, y no un `.sql`: tiene que hacer los chequeos previos sin escribir, poner `foreign_keys=OFF` fuera de la transacción, manejar `BEGIN`/`COMMIT`/`ROLLBACK` a mano y comparar la huella; `executescript` hace un `COMMIT` implícito y rompería el todo o nada. Aprobada por Adrian el 14/11/2026. | Un `.sql` aplicado con `executescript`. |
 
 ### Riesgos
 
