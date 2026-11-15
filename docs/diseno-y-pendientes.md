@@ -40,14 +40,14 @@ Los bocetos de referencia son `bocetos-v3-oscuro/`: `landing.html`, `ingresar.ht
   - CA-64 (resaltador) es manual y no se revisó a ojo; las capturas idénticas píxel a píxel no reemplazan esa revisión.
   - La afirmación de que Preflight cambia las 12 capturas no la volvió a probar el Verificador.
   - En los errores de CSV, «fila N» cuenta registros, no líneas físicas: si un nombre entre comillas tiene saltos de línea, la fila informada puede no coincidir con la línea del editor.
-- **Preguntas del paquete E (selector de carreras), para el Especificador:**
-  1. **CA-100 contra CA-102 (opacidad con un diálogo abierto).** Con ModalNota abierto el `<select>` queda deshabilitado (CA-102), y con `opacity: 0.6` las 2 capturas `mapa-modal-*` cambian 37 píxeles («LCC» atenuado), lo que rompe CA-100/D26 (las 12 sin regenerar con `maxDiffPixels: 0`). Chromium además atenúa por su cuenta un `<select disabled>`. Se resolvió así: deshabilitado siempre (`disabled`, motivo en `title` y `aria-describedby`, `cursor: not-allowed`), pero atenuado solo mientras se guarda; con un diálogo abierto se fuerza `opacity: 1`. ¿Se deja así, o se atenúa siempre y se regeneran esas 2 capturas?
-  2. **Aro de foco del `<select>`.** La clase de hoy (`outline-none`) le gana al `:focus-visible` global, así que el aro no se veía (CA-99 lo pide). Se sumó `focus-visible:outline-solid`, que no dibuja nada sin foco (las capturas no cambian). ¿Está bien?
-  3. **Bug del panel.** La especificación (§12.1) dice que el borrador del panel «se arma una sola vez al montarse», sin decir cómo arreglarlo. Se tomó así: si lo guardado cambia con el panel abierto (por ejemplo, al regularizar desde una tarjeta), las filas que la persona no tocó siguen a lo guardado y las tocadas se conservan (`rebasarBorrador`). Antes, la fila sin tocar quedaba con el estado viejo y Guardar lo revertía. ¿Es la regla buscada?
-  4. **Cascada abierta.** Para deshabilitar el selector con la cascada del panel abierta hizo falta una prop más, `onCascadaAbierta(abierta)`, además de `onPendientes` (la única que nombra §12.7).
-  5. **«Cambio sin guardar» literal.** `contarCambiosSinGuardar` compara estado, nota y «Sin nota» de la fila aunque la materia no sea Aprobada (TAD §8.4). Así, pasar una regular a Aprobada, escribir 9 y volverla a Regular cuenta 1 cambio (la nota escrita quedó en la fila) aunque Guardar no mandaría nada. ¿Se ignoran nota y «Sin nota» cuando la fila no es Aprobada?
-  6. **Aspecto del aviso «La carrera X no existe; se muestra Y.»** No está especificado. Usa la misma caja que el aviso de error de arriba del lienzo, con colores neutros (`role="status"`, se cierra con ×), y viaja en el estado de la redirección.
-  7. **«Guardando» incluye la vista previa** del panel (el primer paso de Guardar), así el selector no se habilita entre la vista previa y el PUT.
+- **Preguntas del paquete E (selector de carreras): resueltas.** El Especificador las respondió el 15/11/2026 (`c32d969`):
+  1. **Opacidad con un diálogo abierto (CA-100 contra CA-102):** D28. El `<select>` deshabilitado se atenúa siempre (`opacity: 0.6`, `cursor: not-allowed`), también con un diálogo abierto; se regeneraron las 2 capturas `mapa-modal-*` (37 píxeles según Playwright, «LCC» atenuado) y las otras 10 siguen idénticas.
+  2. **Aro de foco del `<select>`:** queda `focus-visible:outline-solid` (CA-99).
+  3. **Borrador del panel:** queda `rebasarBorrador` (TAD §8, CA-105 y CA-107).
+  4. **Cascada abierta:** queda la prop `onCascadaAbierta` (§12.6, CA-102).
+  5. **«Cambio sin guardar» literal:** se cuenta tal cual (Regular → Aprobada «9» → Regular cuenta 1; CA-105).
+  6. **Aviso «La carrera X no existe; se muestra Y.»:** la misma caja de aviso del lienzo, colores neutros, `role="status"`, × «Cerrar aviso» (§12.3, CA-98).
+  7. **«Guardando» incluye la vista previa** del panel (TAD §8, CA-102).
 - **Del paquete E, fuera de alcance:** «Atrás», cerrar la pestaña o escribir otra URL con cambios sin guardar no preguntan (Riesgos de §12.10; se podría sumar con `useBlocker`).
 
 ### Resueltos en v4

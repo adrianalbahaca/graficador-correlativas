@@ -4,7 +4,7 @@ Cambios notables de Mapa de Carrera. La documentación detallada está en [`docs
 
 ## 2026-11-15 — paquete E: selector de carreras
 
-Rama `selector-carreras` (desde `v4`). Contrato: [especificación §12](docs/especificacion.md#12-paquete-e-selector-de-carreras-pedido-el-15112026) y [TAD §8](docs/tad.md#8-carreraelegida-front), decisiones D22–D27.
+Rama `selector-carreras` (desde `v4`). Contrato: [especificación §12](docs/especificacion.md#12-paquete-e-selector-de-carreras-pedido-el-15112026) y [TAD §8](docs/tad.md#8-carreraelegida-front), decisiones D22–D28.
 
 **Por qué:** el mapa estaba fijo en LCC; con otra carrera importada (por ejemplo, Ingeniería Eléctrica) no había forma de verla, y con una base sin LCC el mapa decía «Esa carrera no existe.».
 
@@ -12,10 +12,11 @@ Rama `selector-carreras` (desde `v4`). Contrato: [especificación §12](docs/esp
 - **Selector (D23):** el `<select>` nativo de la píldora 🎓 lista las carreras («CÓDIGO · Nombre»; con una sola, solo «CÓDIGO», así las capturas no cambian), con etiqueta oculta «Carrera».
 - **URL y recuerdo (D24):** `/mapa/:codigo`; `/mapa` redirige a la última elegida (`localStorage`), a la de por defecto o a la primera. Un código inexistente redirige con el aviso «La carrera X no existe; se muestra Y.».
 - **Una carrera o ninguna (D26):** con una, el selector con una opción; sin carreras, «Todavía no hay ninguna carrera cargada.» y no se pide el plan.
-- **Cambios sin guardar (D27):** elegir otra carrera con cambios en el panel pregunta «¿Cambiar de carrera?» («Seguir en A» / «Descartar y cambiar»). El selector se deshabilita mientras se guarda o hay un aviso abierto, con el motivo en el `title` y en la descripción accesible.
+- **Cambios sin guardar (D27):** elegir otra carrera con cambios en el panel pregunta «¿Cambiar de carrera?» («Seguir en A» / «Descartar y cambiar»). El selector se deshabilita mientras se guarda (también durante la vista previa del panel) o hay un aviso abierto, con el motivo en el `title` y en la descripción accesible.
+- **Selector deshabilitado atenuado (D28):** deshabilitado se atenúa siempre (`opacity: 0.6`, `cursor: not-allowed`), también con un diálogo abierto. Antes, con un diálogo abierto se forzaba `opacity: 1` para no cambiar las capturas del modal de nota.
 - **Arreglos:** `useProgreso` vuelve a «Cargando el plan…» al cambiar de carrera y descarta las respuestas y guardados de la anterior; el borrador del panel sigue a lo guardado si cambia con el panel abierto (antes una fila sin tocar podía revertir un cambio hecho desde una tarjeta).
-- **Pruebas:** fixture `base_lcc_ie`, `back-end/tests/test_carreras.py`, `src/dominio/carreras.test.ts`, `src/notas/useProgreso.test.ts`, `src/notas/PanelNotas.test.tsx` y `e2e/carreras.spec.ts`; la API falsa sirve LCC, LCC e IE o ninguna carrera. Las 12 capturas siguen iguales con `maxDiffPixels: 0`.
-- **Preguntas abiertas:** ver [pendientes](docs/diseno-y-pendientes.md) (sobre todo, la opacidad del selector con un diálogo abierto).
+- **Pruebas:** fixture `base_lcc_ie`, `back-end/tests/test_carreras.py`, `src/dominio/carreras.test.ts`, `src/notas/useProgreso.test.ts`, `src/notas/PanelNotas.test.tsx` y `e2e/carreras.spec.ts`; la API falsa sirve LCC, LCC e IE o ninguna carrera. Las 12 capturas se comparan con `maxDiffPixels: 0`: las 10 sin diálogo siguen iguales y las 2 `mapa-modal-*` (claro y oscuro) se regeneraron por D28 («LCC» atenuado, 37 píxeles según Playwright). CA-107 (panel abierto cuando cambia lo guardado) se prueba en `PanelNotas.test.tsx`.
+- **Preguntas:** las 7 que dejó el Implementador quedaron resueltas por el Especificador (D28 y los detalles aprobados en la especificación); ver [pendientes](docs/diseno-y-pendientes.md).
 
 ## 2026-11-14 — versión 4
 
