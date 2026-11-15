@@ -5,10 +5,11 @@
  * revertía.
  */
 import '@testing-library/jest-dom/vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import plan from '../../e2e/datos/materias-lcc.json'
-import type { Materia, MateriaPlan } from '../dominio/tipos.ts'
+import type { VistaPreviaApi } from '../api.ts'
+import type { Cambio, Materia, MateriaPlan } from '../dominio/tipos.ts'
 import { PanelNotas } from './PanelNotas.tsx'
 
 afterEach(cleanup)
@@ -19,36 +20,59 @@ const conEstados = (estados: Record<string, Pick<Materia, 'estado' | 'nota'>>): 
     ...(estados[m.codigo] ?? { estado: 'pendiente', nota: null }),
   }))
 
-function panel(materias: Materia[], onGuardar = vi.fn().mockResolvedValue(undefined)) {
+const espias = () => ({
+  onGuardar: vi
+    .fn<(cambios: Cambio[], cascadaConfirmada?: string[]) => Promise<void>>()
+    .mockResolvedValue(undefined),
+  onPrevisualizar: vi
+    .fn<(cambios: Cambio[]) => Promise<VistaPreviaApi>>()
+    .mockResolvedValue({ valido: true, afectadas: [], errores: [] }),
+  onPendientes: vi.fn<(n: number) => void>(),
+})
+type Espias = ReturnType<typeof espias>
+
+function panel(materias: Materia[], e: Espias = espias()) {
   return (
     <PanelNotas
       materias={materias}
       carrera={{ id: 1, codigo: 'LCC', nombre: 'LCC', plan: 'TO 2024' }}
-      onGuardar={onGuardar}
-      onPrevisualizar={vi.fn().mockResolvedValue({ valido: true, afectadas: [], errores: [] })}
+      onGuardar={e.onGuardar}
+      onPrevisualizar={e.onPrevisualizar}
       onCerrar={vi.fn()}
+      onPendientes={e.onPendientes}
     />
   )
 }
 
 const R111 = 'Estado Álgebra y Geometría Analítica I'
 const R112 = 'Estado Análisis Matemático I'
+const ultimo = (f: Espias['onPendientes']) => f.mock.calls.at(-1)?.[0]
 
-describe('PanelNotas cuando cambia lo guardado con el panel abierto', () => {
-  it('una fila sin tocar sigue a lo guardado y no queda como cambio', () => {
-    const { rerender } = render(panel(conEstados({})))
+describe('CA-107: PanelNotas cuando cambia lo guardado con el panel abierto', () => {
+  it('una fila sin tocar pasa a lo guardado nuevo y no cuenta como cambio', () => {
+    const e = espias()
+    const { rerender } = render(panel(conEstados({}), e))
     expect(screen.getByLabelText(R111)).toHaveValue('pendiente')
-    rerender(panel(conEstados({ 'R-111': { estado: 'regular', nota: null } })))
+    expect(ultimo(e.onPendientes)).toBe(0)
+    rerender(panel(conEstados({ 'R-111': { estado: 'regular', nota: null } }), e))
     expect(screen.getByLabelText(R111)).toHaveValue('regular')
+    expect(ultimo(e.onPendientes)).toBe(0)
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
   })
 
-  it('lo que la persona tocó se conserva', () => {
-    const { rerender } = render(panel(conEstados({})))
+  it('la fila que la persona tocó se conserva y es lo único que se guarda', async () => {
+    const e = espias()
+    const { rerender } = render(panel(conEstados({}), e))
     fireEvent.change(screen.getByLabelText(R112), { target: { value: 'regular' } })
-    rerender(panel(conEstados({ 'R-111': { estado: 'regular', nota: null } })))
+    expect(ultimo(e.onPendientes)).toBe(1)
+    rerender(panel(conEstados({ 'R-111': { estado: 'regular', nota: null } }), e))
     expect(screen.getByLabelText(R112)).toHaveValue('regular')
     expect(screen.getByLabelText(R111)).toHaveValue('regular')
-    expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled()
+    expect(ultimo(e.onPendientes)).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(e.onGuardar).toHaveBeenCalledTimes(1))
+    const esperado = [{ codigo: 'R-112', estado: 'regular', nota: null }]
+    expect(e.onPrevisualizar).toHaveBeenCalledWith(esperado)
+    expect(e.onGuardar).toHaveBeenCalledWith(esperado, undefined)
   })
 })
