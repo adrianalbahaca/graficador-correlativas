@@ -2,100 +2,84 @@
 
 [← Índice](README.md)
 
-SQLite en `back-end/database/mapa.db`. El archivo no está en git (`*.db` está en `.gitignore`), así que las copias de seguridad automáticas son importantes.
+SQLite en `back-end/database/mapa.db` (se cambia con `MAPA_DB_PATH`). El archivo no está en git (`*.db` está en `.gitignore`), así que las copias de seguridad automáticas son importantes.
 
-## Esquema
+## Esquema (versión 2)
+
+El esquema completo y comentado está en [`back-end/database/esquema.sql`](../back-end/database/esquema.sql). Todas las tablas son `STRICT`.
 
 ```mermaid
 erDiagram
   carrera ||--o{ materia : "carrera_id"
-  materia ||--o{ correlativas : "codigo_materia / codigo_correlativa"
-  materia ||--o| requisito : "codigo_materia"
-  materia ||--o{ requisito_global : "codigo_requerido"
+  materia ||--o{ correlativas : "materia_id / correlativa_id"
+  materia ||--o| requisito : "materia_id"
+  carrera ||--o{ requisito_global : "carrera_id"
+  materia ||--o{ requisito_global : "materia_requerida_id"
   usuario ||--o{ progreso : "usuario_id"
-  carrera ||--o{ progreso : "carrera_id"
-  materia ||--o{ progreso : "codigo_materia"
+  materia ||--o{ progreso : "materia_id"
 ```
 
-**Tablas que ya existían** (`database/esquema.sql`):
+**Clave de las materias:** cada materia tiene `id` propio y su `codigo` es único **dentro de su carrera** (`UNIQUE(carrera_id, codigo)`): dos carreras pueden repetir un código, como pasa con materias compartidas. Todas las demás tablas apuntan a `materia(id)`. La API sigue hablando por código y `models.py` traduce código ↔ id dentro de la carrera pedida.
 
-- `materia(codigo PK, nombre, cuatrimestre 1–10 o NULL)`. Ahora suma la columna `carrera_id`.
-- `correlativas(codigo_materia, codigo_correlativa)`.
-- `requisito(codigo_materia PK, tipo, parametro, estado_minimo)`.
-- `requisito_global(id, codigo_requerido, desde_cuatrimestre, hasta_cuatrimestre, estado_minimo, descripcion)`.
-
-**Tablas y columnas nuevas** (`database/migraciones/001_usuarios_carreras_progreso.sql` y `db.py`). Todas son `STRICT`.
-
-### `carrera`
-
-| Columna | Tipo | Restricciones |
+| Tabla | Columnas | Notas |
 |---|---|---|
-| `id` | INTEGER | PRIMARY KEY |
-| `codigo` | TEXT | NOT NULL, UNIQUE (ej. `LCC`) |
-| `nombre` | TEXT | NOT NULL |
-| `plan` | TEXT | NOT NULL (ej. `TO 2024`) |
+| `carrera` | `id` PK, `codigo` UNIQUE, `nombre`, `plan` | Ej.: `LCC`, «Licenciatura en Ciencias de la Computación», `TO 2024`. |
+| `materia` | `id` PK, `carrera_id` NOT NULL → carrera, `codigo`, `nombre`, `cuatrimestre` 1–10 o NULL | `UNIQUE(carrera_id, codigo)`. |
+| `correlativas` | `materia_id`, `correlativa_id` → materia | PK compuesta; una materia no puede ser correlativa de sí misma. Índice por `correlativa_id`. Las dos materias son de la misma carrera (lo garantizan la migración, el importador y una prueba). |
+| `requisito` | `materia_id` PK → materia, `tipo` (`todas_hasta_cuatrimestre` \| `todas_restantes`), `parametro`, `estado_minimo` | Como mucho uno por materia. |
+| `requisito_global` | `id` PK, `carrera_id` → carrera, `materia_requerida_id` → materia, `desde_cuatrimestre`, `hasta_cuatrimestre`, `estado_minimo`, `descripcion` | Ej.: Inglés (R-314) aprobada desde el 7.º cuatrimestre. |
+| `usuario` | `id` PK, `email` UNIQUE COLLATE NOCASE, `contrasena_hash`, `creado`, `es_admin` 0/1 | La contraseña se guarda hasheada (`werkzeug.security`). `es_admin` solo se cambia con `admin.py`; la API no lo expone. |
+| `progreso` | `usuario_id` → usuario, `materia_id` → materia, `estado` (`regular` \| `aprobada`), `nota` 1–10 o NULL, `actualizado` | PK (`usuario_id`, `materia_id`). Solo una aprobada lleva nota. **Sin fila = pendiente**; aprobada con `nota` NULL = «aprobada sin nota» (no entra en el promedio). La carrera sale de la materia. |
+| `intento_login` | `tipo` (`email` \| `ip`), `valor`, `fallos`, `inicio_ventana`, `bloqueado_hasta` | PK (`tipo`, `valor`). Contadores del límite de ingreso (`limite_login.py`); tiempos en segundos epoch UTC. |
 
-La migración inserta LCC: «Licenciatura en Ciencias de la Computación», plan «TO 2024». El código es `MAPA_CARRERA_DEFECTO`.
-
-### `usuario`
-
-| Columna | Tipo | Restricciones |
-|---|---|---|
-| `id` | INTEGER | PRIMARY KEY |
-| `email` | TEXT | NOT NULL, UNIQUE, COLLATE NOCASE (se guarda en minúsculas) |
-| `contrasena_hash` | TEXT | NOT NULL (hash de `werkzeug.security`, nunca la contraseña) |
-| `creado` | TEXT | NOT NULL, DEFAULT `datetime('now')` (UTC) |
-
-### `progreso`
-
-| Columna | Tipo | Restricciones |
-|---|---|---|
-| `usuario_id` | INTEGER | NOT NULL, FK → `usuario(id)` ON DELETE CASCADE |
-| `carrera_id` | INTEGER | NOT NULL, FK → `carrera(id)` ON DELETE CASCADE |
-| `codigo_materia` | TEXT | NOT NULL, FK → `materia(codigo)` ON UPDATE CASCADE ON DELETE CASCADE |
-| `estado` | TEXT | NOT NULL, CHECK IN (`'regular'`, `'aprobada'`) |
-| `nota` | INTEGER | CHECK BETWEEN 1 AND 10 (NULL permitido) |
-| `actualizado` | TEXT | NOT NULL, DEFAULT `datetime('now')` (UTC), se actualiza en cada cambio |
-
-- PRIMARY KEY (`usuario_id`, `carrera_id`, `codigo_materia`).
-- CHECK (`estado = 'aprobada' OR nota IS NULL`): solo una aprobada lleva nota.
-- **Sin fila = pendiente.** Una aprobada con `nota` NULL es «aprobada sin nota» y no entra en el promedio.
-
-### `materia.carrera_id`
-
-`INTEGER REFERENCES carrera(id) ON UPDATE CASCADE ON DELETE RESTRICT`. Puede ser NULL a nivel de esquema. La migración y el arranque asignan la carrera por defecto a toda materia que no tenga.
-
-## Migración
+## Versiones y migraciones
 
 La versión del esquema se guarda en `PRAGMA user_version`:
 
-| Versión | Contenido |
-|---|---|
-| 0 | Esquema original (`esquema.sql`) |
-| 1 | + `carrera`, `usuario`, `progreso`, `materia.carrera_id`, carrera LCC |
+| Versión | Contenido | Archivo |
+|---|---|---|
+| 0 | Esquema original: `materia` (código como PK), `correlativas`, `requisito`, `requisito_global` | `database/migraciones/000_esquema_original.sql` (solo como referencia y para las pruebas) |
+| 1 | + `carrera`, `usuario`, `progreso`, `materia.carrera_id`, carrera LCC | `database/migraciones/001_usuarios_carreras_progreso.sql` + `db.py` |
+| 2 | `materia.id` propio y código único por carrera; todo apunta a `materia(id)`; `requisito_global.carrera_id`; `usuario.es_admin` | `database/migraciones/002_codigo_por_carrera.py` |
+
+Aparte de la versión, cada corrida de `db.migrar` crea la tabla `intento_login` si falta (`CREATE TABLE IF NOT EXISTS`, no toca datos; decisión D17).
 
 **Cuándo corre:**
 
 - **Automática:** cada vez que arranca `app.py` (`crear_app` llama a `db.migrar`).
-- **Manual:** `python migrar.py` desde `back-end/`.
+- **Manual:** `python migrar.py [--base RUTA] [--simular]` desde `back-end/` (ver [desarrollo](desarrollo.md#migrar-la-base)).
 
 **Qué hace `db.migrar`:**
 
-1. Si la base no existe o no tiene la tabla `materia`, corta con un mensaje que indica crearla con `sqlite3 database/mapa.db < database/esquema.sql`.
-2. Si `user_version` ya es 1, solo asigna la carrera por defecto a las materias que no tengan.
+1. Si la base no existe o no tiene la tabla `materia`, corta con un mensaje que indica crearla con `esquema.sql`.
+2. Si ya está en la versión 2, solo asegura `intento_login`.
 3. Si es menor:
-   - Copia la base a `database/mapa.db.respaldo-AAAAMMDD-HHMMSS`, con la hora local.
-   - Aplica la migración: `CREATE TABLE IF NOT EXISTS`, agrega `materia.carrera_id` solo si falta, inserta LCC con `ON CONFLICT DO NOTHING` y asigna la carrera.
-   - Pone `user_version = 1`.
+   - Copia la base a `mapa.db.respaldo-AAAAMMDD-HHMMSS` (hora local, permisos 600; si ya existe uno de ese segundo, agrega `-1`, `-2`…).
+   - Aplica las migraciones que faltan, en orden, e informa los conteos de cada tabla antes y después.
 
-**Garantías:**
+### Migración 2 (`002_codigo_por_carrera.py`)
 
-- **Idempotente:** correrla varias veces da el mismo resultado.
-- **No borra datos:** no hay `DROP` ni `DELETE` en la migración.
-- **Si falla a mitad de camino:** se puede volver a correr sin problema, y además está el respaldo.
+Reconstruye las tablas con el procedimiento que recomienda SQLite para cambiar claves:
 
-**Carga del plan:**
+1. **Chequeos previos**, sin escribir. Si alguno falla, corta con `ErrorMigracion` y la lista de casos; la base queda en v1:
+   - materias sin carrera y sin la carrera por defecto;
+   - un código repetido dentro de la misma carrera;
+   - una correlativa entre carreras distintas;
+   - progreso guardado con una carrera que no es la de su materia.
+2. **Huella** de la base v1: conteo por tabla más conjuntos de tuplas por **código** (materias, correlativas, requisitos, globales y progreso). No depende de los ids nuevos.
+3. `PRAGMA foreign_keys = OFF`, `BEGIN IMMEDIATE`.
+4. Crea las tablas `*_nueva` con el esquema v2 y copia los datos con `INSERT … SELECT`, traduciendo código → id.
+5. `DROP` de las tablas viejas y `RENAME` de las nuevas; recrea los índices.
+6. `PRAGMA foreign_key_check`: tiene que dar vacío.
+7. Calcula la huella v2 y la compara con la de v1: tienen que ser iguales.
+8. `PRAGMA user_version = 2` y `COMMIT`. Después, `PRAGMA integrity_check` tiene que dar `ok`.
 
-`cargar_plan.py` (cargaba el plan de LCC desde `lcc.csv`) se quitó: fue temporal y la base de LCC ya está cargada. Se va a rediseñar cuando haya varias carreras. Para recuperarlo: `git show 59a91d3:back-end/cargar_plan.py`.
+Si cualquier paso falla: `ROLLBACK` y la base queda exactamente en v1 (además está el respaldo). No usa `executescript`, porque hace `COMMIT` solo y rompería la transacción.
+
+**Garantías:** idempotente (con la base ya en v2 no hace nada ni crea respaldo), no pierde datos (la huella lo comprueba) y todo o nada.
+
+## Cargar o actualizar un plan
+
+Con `importar_plan.py` desde un CSV (formato en [plantilla-plan.md](plantilla-plan.md); uso en [desarrollo](desarrollo.md#importar-un-plan)). Antes de escribir hace un respaldo de la base, y escribe todo en una sola transacción.
 
 Los respaldos (`*.respaldo-*`) están en `.gitignore`. Se pueden borrar a mano cuando ya no hagan falta.

@@ -4,121 +4,132 @@
 
 Mapa de Carrera tiene dos partes:
 
-- **back-end/**: API en Flask sobre SQLite. Sirve el plan de estudios, maneja las cuentas y guarda el progreso de cada usuario.
-- **front-end/**: React 19 + TypeScript + Vite. Usa React Router para las páginas y React Flow (`@xyflow/react`) para dibujar el mapa.
+- **back-end/**: API en Flask sobre SQLite. Sirve el plan de estudios, maneja las cuentas, guarda el progreso de cada usuario y es la **autoridad** de las reglas de correlativas. También tiene los comandos para migrar la base, importar planes y nombrar administradores.
+- **front-end/**: React 19 + TypeScript + Vite, con React Router para las páginas, React Flow (`@xyflow/react`) para el mapa y Tailwind CSS v4 para los estilos. Espeja las reglas para anticipar en pantalla.
 
 ```mermaid
 flowchart LR
   subgraph Navegador["Navegador (localhost:5173)"]
-    P[pages/] --> N[notas/useProgreso]
+    P[paginas/] --> N[notas/useProgreso]
     P --> M[mapa/Grafo]
-    P --> A[auth/ProveedorAuth]
-    N --> API[api/cliente.ts]
-    A --> API
+    P --> S[sesion.tsx]
+    N --> R2[dominio/reglas.ts]
+    N --> API[api.ts]
+    S --> API
   end
-  API -- "fetch + cookie mapa_sesion" --> R
+  API -- "fetch + cookie mapa_sesion" --> RT
   subgraph Flask["Flask (localhost:5000)"]
-    R[routes/] --> MO[models.py]
+    RT[routes/] --> MO[models.py]
+    RT --> LL[limite_login.py]
+    MO --> RG[reglas.py]
     MO --> D[db.py]
   end
+  subgraph Comandos["Comandos (back-end/)"]
+    IP[importar_plan.py] --> MO
+    IP --> IM[importador.py]
+    AD[admin.py]
+    MG[migrar.py] --> D
+  end
   D --> DB[(database/mapa.db)]
+  AD --> DB
 ```
 
 ## Back-end
 
 ```
 back-end/
-├── app.py            arma la app: config, migración al arrancar, CORS, rutas, errores
-├── config.py         configuración desde variables de entorno (MAPA_*)
-├── db.py             conexión SQLite por pedido + migraciones (PRAGMA user_version)
-├── models.py         consultas SQL y reglas de validación (usuarios, carreras, materias, progreso)
-├── migrar.py         migración a mano: python migrar.py
+├── app.py              arma la app: config, migración al arrancar, CORS, rutas, errores (400/409)
+├── config.py           configuración desde variables de entorno (MAPA_*), límites de ingreso, reloj inyectable
+├── db.py               conexión SQLite por pedido, transacción inmediata, respaldo y migraciones (PRAGMA user_version)
+├── models.py           SQL: carreras, usuarios, plan (código ↔ id), progreso, importación de planes
+├── reglas.py           regla de negocio pura: faltantes, cumple, mensajes, vista previa y cascada, validación de formato
+├── limite_login.py     límite de intentos de ingreso por email y por IP
+├── importador.py       lectura y validación pura del CSV de un plan
+├── importar_plan.py    comando: importa o valida un plan
+├── admin.py            comando: hacer-admin / quitar-admin
+├── migrar.py           comando: migra la base (--simular, --base)
 ├── routes/
-│   ├── __init__.py   registrar_rutas(app): registra todos los blueprints
-│   ├── comun.py      ayudas: error(), json_entrada() (exige JSON), carrera_pedida()
-│   ├── auth.py       /api/auth/*: registro, ingresar, salir, yo + decorador login_requerido
-│   ├── carreras.py   /api/carreras/
-│   ├── materias.py   /api/materias/
-│   ├── progreso.py   /api/progreso/ (GET y PUT)
-│   └── correlativas.py  (vacío, sin uso)
-└── database/
-    ├── esquema.sql   esquema base (materia, correlativas, requisito, requisito_global)
-    ├── migraciones/001_usuarios_carreras_progreso.sql
-    └── mapa.db       la base (no está en git)
+│   ├── __init__.py     registrar_rutas(app)
+│   ├── comun.py        error(), error_regla() (409), json_entrada() (exige JSON), carrera_pedida()
+│   ├── auth.py         /api/auth/*: registro, ingresar (429), salir, yo + login_requerido
+│   ├── carreras.py     /api/carreras/
+│   ├── materias.py     /api/materias/
+│   └── progreso.py     /api/progreso/: GET, POST vista-previa, PUT
+├── database/
+│   ├── esquema.sql     esquema completo v2 (para bases nuevas)
+│   ├── migraciones/    000 (esquema original, referencia), 001 (usuarios y carreras), 002 (código por carrera)
+│   └── mapa.db         la base (no está en git)
+└── tests/              pytest: reglas, API de progreso, login, migración, importador, admin (datos sintéticos)
 ```
 
 **Reparto de responsabilidades:**
 
 - Las rutas no escriben SQL: leen el pedido, llaman a `models.py` y arman la respuesta.
-- `models.py` lanza `ErrorValidacion` cuando un dato del cliente es inválido. `app.py` la convierte en `400 {"error": "..."}`.
+- `reglas.py` e `importador.py` son **puros** (sin Flask ni sqlite3): reciben datos y devuelven valores nuevos, así se prueban solos. `models.py` carga el plan y el progreso de la base, llama a `reglas.py` y escribe.
+- `reglas.ErrorValidacion` (formato) → `400 {"error"}`; `reglas.ErrorRegla` (regla de negocio) → `409 {"error", "codigo", ...}`.
+- Guardar progreso usa `BEGIN IMMEDIATE`: leer el progreso, aplicar las reglas y escribir es atómico aunque haya dos pedidos a la vez.
 - `db.obtener_db()` abre una conexión por pedido, con `PRAGMA foreign_keys = ON` y `row_factory = sqlite3.Row`. `db.cerrar_db` la cierra al terminar.
-- `app.py` expone `crear_app(config)` y una instancia `app`. `python app.py` levanta el servidor en el puerto 5000 con `debug=True`.
 
 **Sesión y seguridad:**
 
 - La sesión es la cookie firmada de Flask (`mapa_sesion`), HttpOnly y SameSite=Lax, y dura 30 días. Solo guarda `usuario_id`.
 - `ingresar` y `registro` limpian la sesión anterior antes de iniciar la nueva, para evitar la fijación de sesión.
-- Las contraseñas se guardan con `generate_password_hash` y se verifican con `check_password_hash` (`werkzeug.security`). El mínimo es 8 caracteres (`LARGO_MINIMO_CONTRASENA`) y el máximo, 512.
+- Las contraseñas se guardan con `generate_password_hash` y se verifican con `check_password_hash` (`werkzeug.security`). El mínimo es 8 caracteres y el máximo, 512.
 - El email se guarda en minúsculas y la columna es `UNIQUE COLLATE NOCASE`.
-- Si el email no existe o la contraseña es incorrecta, el mensaje es el mismo («El email o la contraseña no coinciden.»), para no revelar qué emails tienen cuenta.
+- Si el email no existe o la contraseña es incorrecta, el mensaje es el mismo («El email o la contraseña no coinciden.»), y con un email inexistente se verifica igual contra un hash falso, para no revelar por el tiempo de respuesta qué emails tienen cuenta.
+- **Límite de ingreso:** 5 fallos por email o 20 por IP en 15 minutos bloquean 15 minutos (429 con `Retry-After`). Con bloqueo vigente no se mira la contraseña.
 - CORS con `supports_credentials=True`, solo para los orígenes de `MAPA_CORS_ORIGINS`.
 - Todo lo que modifica datos exige `Content-Type: application/json`. Eso obliga al navegador a consultar antes al servidor (preflight de CORS), así otro sitio no puede mandar esos pedidos con la cookie del usuario. Junto con SameSite=Lax, es la protección contra CSRF.
+
+## Estructuras de datos y complejidad
+
+Cada TAD de [tad.md](tad.md) usa la estructura que mejor le sirve. La complejidad también está documentada en el encabezado de cada módulo. n = materias de la carrera (31 en LCC, como mucho unos cientos), e = correlativas.
+
+| TAD | Dónde | Estructura | Complejidad |
+|---|---|---|---|
+| PlanDeEstudios (§3) | `reglas.py` / `dominio/reglas.ts` | Diccionario (tabla hash) código → materia; código → lista ordenada de correlativas; y, precalculado al armar el plan, código → {requerida → (estado mínimo, origen)} | Buscar una materia: O(1). Armar el plan: O(n²) en el peor caso (`todas_restantes` pide todas las demás), una sola vez. `dependientesDe` es un BFS sobre el grafo invertido: O(n + e). |
+| Progreso (§4) | ídem | Diccionario código → estado; sin clave = pendiente | `faltantes` y `cumple`: O(r log r), con r = requeridas de la materia (se ordenan para que los mensajes sean estables). |
+| Vista previa y cascada (§4.3) | ídem | Copia del progreso + conjunto de los códigos pedidos | Cascada secuencial (D16): vueltas de O(n·r) hasta que no cae ninguna; como mucho n vueltas, O(n²·r) en el peor caso. Con los tamaños reales es instantáneo, y se prioriza que sea el algoritmo normativo del TAD. |
+| IntentosLogin (§5) | `limite_login.py` | Tabla `intento_login` con PK (`tipo`, `valor`): un diccionario persistente clave → (fallos, inicio de ventana, bloqueo) que sobrevive a reinicios | `verificar`, `registrar_fallo` y `registrar_exito` leen o escriben a lo sumo 2 claves por el índice de la PK: O(log n). `limpiar` recorre la tabla (O(n)), que queda chica porque se poda en cada ingreso. |
+| Huella de la migración 2 | `002_codigo_por_carrera.py` | Diccionario tabla → conteo + conjuntos de tuplas por **código** (materias, correlativas, requisitos, globales, progreso) | Armarla: O(n) con lecturas secuenciales. Compararla antes y después: O(n) esperado (igualdad de conjuntos con hash), sin depender de los ids nuevos. |
+| ImportadorPlan (§7) | `importador.py` | Índice código → primera fila (dict); grafo de correlativas como listas de adyacencia (dict de listas) | Leer y validar: O(n + e), con repetidos y correlativas inexistentes en O(1) esperado por consulta. Ciclos: componentes fuertemente conexas con **Tarjan** (iterativo), O(n + e); cada componente con más de una materia es un ciclo que se informa una vez, y el ciclo que se muestra se arma con un BFS dentro de la componente desde su menor código. |
+| Resumen (§4.6) | `dominio/notas.ts` | Recorrido de la lista de materias | O(n). |
+| Layout | `mapa/layout.ts` | Agrupa por fila (Map cuatrimestre → materias) y ordena cada fila | O(n log n). |
+
+Las reglas del back y del front se prueban con los mismos casos: `pruebas-compartidas/reglas.json` (y `planes.json`), que corren `tests/test_reglas.py` y `src/dominio/reglas.test.ts`.
 
 ## Front-end
 
 ```
 front-end/src/
-├── main.tsx          BrowserRouter > ProveedorTema > ProveedorAuth > App
-├── App.tsx           solo las rutas (/, /ingresar, /mapa, * → /)
-├── index.css         tokens de tema claro/oscuro + estilos globales (.hl, .btn, .topbar, .field, .chk)
-├── Mapa.css          estilos del grafo: tarjetas por estado, aristas, leyenda, zoom, etiquetas de fila
-├── vite-env.d.ts     tipo de VITE_API_URL
-├── types/Materia.ts  Materia, Estado ('pendiente' | 'regular' | 'aprobada'), Requisito, RequisitoGlobal
-├── api/              llamadas al backend
-│   ├── cliente.ts    API_URL, pedir() con credentials:'include', ErrorApi(status)
-│   ├── auth.ts       registrar, ingresar, salir, usuarioActual (401 → null)
-│   ├── materias.ts   obtenerCarreras, obtenerMaterias
-│   ├── progreso.ts   obtenerProgreso, guardarCambios
-│   └── tipos.ts      Usuario, Carrera, MateriaApi, ProgresoApi, CambioProgreso
-├── auth/             sesión
-│   ├── contexto.ts, useAuth.ts, ProveedorAuth.tsx   estado del usuario (pregunta /api/auth/yo al abrir)
-│   ├── RutaProtegida.tsx                           sin sesión → /ingresar (recuerda a dónde se iba)
-│   ├── FormularioIngreso.tsx                       login
-│   └── FormularioRegistro.tsx                      crear cuenta (email, ≥ 8 caracteres, confirmación)
-├── theme/            tema claro/oscuro
-│   ├── tema.ts       localStorage 'mapa-carrera:tema', data-theme en <html>
-│   ├── contexto.ts, useTema.ts, ProveedorTema.tsx  sigue al sistema hasta que el usuario elige
-│   └── BotonTema.tsx conmutador ☾ / ☀
-├── components/       piezas visuales compartidas
-│   ├── Marca.tsx, BarraSuperior.tsx, Resaltado.tsx, Campo.tsx, MenuUsuario.tsx
-│   └── TarjetaMateria.tsx  tarjeta de materia (la usan el grafo y la leyenda de la landing)
-├── pages/            una página por ruta, con su CSS
-│   ├── Landing.tsx + landing.css
-│   ├── Ingresar.tsx + auth.css        (/ingresar y /ingresar?modo=crear)
-│   └── MapaPagina.tsx + mapa-pagina.css
-├── notas/            progreso y carga de notas
-│   ├── useProgreso.ts      carga materias + progreso; guardar() optimista con vuelta atrás
-│   ├── nota.ts             reglas de la nota (entero 1–10), parsearNota()
-│   ├── resumen.ts          aprobadas, regulares, promedio (sin las "sin nota"), formato es-AR
-│   ├── borrador.ts         borrador del panel → cambios para el backend
-│   ├── PanelCargarNotas.tsx + FilaNota.tsx + panel-notas.css
-│   └── ModalNota.tsx + modal-nota.css
-└── mapa/             el grafo
-    ├── Grafo.tsx           <ReactFlow>, encuadre inicial, re-encuadre al abrir/cerrar el panel
-    ├── layout.ts           layout por cuatrimestre (ver abajo)
-    ├── codigoMateria.ts    parseo de R-xyz, etiquetas "1.º año, 1.º cuatrimestre", cuatrimestreDe()
-    ├── estados.ts          esCursable(), estadoVisual(), cumpleEstado() (funciones puras)
-    ├── aristas.ts          correlativas → edges (lisas/punteadas, con flecha)
-    ├── NodoMateria.tsx     nodo de materia (TarjetaMateria + handles)
-    ├── EtiquetaFila.tsx    nodo de etiqueta de fila
-    ├── nodeTypes.ts        registro de tipos de nodo
-    ├── AccionesContext.ts  aprobar / regularizar / estadoVisual para los nodos
-    ├── Leyenda.tsx, ControlesZoom.tsx
-    ├── requisitos.ts       texto de los requisitos especiales
-    └── tipos.ts            EstadoVisual, Acciones, MateriaNode, EtiquetaFilaNode, NodoMapa
+├── main.tsx            BrowserRouter > ProveedorTema > ProveedorSesion > App; importa estilos.css
+├── App.tsx             solo las rutas (/, /ingresar, /mapa, * → /)
+├── estilos.css         el único archivo de estilos: Tailwind, tokens, tema oscuro y clases de componente
+├── api.ts              cliente de la API: pedir() con credentials:'include', ErrorApi(status, cuerpo), endpoints y tipos
+├── sesion.tsx          ProveedorSesion, useSesion, RutaProtegida (sin sesión → /ingresar, recuerda a dónde se iba)
+├── tema.tsx            ProveedorTema, useTema, BotonTema (☾ / ☀)
+├── ui.tsx              Marca, Resaltado, Campo (+ clases de formulario), MenuUsuario, BarraSuperior
+├── vite-env.d.ts       tipo de VITE_API_URL
+├── dominio/            lógica pura (con pruebas de Vitest al lado)
+│   ├── tipos.ts        Estado, Materia, Requisito, Faltante, Afectada, Cambio, EstadoVisual…
+│   ├── reglas.ts       espejo de reglas.py: armarPlan, faltantes, cumple, mensaje, estadoVisual, previsualizar
+│   ├── notas.ts        nota (entero 1–10), borrador del panel → cambios, resumen y promedio
+│   └── codigos.ts      parseo de R-xyz, etiquetas «1.º año, 1.º cuatrimestre», cuatrimestreDe()
+├── mapa/               el grafo
+│   ├── Grafo.tsx       <ReactFlow>, encuadre, zoom, etiquetas de fila y Leyenda
+│   ├── NodoMateria.tsx TarjetaMateria (también la usa la landing) y el nodo con sus puntos de conexión
+│   └── layout.ts       layout por cuatrimestre y aristas (lisas/punteadas)
+├── notas/              progreso y carga de notas
+│   ├── useProgreso.ts  carga plan + progreso; guardar(cambios, cascadaConfirmada?) optimista con vuelta atrás; previsualizar()
+│   ├── PanelNotas.tsx  panel «Cargar notas»: selector de estado, nota, cascada en vivo
+│   └── Modales.tsx     ModalNota («¿Qué nota sacaste?») y ModalCascada
+└── paginas/            una página por ruta
+    ├── Landing.tsx
+    ├── Ingresar.tsx    /ingresar y /ingresar?modo=crear (muestra el 429)
+    └── MapaPagina.tsx  /mapa
 ```
 
-`src/assets/` (`hero.png`, `react.svg`, `vite.svg`) quedó del template de Vite y no se usa.
+Pruebas: `src/dominio/*.test.ts` (Vitest) y `e2e/` (Playwright, con una API falsa con estado en `e2e/api-falsa.ts` que usa el espejo de reglas).
 
 ### Layout por cuatrimestre (`mapa/layout.ts`)
 
@@ -126,38 +137,37 @@ front-end/src/
 2. Cada materia va a la fila de su cuatrimestre absoluto. Si el código no sigue el patrón, se usa el `cuatrimestre` del backend; si tampoco hay, va a la fila final «Sin cuatrimestre». Las anomalías se avisan con `console.warn`.
 3. Dentro de la fila, las materias se ordenan por número y la fila se centra en x = 0.
 4. Medidas:
-   - Tarjeta de 200 × 260 (`ANCHO_NODO` y `ALTO_NODO`). Tienen que coincidir con `--mapa-nodo-ancho` y `--mapa-nodo-alto` de `index.css`.
+   - Tarjeta de 200 × 260 (`ANCHO_NODO` y `ALTO_NODO`). Tienen que coincidir con `--mapa-nodo-ancho` y `--mapa-nodo-alto` de `estilos.css`.
    - 70 px entre tarjetas de una fila y 130 px entre filas.
 5. Cada fila lleva un nodo `etiquetaFila` alineado a la izquierda de la fila más ancha: 260 px de ancho, a 50 px de la primera tarjeta. No se puede arrastrar ni seleccionar.
 6. Al abrir `/mapa` se encuadran las 3 primeras filas (`FILAS_INICIALES`). El botón ⊡ muestra el mapa completo. La rueda del mouse desplaza el mapa (`panOnScroll`); el zoom se hace con los botones + y −. Las tarjetas no se pueden arrastrar.
 
 ### Estados de una materia
 
-| Estado guardado (`Materia.aprobada`) | Estado visual (`estadoVisual`) |
+| Estado guardado | Estado visual (`estadoVisual`) |
 |---|---|
-| `pendiente` | `cursable` si cumple las correlativas y los requisitos; si no, `bloqueada` |
+| `pendiente` (sin fila) | `cursable` si cumple las correlativas y los requisitos; si no, `bloqueada` |
 | `regular` | `regular` (o `bloqueada` si dejó de cumplir requisitos) |
 | `aprobada` (+ `nota` 1–10 o `null`) | `aprobada` (o `bloqueada` si dejó de cumplir requisitos) |
 
-`esCursable` (en `mapa/estados.ts`) es la misma lógica que antes estaba en `App.tsx`:
+Una materia **cumple** cuando cada requerida tiene al menos su estado mínimo:
 
-- Correlativas simples: cada una tiene que estar regular o aprobada.
+- Correlativas simples: regular o aprobada.
 - Requisito especial: `todas_hasta_cuatrimestre` o `todas_restantes`, con su estado mínimo.
 - Requisitos globales: por ejemplo, Inglés aprobado desde el 7.º cuatrimestre.
 
 **Acciones en `/mapa`:**
 
-- **Aprobar**, en una tarjeta cursable, abre el modal de nota.
-- **Regularizar** guarda al instante y no pisa una materia aprobada.
-- **Panel «Cargar notas»:** edita un borrador. Una nota de 1 a 10 o «Sin nota» marca la materia como aprobada. Si se vacía una aprobada, vuelve a regular. Al apretar Guardar se manda todo junto. Una fila se habilita cuando la materia es cursable contando lo ya cargado en el borrador.
-- `useProgreso.guardar()` actualiza la pantalla en el momento. Si el backend rechaza el cambio, vuelve atrás y muestra el error. Si responde 401, olvida la sesión y el usuario termina en `/ingresar`.
+- **Aprobar**, en una tarjeta cursable, abre el modal de nota. **Regularizar** guarda al instante y no pisa una materia aprobada. Si el back responde 409, se muestra su mensaje.
+- **Panel «Cargar notas»:** edita un borrador con un selector Pendiente / Regular / Aprobada por fila (la nota y «Sin nota» solo con Aprobada). Una fila se habilita si la materia es cursable con lo cargado en el borrador o si ya estaba regular o aprobada. Con el espejo de reglas, el panel marca en vivo las filas que caerían en cascada («Vuelve a pendiente»).
+- **Guardar** pide la vista previa al back. Si hay errores, los muestra y no guarda. Si hay materias afectadas, abre el **aviso de cascada** (código, nombre y motivo): Confirmar manda el PUT con `cascadaConfirmada`; Cancelar vuelve al panel sin perder el borrador. Si el back responde `cascada_desactualizada`, el aviso se vuelve a mostrar con la lista nueva.
+- `useProgreso.guardar()` actualiza la pantalla en el momento. Si el back rechaza el cambio, vuelve atrás y muestra el error. Si responde 401, olvida la sesión y el usuario termina en `/ingresar`.
 
-### Temas y resaltador
+### Estilos, temas y resaltador
 
-- **Tokens:** `index.css` tiene los tokens de `bocetos-v3-oscuro/tokens.css`. Los de claro van en `:root`; los de oscuro, en `[data-theme="dark"]` y en `@media (prefers-color-scheme: dark)` cuando no hay `data-theme="light"`.
-- **Elección del tema:** sin elección, manda el sistema. Con el conmutador se guarda `light` o `dark` en `localStorage` (`mapa-carrera:tema`). Un script en `index.html` lo aplica antes de pintar la página, para que no parpadee.
-- **Resaltador** (`.hl`, `.hl--azul`, `.hl--violeta`, `.hl--block`, `.hl-link`):
-  - Es un pseudo-elemento rectangular semitransparente.
-  - Va rotado entre −1,4° y 1,1°, con `clip-path` de punta chata y sin bordes redondeados.
-  - Los botones `.btn--primary` y `.btn--secondary` usan el mismo gesto.
-- **Estados de las tarjetas:** `Mapa.css` toma sus colores de los tokens `--estado-*`, así cambian solos con el tema.
+- **Tailwind CSS v4** con `@tailwindcss/vite`, **sin Preflight** (D9: al evaluarlo cambiaba todas las capturas). `src/estilos.css` es el único archivo de estilos; el resto son utilidades en los `.tsx`, ordenadas por `prettier-plugin-tailwindcss`.
+- **Tokens:** los `--color-*` van en `@theme static` (generan `bg-superficie`, `text-texto`, `border-borde`…); los `--estado-*`, `--mapa-*` y sombras entran como alias en `@theme inline` (`bg-estado-aprobada-fondo`, `shadow-card`…). En los `.tsx` no hay colores sueltos.
+- **Capas:** `theme, base, components, utilities`. En `base`, los valores de `:root`, el tema oscuro, los estilos globales y el CSS de React Flow. En `components`, solo lo que no se expresa bien con utilidades: las variables de React Flow, las variables de cada estado de la tarjeta (`.nodo-materia--{estado}`), las rayas de «regular», el resaltador (`.hl*`) y los botones (`.btn*`), que usan pseudo-elementos con `clip-path`.
+- **Elección del tema:** sin elección, manda `prefers-color-scheme`. Con el conmutador se guarda `light` o `dark` en `localStorage` (`mapa-carrera:tema`) y se pone `data-theme` en `<html>`; los valores oscuros se pisan en `[data-theme='dark']` y en la media query cuando no hay `data-theme='light'`. Un script en `index.html` lo aplica antes de pintar, para que no parpadee.
+- **Resaltador** (`.hl`, `.hl--azul`, `.hl--violeta`, `.hl--block`, `.hl-link`): pseudo-elemento rectangular semitransparente, rotado entre −1,4° y 1,1°, con `clip-path` de punta chata. Los botones `.btn--primary` y `.btn--secondary` usan el mismo gesto.
+- **Capturas de referencia:** `e2e/visual.spec.ts` compara 12 capturas (landing, ingresar, crear cuenta, mapa, mapa con panel y con modal, en claro y oscuro). La migración a Tailwind se hizo archivo por archivo con las capturas idénticas píxel a píxel.

@@ -22,17 +22,24 @@ Los bocetos de referencia son `bocetos-v3-oscuro/`: `landing.html`, `ingresar.ht
 | Mapa | 3 filas de ejemplo, tarjetas sin requisitos | Plan real (31 materias, 10 filas) con etiqueta por fila y los textos de requisitos en las tarjetas | Datos reales y el cambio del grafo por cuatrimestre. |
 | Mapa | Zoom fijo de 0,74 con el panel | Al entrar se encuadran las 3 primeras filas; ⊡ muestra el mapa completo; se re-encuadra al abrir o cerrar el panel | React Flow en vez de un escenario estático. |
 | Mapa | Sin crédito | Crédito discreto de React Flow arriba a la derecha | Licencia de la librería. |
-| Panel | Todas las filas editables | Las materias bloqueadas no se pueden editar hasta que el borrador las habilite; si se vacía una aprobada, vuelve a regular | Coherencia con las correlativas. |
+| Panel | Nota y «Sin nota» por fila | Cada fila suma un selector **Pendiente / Regular / Aprobada** (la nota y «Sin nota» solo con Aprobada). Una materia bloqueada que estaba pendiente no se puede editar hasta que el borrador la habilite; las regulares o aprobadas siempre, para poder bajarlas. Las filas que caerían en cascada se marcan «Vuelve a pendiente» | Coherencia con las correlativas y la cascada (v4). |
+| Panel | Guardar directo | Si el cambio baja otras materias, antes de guardar aparece el aviso de cascada con la lista y el motivo | No perder progreso sin avisar (v4). |
 | Resumen | «Promedio 7,8 (ejemplo)» | Promedio real con hasta 2 decimales, o «—» si no hay notas | Datos reales. |
 | Filtro SVG `hl-noise` | Definido en los HTML | No incluido | Ningún CSS del boceto lo usa. |
 
 ## Pendientes conocidos
 
-- **Correlativas en el back:** el backend valida estado y nota, pero no las correlativas ni los requisitos. Esa regla vive solo en el front (`mapa/estados.ts`), así que con la API directa se puede aprobar una materia bloqueada.
-- **Quitar una aprobación:** si en el panel se desaprueba una materia, no se revisan las que dependen de ella. Pueden quedar aprobadas aunque ya no cumplan.
-- **Volver a pendiente:** la pantalla no tiene forma de llevar una materia a pendiente. La API lo permite con `estado: "pendiente"`.
-- **Intentos de login:** no hay límite de intentos (rate limiting).
-- **Códigos repetidos entre carreras:** `materia.codigo` es único en toda la base, así que dos carreras no pueden compartir códigos. Para sumar otra carrera con códigos repetidos hay que cambiar la clave de `materia`.
+- **Importar planes desde la web:** en v4 se importa solo por comando (`importar_plan.py`, decisión D14). Los endpoints `/api/planes/*` y la pantalla `/admin/planes` están diseñados en la especificación (§6.4) pero no implementados; `usuario.es_admin` y `admin.py` quedan listos para eso.
+- **Preflight de Tailwind:** sigue apagado (D9). Al evaluarlo al final de la migración, activarlo cambiaba las 12 capturas de referencia (márgenes de títulos y párrafos, botones e inputs, y la altura de la landing), así que activarlo sería un rediseño aparte.
+- **Límite de ingreso detrás de un proxy:** la IP sale de `request.remote_addr`. Si se publica detrás de un proxy inverso, todas las personas compartirían la IP del proxy; habría que configurar `ProxyFix` con la cantidad de proxies de confianza.
 - **Leyenda:** en `/mapa`, la leyenda flotante tapa en parte la etiqueta de la tercera fila.
 - **Nombres de las filas:** el panel agrupa por cuatrimestre absoluto («3.º cuatrimestre», como el boceto), mientras que el mapa rotula por año y cuatrimestre («2.º año, 1.º cuatrimestre»). Son la misma fila con dos nombres; convendría unificarlos.
-- **Archivos sin uso:** `back-end/routes/correlativas.py` está vacío. `front-end/src/assets/` (`hero.png`, `react.svg`, `vite.svg`) quedó del template de Vite.
+
+### Resueltos en v4
+
+- Las correlativas y los requisitos se validan en el back (`reglas.py`, 409), no solo en el front.
+- Quitar una aprobación revisa las materias que dependen de ella (cascada con aviso).
+- El panel permite volver una materia a pendiente.
+- Hay límite de intentos de ingreso (429).
+- El código de materia es único por carrera, no en toda la base.
+- Se borraron `back-end/routes/correlativas.py`, `back-end/src/back_end/` y `front-end/src/assets/`.

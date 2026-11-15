@@ -11,14 +11,56 @@
 
 ```
 cd back-end
-pip install -r requirements.txt     # o: uv sync
-python app.py                       # http://localhost:5000
+uv sync                             # o: pip install -r requirements.txt (+ pytest y ruff para desarrollo)
+uv run python app.py                # http://localhost:5000
 ```
 
 **Al arrancar:**
 
-- Migra la base si hace falta, con un respaldo previo (ver [base-de-datos.md](base-de-datos.md#migración)). Para migrar sin levantar el servidor: `python migrar.py`.
+- Migra la base si hace falta, con un respaldo previo (ver [base-de-datos.md](base-de-datos.md#versiones-y-migraciones)).
 - Corre con `debug=True`, que es solo para desarrollo.
+
+> Para probar algo que escribe en la base, usá una **copia**: `MAPA_DB_PATH=/tmp/copia.db uv run python app.py`, o `--base /tmp/copia.db` en los comandos de abajo. Sin eso, todo usa `database/mapa.db`.
+
+### Pruebas y lint (back)
+
+```
+cd back-end
+uv run pytest              # pruebas (tests/; usan bases temporales con datos sintéticos)
+uv run ruff check .        # lint
+uv run ruff format .       # formato
+```
+
+### Migrar la base
+
+```
+uv run python migrar.py --simular [--base RUTA]   # prueba sobre una copia temporal y la borra; no toca la base
+uv run python migrar.py [--base RUTA]             # migra de verdad (con respaldo previo)
+```
+
+Los dos informan la versión, la ruta del respaldo y los conteos de cada tabla antes y después. Con la base ya en la última versión no hacen nada. Si un chequeo previo falla, se informa cada caso y la base no cambia (código de salida 1). Detalle en [base-de-datos.md](base-de-datos.md#migración-2-002_codigo_por_carrerapy).
+
+### Importar un plan
+
+Desde `back-end/`, con un CSV en el formato de [`docs/plantilla-plan.csv`](plantilla-plan.csv) (guía en [plantilla-plan.md](plantilla-plan.md)):
+
+```
+uv run python importar_plan.py ARCHIVO.csv --carrera LCC --nombre "Licenciatura en Ciencias de la Computación" --plan "TO 2024" [--modo crear|actualizar] [--validar] [--base RUTA]
+```
+
+- `--modo crear` (por defecto) crea una carrera nueva; `actualizar` reemplaza el plan de una existente (y su nombre y plan). En `actualizar` informa cuántas materias son nuevas, cuántas cambiaron, cuáles sobran (están en la base pero no en el archivo: se conservan, no se borran) y cuántos usuarios quedarían con inconsistencias. El progreso de los usuarios no se toca.
+- `--validar` solo imprime el informe, sin escribir.
+- Salida: los errores (uno por línea, con su fila), los avisos y el resumen. Código de salida: `0` importado (o válido con `--validar`); `1` el archivo o la carrera tienen errores; `2` uso incorrecto (falta un argumento, no existe el archivo o la base, o la base no está en la versión 2).
+- Antes de escribir hace un respaldo de la base; escribe todo en una transacción (todo o nada).
+
+### Administradores
+
+```
+uv run python admin.py hacer-admin EMAIL [--base RUTA]
+uv run python admin.py quitar-admin EMAIL [--base RUTA]
+```
+
+Si no hay una cuenta con ese email, dice «No hay una cuenta con ese email.» y sale con código 1. En v4 `es_admin` todavía no habilita nada en la API: queda listo para cuando haya endpoints de planes.
 
 ### Variables de entorno (back)
 
@@ -31,6 +73,10 @@ Todas son opcionales; los valores por defecto sirven para desarrollo local (`con
 | `MAPA_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Orígenes del front habilitados (separados por coma). |
 | `MAPA_COOKIE_SECURE` | sin definir | `1` = la cookie viaja solo por HTTPS (producción). |
 | `MAPA_CARRERA_DEFECTO` | `LCC` | Carrera por defecto de la API y de la migración. |
+| `MAPA_LOGIN_MAX_FALLOS_EMAIL` | `5` | Fallos de ingreso por email antes del bloqueo. |
+| `MAPA_LOGIN_MAX_FALLOS_IP` | `20` | Fallos de ingreso por IP antes del bloqueo. |
+| `MAPA_LOGIN_VENTANA_SEG` | `900` | Ventana en la que se cuentan los fallos. |
+| `MAPA_LOGIN_BLOQUEO_SEG` | `900` | Duración del bloqueo. |
 
 `back-end/instance/` está en `.gitignore`: la clave no se sube.
 
@@ -42,7 +88,14 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # tsc -b && vite build
 npm run lint       # eslint
+npm run format     # prettier (ordena también las clases de Tailwind)
+npm test           # vitest: dominio (reglas, notas, códigos)
+npm run test:visual  # playwright: capturas en claro y oscuro, cascada, ingreso y tema
 ```
+
+`npm run test:visual` levanta Vite en el puerto 5199 con una API falsa (`e2e/api-falsa.ts`): no hace falta el back. La primera vez: `npx playwright install chromium`. Las capturas de referencia están en `e2e/visual.spec.ts-snapshots/`; si un cambio visual es a propósito, se regeneran con `npx playwright test --update-snapshots`.
+
+**Estilos:** Tailwind CSS v4 con el plugin de Vite, sin Preflight. Todo está en `src/estilos.css` (tokens, tema oscuro y las pocas clases de componente); el resto son utilidades en los `.tsx`. No uses colores sueltos (`#…`) en los `.tsx`: usá los tokens (`bg-superficie`, `text-texto`, `border-borde`, …).
 
 ### Variables de entorno (front)
 
@@ -60,12 +113,15 @@ Regla práctica: usá el mismo nombre de host en la URL del front y en `VITE_API
 
 ## Dependencias
 
-| Dónde | Paquete | Cambio (9/11/2026) |
+| Dónde | Paquete | Para qué |
 |---|---|---|
-| front | `react-router` `^8.5.1` | Entró (rutas). |
-| front | `@dagrejs/dagre` | Salió (layout por cuatrimestre propio). |
-| front | `@xyflow/react`, `react`, `react-dom` | Sin cambios. |
-| back | Flask, flask-cors, Werkzeug, etc. | Sin cambios (`requirements.txt` y `pyproject.toml` intactos). |
+| front | `react`, `react-dom`, `react-router`, `@xyflow/react` | App, rutas y grafo. |
+| front (dev) | `tailwindcss`, `@tailwindcss/vite` | Estilos (v4). |
+| front (dev) | `vitest`, `jsdom`, `@testing-library/*` | Pruebas del dominio. |
+| front (dev) | `@playwright/test` | Capturas y pruebas de punta a punta. |
+| front (dev) | `prettier`, `prettier-plugin-tailwindcss` | Formato. |
+| back | Flask, flask-cors, Werkzeug (y sus dependencias fijas) | API. Sin cambios en v4. |
+| back (dev) | `pytest`, `ruff` | Pruebas y lint (grupo `dev` de `pyproject.toml`). |
 
 ## Prueba manual rápida
 
@@ -73,5 +129,6 @@ Regla práctica: usá el mismo nombre de host en la URL del front y en `VITE_API
 2. Crear una cuenta (`/ingresar?modo=crear`). Tiene que llevar a `/mapa` con «Aprobadas 0 de 31 · Promedio —».
 3. Regularizar una materia, aprobar otra con nota y otra «sin nota». Recargar: el progreso tiene que seguir ahí.
 4. Probar una nota fuera de 1–10: el modal la rechaza, y el backend también (400).
-5. Cambiar el tema y recargar: el tema se mantiene.
-6. Avatar → **Salir**, y volver a `/mapa`: tiene que redirigir.
+5. En «Cargar notas», poner en Pendiente una materia de la que dependen otras: el panel marca «Vuelve a pendiente» y al guardar aparece el aviso de cascada.
+6. Cambiar el tema y recargar: el tema se mantiene.
+7. Avatar → **Salir**, y volver a `/mapa`: tiene que redirigir.
