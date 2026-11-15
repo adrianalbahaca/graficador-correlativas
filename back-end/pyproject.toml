@@ -2,7 +2,6 @@
 name = "back-end"
 version = "0.1.0"
 description = "API de Mapa de Carrera (Flask + SQLite)"
-readme = "README.md"
 authors = [
     { name = "Adrian Albahaca", email = "adrian.albahaca@gmail.com" }
 ]
@@ -18,12 +17,9 @@ dependencies = [
     "werkzeug==3.1.9",
 ]
 
-[project.scripts]
-back-end = "back_end:main"
-
-[build-system]
-requires = ["uv_build>=0.13.7,<0.14.0"]
-build-backend = "uv_build"
+[tool.uv]
+# No es un paquete instalable: se corre con `uv run python app.py` desde back-end/.
+package = false
 
 [dependency-groups]
 dev = [
