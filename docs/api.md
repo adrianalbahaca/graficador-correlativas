@@ -91,7 +91,10 @@ sequenceDiagram
 
 ### `GET /api/carreras/`
 
-- **200:** `[{"id": 1, "codigo": "LCC", "nombre": "Licenciatura en Ciencias de la Computación", "plan": "TO 2024"}]`
+Público (sin sesión). Todas las carreras, ordenadas por `codigo` (distingue mayúsculas). `porDefecto` es `true` solo en la de `MAPA_CARRERA_DEFECTO` (LCC si no se define); si esa no existe, todas tienen `false` (paquete E, D22).
+
+- **200:** `[{"id": 2, "codigo": "IE", "nombre": "Ingeniería Eléctrica", "plan": "2014", "porDefecto": false}, {"id": 1, "codigo": "LCC", "nombre": "Licenciatura en Ciencias de la Computación", "plan": "TO 2024", "porDefecto": true}]`
+- Sin carreras: **200** `[]` (no es un error).
 
 ### `GET /api/materias/?carrera=LCC`
 
