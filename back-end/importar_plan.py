@@ -3,12 +3,15 @@ importar_plan.py: importa (o solo valida) un plan de estudios desde un CSV.
 
 Uso, desde back-end/:
     python importar_plan.py ARCHIVO.csv --carrera LCC \
-        --nombre "Licenciatura en Ciencias de la Computación" --plan "TO 2024" \
+        [--nombre "Licenciatura en Ciencias de la Computación" --plan "TO 2024"] \
         [--modo crear|actualizar] [--validar] [--base RUTA]
 
-- `--modo` por defecto `crear` (la carrera no tiene que existir); `actualizar`
-  exige que exista, actualiza nombre y cuatrimestre, reemplaza correlativas,
-  requisitos y globales, y nunca borra materias ni progreso.
+- `--modo` por defecto `crear` (la carrera no tiene que existir; `--nombre` y
+  `--plan` son obligatorios). `actualizar` exige que exista y solo toca las
+  materias: actualiza su nombre y cuatrimestre, reemplaza correlativas,
+  requisitos y globales, y nunca borra materias ni progreso. El nombre y el plan
+  de la carrera quedan como estaban: `--nombre`/`--plan` se pueden omitir y, si
+  vienen, no se usan.
 - `--validar` solo imprime el informe: no escribe nada.
 - `--base` apunta a otra base (por defecto MAPA_DB_PATH o database/mapa.db).
 
@@ -67,8 +70,8 @@ def main(argv=None) -> int:
     p = _Parser(description="Importa un plan de estudios desde un CSV.")
     p.add_argument("archivo", type=Path)
     p.add_argument("--carrera", required=True, help="código de la carrera (p. ej. LCC)")
-    p.add_argument("--nombre", required=True, help="nombre de la carrera")
-    p.add_argument("--plan", required=True, help="plan (p. ej. TO 2024)")
+    p.add_argument("--nombre", help="nombre de la carrera (obligatorio con --modo crear)")
+    p.add_argument("--plan", help="plan, p. ej. TO 2024 (obligatorio con --modo crear)")
     p.add_argument("--modo", choices=importador.MODOS, default="crear")
     p.add_argument("--validar", action="store_true", help="solo validar, sin escribir")
     p.add_argument("--base", type=Path, default=Config.DB_PATH, help="ruta de la base")

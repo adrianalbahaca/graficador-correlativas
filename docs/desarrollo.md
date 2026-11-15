@@ -45,10 +45,10 @@ Los dos informan la versión, la ruta del respaldo y los conteos de cada tabla a
 Desde `back-end/`, con un CSV en el formato de [`docs/plantilla-plan.csv`](plantilla-plan.csv) (guía en [plantilla-plan.md](plantilla-plan.md)):
 
 ```
-uv run python importar_plan.py ARCHIVO.csv --carrera LCC --nombre "Licenciatura en Ciencias de la Computación" --plan "TO 2024" [--modo crear|actualizar] [--validar] [--base RUTA]
+uv run python importar_plan.py ARCHIVO.csv --carrera LCC [--nombre "Licenciatura en Ciencias de la Computación" --plan "TO 2024"] [--modo crear|actualizar] [--validar] [--base RUTA]
 ```
 
-- `--modo crear` (por defecto) crea una carrera nueva; `actualizar` reemplaza el plan de una existente (y su nombre y plan). En `actualizar` informa cuántas materias son nuevas, cuántas cambiaron, cuáles sobran (están en la base pero no en el archivo: se conservan, no se borran) y cuántos usuarios quedarían con inconsistencias. El progreso de los usuarios no se toca.
+- `--modo crear` (por defecto) crea una carrera nueva y necesita `--nombre` y `--plan`; `actualizar` reemplaza las materias de una existente y no toca su nombre ni su plan (`--nombre`/`--plan` se pueden omitir y, si vienen, no se usan). En `actualizar` informa cuántas materias son nuevas, cuántas cambiaron, cuáles sobran (están en la base pero no en el archivo: se conservan, no se borran) y cuántos usuarios quedarían con inconsistencias. El progreso de los usuarios no se toca.
 - `--validar` solo imprime el informe, sin escribir.
 - Salida: los errores (uno por línea, con su fila), los avisos y el resumen. Código de salida: `0` importado (o válido con `--validar`); `1` el archivo o la carrera tienen errores; `2` uso incorrecto (falta un argumento, no existe el archivo o la base, o la base no está en la versión 2).
 - Antes de escribir hace un respaldo de la base; escribe todo en una transacción (todo o nada).

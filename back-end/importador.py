@@ -57,11 +57,14 @@ MODOS = ("crear", "actualizar")
 
 @dataclass(frozen=True)
 class DatosCarrera:
-    """Código, nombre y plan de la carrera que se importa (no van en el CSV)."""
+    """
+    Código, nombre y plan de la carrera que se importa (no van en el CSV).
+    Nombre y plan solo se usan en modo `crear`; en `actualizar` pueden ser None.
+    """
 
     codigo: str
-    nombre: str
-    plan: str
+    nombre: str | None = None
+    plan: str | None = None
 
 
 @dataclass
@@ -549,9 +552,10 @@ def validar_carrera(datos: DatosCarrera, modo: str, base: EstadoBase) -> list[st
             "El código de la carrera tiene que tener de 1 a 20 letras mayúsculas, "
             "números o guiones."
         )
-    if not (isinstance(datos.nombre, str) and datos.nombre.strip()):
+    # Nombre y plan solo se usan al crear: `actualizar` nunca los toca (CA-81).
+    if modo == "crear" and not (isinstance(datos.nombre, str) and datos.nombre.strip()):
         errores.append("Falta el nombre de la carrera.")
-    if not (isinstance(datos.plan, str) and datos.plan.strip()):
+    if modo == "crear" and not (isinstance(datos.plan, str) and datos.plan.strip()):
         errores.append("Falta el plan de la carrera.")
     if modo == "crear" and base.carrera_existe:
         errores.append(f"La carrera {codigo} ya existe.")

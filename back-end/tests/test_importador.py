@@ -557,3 +557,53 @@ def test_estado_base_coincide_con_el_tad(base_lcc):
     assert base.materias["R-111"].usuarios_con_progreso == 2
     assert nada == EstadoBase(False)
     assert nada.materias == {} and nada.progresos == {}
+
+
+# --- actualizar solo toca materias (CA-81, D11) -----------------------------------------
+
+
+def carrera_guardada(ruta: Path, codigo: str):
+    with closing(sqlite3.connect(ruta)) as con:
+        return con.execute(
+            "SELECT id, nombre, plan FROM carrera WHERE codigo = ?", (codigo,)
+        ).fetchone()
+
+
+def test_ca81_actualizar_no_cambia_nombre_ni_plan_de_la_carrera(base_lcc):
+    antes = carrera_guardada(base_lcc, "LCC")
+    otra = DatosCarrera("LCC", "Otro nombre", "Otro plan")
+    models.importar_plan(base_lcc, archivo("lcc.csv"), otra, "actualizar")
+    assert carrera_guardada(base_lcc, "LCC") == antes
+    models.importar_plan(base_lcc, archivo("lcc.csv"), DatosCarrera("LCC"), "actualizar")
+    assert carrera_guardada(base_lcc, "LCC") == antes
+
+
+def test_nombre_y_plan_solo_se_exigen_al_crear():
+    sin = DatosCarrera("PRU", "", None)
+    assert importador.validar_carrera(sin, "actualizar", EstadoBase(True)) == []
+    assert importador.validar_carrera(sin, "crear", EstadoBase(False)) == [
+        "Falta el nombre de la carrera.",
+        "Falta el plan de la carrera.",
+    ]
+
+
+def test_comando_actualizar_sin_nombre_ni_plan(base_lcc, capsys):
+    antes = carrera_guardada(base_lcc, "LCC")
+    argv = [str(RAIZ / "lcc.csv"), "--carrera", "LCC", "--modo", "actualizar"]
+    assert comando.main([*argv, "--validar", "--base", str(base_lcc)]) == 0
+    assert comando.main([*argv, "--base", str(base_lcc)]) == 0
+    assert "Listo: carrera LCC importada." in capsys.readouterr().out
+    otros = ["--nombre", "Otro", "--plan", "Otro"]
+    assert comando.main([*argv, *otros, "--base", str(base_lcc)]) == 0
+    assert carrera_guardada(base_lcc, "LCC") == antes
+
+
+def test_comando_crear_sin_nombre_ni_plan_da_error(base_lcc, capsys):
+    argv = [str(PLANES / "plantilla.csv"), "--carrera", "PRU", "--base", str(base_lcc)]
+    assert comando.main(argv) == 1
+    salida = capsys.readouterr().out
+    assert "Falta el nombre de la carrera." in salida
+    assert "Falta el plan de la carrera." in salida
+    assert carrera_guardada(base_lcc, "PRU") is None
+    assert comando.main([*argv, "--plan", "P", "--validar"]) == 1
+    assert "Falta el nombre de la carrera." in capsys.readouterr().out

@@ -31,7 +31,7 @@ uv run python app.py              # http://localhost:5000
 uv run pytest                     # pruebas
 ```
 
-Al arrancar, `app.py` migra la base solo si hace falta (sin borrar nada) y antes deja una copia de seguridad al lado (`database/mapa.db.respaldo-...`). También se puede migrar a mano, y probar antes sobre una copia: `python migrar.py --simular`. Los planes se cargan con `python importar_plan.py ARCHIVO.csv --carrera … --nombre … --plan …` (ver [desarrollo](docs/desarrollo.md#importar-un-plan) y la [plantilla](docs/plantilla-plan.md)).
+Al arrancar, `app.py` migra la base solo si hace falta (sin borrar nada) y antes deja una copia de seguridad al lado (`database/mapa.db.respaldo-...`). También se puede migrar a mano, y probar antes sobre una copia: `python migrar.py --simular`. Los planes se cargan con `python importar_plan.py ARCHIVO.csv --carrera … --nombre … --plan …` (en `--modo actualizar` alcanza con `--carrera`) (ver [desarrollo](docs/desarrollo.md#importar-un-plan) y la [plantilla](docs/plantilla-plan.md)).
 
 Variables de entorno opcionales: `MAPA_SECRET_KEY` (si no está, se genera una y se guarda en `back-end/instance/secret_key`), `MAPA_DB_PATH`, `MAPA_CORS_ORIGINS`, `MAPA_COOKIE_SECURE=1` (solo HTTPS), `MAPA_CARRERA_DEFECTO` (por defecto `LCC`) y los límites de ingreso `MAPA_LOGIN_*`.
 

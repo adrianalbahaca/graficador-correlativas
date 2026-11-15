@@ -381,10 +381,6 @@ def _escribir_plan(con, plan, modo, despues_de_materias=None) -> int:
             "SELECT id FROM carrera WHERE codigo = ?", (datos.codigo,)
         ).fetchone()[0]
         con.execute(
-            "UPDATE carrera SET nombre = ?, plan = ? WHERE id = ?",
-            (datos.nombre.strip(), datos.plan.strip(), carrera_id),
-        )
-        con.execute(
             "DELETE FROM correlativas WHERE materia_id IN "
             "(SELECT id FROM materia WHERE carrera_id = ?)",
             (carrera_id,),

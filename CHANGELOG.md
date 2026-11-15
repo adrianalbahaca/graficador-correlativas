@@ -26,7 +26,7 @@ Rama `v4`. Contrato: [idea](docs/idea.md), [especificación](docs/especificacion
 
 - **Migración 2** (`database/migraciones/002_codigo_por_carrera.py`): `materia` gana `id` propio y el código pasa a ser único por carrera; todo apunta a `materia(id)`; `requisito_global` gana `carrera_id`; `usuario` gana `es_admin`. Tiene chequeos previos, huella antes y después, `foreign_key_check`, `integrity_check` y rollback; deja un respaldo antes. `esquema.sql` es ahora el esquema v2 completo y el original quedó en `migraciones/000_esquema_original.sql`.
 - `migrar.py --simular` prueba la migración sobre una copia temporal; `--base` apunta a otra base.
-- `importador.py` (puro) lee y valida un plan en CSV, con los mensajes del TAD §7.3 y detección de ciclos (Tarjan). `importar_plan.py` lo importa (`--modo crear|actualizar`, `--validar`, `--base`), con respaldo y en una transacción. En `actualizar` también actualiza el nombre y el plan de la carrera.
+- `importador.py` (puro) lee y valida un plan en CSV, con los mensajes del TAD §7.3 y detección de ciclos (Tarjan). `importar_plan.py` lo importa (`--modo crear|actualizar`, `--validar`, `--base`), con respaldo y en una transacción. En `actualizar` solo toca las materias: el nombre y el plan de la carrera quedan como estaban (`--nombre`/`--plan` son opcionales en ese modo).
 - `admin.py hacer-admin|quitar-admin EMAIL`.
 - `docs/plantilla-plan.csv` y su guía.
 - Los endpoints `/api/planes/*` y la pantalla `/admin/planes` quedan fuera de v4 (D14).
