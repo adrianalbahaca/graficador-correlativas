@@ -4,7 +4,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { MENSAJE_NOTA_INVALIDA, NOTA_MAXIMA, NOTA_MINIMA, parsearNota } from '../dominio/notas.ts'
 import { type Afectada, type Materia } from '../dominio/tipos.ts'
-import { Resaltado } from '../ui.tsx'
+import { CLASE_CASILLA, CLASES_CAMPO, clasesEntrada, Resaltado } from '../ui.tsx'
 
 interface PropsModal {
   materia: Materia
@@ -83,12 +83,13 @@ export function ModalNota({ materia, onConfirmar, onCancelar }: PropsModal) {
         <p className="m-0 mb-4 text-[14px] text-texto-secundario">
           {materia.nombre} · al aprobar desde la tarjeta
         </p>
-        <div className={error ? 'field field--error mb-3!' : 'field mb-3!'}>
-          <label htmlFor={idNota}>
+        <div className={`${CLASES_CAMPO.contenedor} mb-3`}>
+          <label className={CLASES_CAMPO.etiqueta} htmlFor={idNota}>
             Nota ({NOTA_MINIMA}–{NOTA_MAXIMA})
           </label>
           <input
             ref={input}
+            className={clasesEntrada(Boolean(error))}
             id={idNota}
             type="number"
             min={NOTA_MINIMA}
@@ -103,12 +104,12 @@ export function ModalNota({ materia, onConfirmar, onCancelar }: PropsModal) {
             }}
           />
           {error && (
-            <p className="field__error" role="alert">
+            <p className={CLASES_CAMPO.error} role="alert">
               {error}
             </p>
           )}
         </div>
-        <label className="chk mb-2">
+        <label className={`${CLASE_CASILLA} mb-2`}>
           <input
             type="checkbox"
             checked={sinNota}

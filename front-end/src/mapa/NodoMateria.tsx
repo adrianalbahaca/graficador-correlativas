@@ -70,7 +70,7 @@ export function TarjetaMateria({
       <div className="flex w-full flex-col gap-1.5">
         <button
           type="button"
-          className="nodrag cursor-pointer rounded-lg border border-current bg-transparent px-3 py-1.5 [font-family:inherit] text-[13px] leading-[inherit] [font-weight:inherit] text-inherit [font-style:inherit] hover:bg-(--btn-hover-overlay) disabled:cursor-not-allowed disabled:opacity-50! disabled:hover:bg-transparent"
+          className="nodrag cursor-pointer rounded-lg border border-current bg-transparent px-3 py-1.5 [font-family:inherit] text-[13px] leading-[inherit] [font-weight:inherit] text-inherit [font-style:inherit] hover:bg-(--btn-hover-overlay) disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
           disabled={bloqueada}
           onClick={onAprobar}
         >
@@ -78,7 +78,7 @@ export function TarjetaMateria({
         </button>
         <button
           type="button"
-          className="nodrag cursor-pointer rounded-lg border border-current bg-transparent px-3 py-1.5 [font-family:inherit] text-[13px] leading-[inherit] [font-weight:inherit] text-inherit [font-style:inherit] hover:bg-(--btn-hover-overlay) disabled:cursor-not-allowed disabled:opacity-50! disabled:hover:bg-transparent"
+          className="nodrag cursor-pointer rounded-lg border border-current bg-transparent px-3 py-1.5 [font-family:inherit] text-[13px] leading-[inherit] [font-weight:inherit] text-inherit [font-style:inherit] hover:bg-(--btn-hover-overlay) disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
           disabled={bloqueada}
           onClick={onRegularizar}
         >

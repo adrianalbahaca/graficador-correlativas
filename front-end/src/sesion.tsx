@@ -83,7 +83,7 @@ export function RutaProtegida({ children }: { children: ReactNode }) {
   const ubicacion = useLocation()
   if (cargando) {
     return (
-      <p className="cargando-pagina" role="status">
+      <p className="p-10 text-center text-texto-secundario" role="status">
         Cargando…
       </p>
     )

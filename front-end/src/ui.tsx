@@ -8,9 +8,13 @@ import { type Usuario } from './api.ts'
 import { BotonTema } from './tema.tsx'
 
 /** «Mapa de Carrera» con «Carrera» en violeta; enlaza a `a` (por defecto, la landing). */
-export function Marca({ a = '/' }: { a?: string }) {
+export function Marca({ a = '/', chica = false }: { a?: string; chica?: boolean }) {
+  const tamano = chica ? 'text-[16px]' : 'text-[18px]'
   return (
-    <Link className="brand" to={a}>
+    <Link
+      className={`${tamano} font-bold tracking-[-0.02em] text-texto no-underline [&_span]:text-resaltador-violeta`}
+      to={a}
+    >
       Mapa de <span>Carrera</span>
     </Link>
   )
@@ -25,6 +29,26 @@ export function Resaltado({ children, color = 'malva' }: { children: ReactNode; 
   return <span className={clase}>{children}</span>
 }
 
+/** Clases de un campo de formulario. El margen de abajo lo pone quien lo usa. */
+export const CLASES_CAMPO = {
+  contenedor: 'flex flex-col gap-1.5',
+  etiqueta: 'text-[13px] font-semibold text-texto-secundario',
+  error: 'm-0 text-[13px] text-error',
+} as const
+
+/** Clases del input; con error, el borde rojo se mantiene aunque tenga el foco. */
+export function clasesEntrada(conError: boolean): string {
+  const base =
+    'rounded-[10px] border-[1.5px] px-3.5 py-3 [font-family:inherit] [font-style:inherit] [font-weight:inherit] text-[15px] leading-[inherit] text-texto outline-none focus:shadow-[0_0_0_3px_var(--color-foco)]'
+  return conError
+    ? `${base} border-error bg-error-fondo`
+    : `${base} border-borde bg-(--input-fondo) focus:border-resaltador-violeta`
+}
+
+/** Casilla con texto («Aprobada sin nota», «Sin nota»). */
+export const CLASE_CASILLA =
+  'flex cursor-pointer items-center gap-2 text-[13px] text-texto-secundario [&_input]:accent-resaltador-violeta'
+
 interface PropsCampo extends InputHTMLAttributes<HTMLInputElement> {
   etiqueta: string
   error?: string | null
@@ -36,16 +60,19 @@ export function Campo({ etiqueta, error, id, ...props }: PropsCampo) {
   const idInput = id ?? idGenerado
   const idError = `${idInput}-error`
   return (
-    <div className={error ? 'field field--error' : 'field'}>
-      <label htmlFor={idInput}>{etiqueta}</label>
+    <div className={`${CLASES_CAMPO.contenedor} mb-4`}>
+      <label className={CLASES_CAMPO.etiqueta} htmlFor={idInput}>
+        {etiqueta}
+      </label>
       <input
+        className={clasesEntrada(Boolean(error))}
         id={idInput}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? idError : undefined}
         {...props}
       />
       {error && (
-        <p className="field__error" id={idError}>
+        <p className={CLASES_CAMPO.error} id={idError}>
           {error}
         </p>
       )}
@@ -105,9 +132,9 @@ export function MenuUsuario({ usuario, onSalir }: { usuario: Usuario; onSalir: (
 /** Barra de arriba de la landing y de /ingresar: marca, conmutador de tema y `children`. */
 export function BarraSuperior({ children }: { children?: ReactNode }) {
   return (
-    <header className="topbar">
+    <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-borde bg-(--topbar-fondo) px-10 py-4 backdrop-blur-[8px] max-[960px]:px-5 max-[960px]:py-3.5">
       <Marca />
-      <div className="topbar__right">
+      <div className="flex items-center gap-3">
         <BotonTema />
         {children}
       </div>

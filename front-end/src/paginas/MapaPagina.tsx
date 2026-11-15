@@ -60,8 +60,8 @@ export function MapaPagina() {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden">
-      <header className="z-30 flex shrink-0 items-center gap-4 border-b border-borde bg-superficie px-6 py-3 [&_.brand]:text-[16px]!">
-        <Marca />
+      <header className="z-30 flex shrink-0 items-center gap-4 border-b border-borde bg-superficie px-6 py-3">
+        <Marca chica />
         <div
           className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-borde bg-fondo px-3 py-1.5 text-[13px] font-semibold text-texto"
           title="Carrera activa"

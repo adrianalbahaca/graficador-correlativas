@@ -49,7 +49,7 @@ export function Landing() {
           </div>
 
           <div
-            className="grid grid-cols-2 justify-items-center gap-4 [&_.nodo-materia]:-mb-10! [&_.nodo-materia]:h-[calc(var(--mapa-nodo-alto)*0.78)]! [&_.nodo-materia]:w-[calc(var(--mapa-nodo-ancho)*0.78)]! [&_.nodo-materia]:origin-top! [&_.nodo-materia]:[transform:scale(0.78)]! [&_.nodo-materia_button]:px-2! [&_.nodo-materia_button]:py-1! [&_.nodo-materia_button]:text-[11px]! [&_.nodo-materia_p]:text-[13px]!"
+            className="grid grid-cols-2 justify-items-center gap-4 [&_.nodo-materia]:-mb-10 [&_.nodo-materia]:h-[calc(var(--mapa-nodo-alto)*0.78)] [&_.nodo-materia]:w-[calc(var(--mapa-nodo-ancho)*0.78)] [&_.nodo-materia]:origin-top [&_.nodo-materia]:[transform:scale(0.78)] [&_.nodo-materia_button]:px-2 [&_.nodo-materia_button]:py-1 [&_.nodo-materia_button]:text-[11px] [&_.nodo-materia_p]:text-[13px]"
             aria-label="Leyenda de estados de materias"
           >
             <TarjetaMateria nombre="Álgebra Lineal" estado="bloqueada" />
