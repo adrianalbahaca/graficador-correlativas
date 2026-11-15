@@ -4,8 +4,11 @@
  */
 import type { Cambio, Estado, Materia, Progreso } from './tipos.ts'
 
+/** Nota mínima de una materia aprobada. */
 export const NOTA_MINIMA = 1
+/** Nota máxima de una materia aprobada. */
 export const NOTA_MAXIMA = 10
+/** Mensaje cuando la nota no es un entero del rango. */
 export const MENSAJE_NOTA_INVALIDA = `La nota tiene que ser un número entero del ${NOTA_MINIMA} al ${NOTA_MAXIMA}.`
 
 /** '' → null (sin nota). Entero válido → el número. Otra cosa → 'invalida'. Igual que el back. */

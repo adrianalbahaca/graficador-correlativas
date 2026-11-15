@@ -13,7 +13,7 @@ import { Marca, MenuUsuario } from '../ui.tsx'
 // Hoy hay una sola carrera. El selector ya está para cuando haya más.
 const CARRERA = 'LCC'
 
-// Página principal (/mapa): resumen, grafo, panel "Cargar notas" y modal de nota.
+/** Página principal (/mapa): resumen, grafo, panel «Cargar notas» y modal de nota. */
 export function MapaPagina() {
   const { usuario, salir } = useSesion()
   const navegar = useNavigate()

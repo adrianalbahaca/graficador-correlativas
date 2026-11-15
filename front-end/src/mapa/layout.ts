@@ -10,7 +10,9 @@ import { MarkerType, type Edge, type Node } from '@xyflow/react'
 import { etiquetaCuatrimestre, parsearCodigo } from '../dominio/codigos.ts'
 import type { EstadoVisual, Materia } from '../dominio/tipos.ts'
 
+/** Ancho de la tarjeta (igual a --mapa-nodo-ancho de estilos.css). */
 export const ANCHO_NODO = 200
+/** Alto de la tarjeta (igual a --mapa-nodo-alto de estilos.css). */
 export const ALTO_NODO = 260
 /** Espacio horizontal entre tarjetas de una misma fila. */
 const SEPARACION_HORIZONTAL = 70

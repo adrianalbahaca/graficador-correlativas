@@ -3,7 +3,7 @@ import { useSesion } from '../sesion.tsx'
 import { TarjetaMateria } from '../mapa/NodoMateria.tsx'
 import { BarraSuperior, Resaltado } from '../ui.tsx'
 
-// Página de presentación (/).
+/** Página de presentación (/). */
 export function Landing() {
   const { usuario } = useSesion()
   return (

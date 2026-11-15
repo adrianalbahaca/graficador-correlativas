@@ -4,10 +4,11 @@ import { Ingresar } from './paginas/Ingresar.tsx'
 import { Landing } from './paginas/Landing.tsx'
 import { MapaPagina } from './paginas/MapaPagina.tsx'
 
-// Rutas de la app. Cada página vive en src/pages/; la parte gráfica del mapa
-// (nodos, aristas, layout por cuatrimestre y etiquetas de fila) en src/mapa/;
-// la carga de notas en src/notas/; sesión en src/auth/; tema en src/theme/;
-// llamadas al backend en src/api/.
+/**
+ * Rutas de la app. Las páginas están en src/paginas/; el grafo en src/mapa/;
+ * la carga de notas en src/notas/; las reglas y tipos en src/dominio/; la
+ * sesión en sesion.tsx, el tema en tema.tsx y el cliente de la API en api.ts.
+ */
 function App() {
   return (
     <Routes>
