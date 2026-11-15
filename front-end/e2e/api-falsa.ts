@@ -45,6 +45,8 @@ export interface RegistroApi {
    * demora la vista previa y el PUT.
    */
   demoras: { carreras: Record<string, number>; guardar: number }
+  /** Si es true, el PUT responde 500 «No se pudo guardar.» (después de la demora). */
+  fallarGuardado: boolean
 }
 
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -63,7 +65,12 @@ export async function usarApiFalsa(
   conSesion: boolean,
   carreras: CarrerasFalsas = 'lcc',
 ): Promise<RegistroApi> {
-  const registro: RegistroApi = { guardados: [], pedidos: [], demoras: { carreras: {}, guardar: 0 } }
+  const registro: RegistroApi = {
+    guardados: [],
+    pedidos: [],
+    demoras: { carreras: {}, guardar: 0 },
+    fallarGuardado: false,
+  }
   const lista = { lcc: [LCC], 'lcc-ie': [IE, LCC], vacia: [] }[carreras]
   const progresos: Record<string, ProgresoFalso> = { LCC: structuredClone(PROGRESO), IE: {} }
   await page.route('http://localhost:5000/api/**', async (route) => {
@@ -99,6 +106,7 @@ export async function usarApiFalsa(
       return json({ valido: vp.errores.length === 0, afectadas: vp.afectadas, errores: vp.errores })
     }
     if (url.pathname === '/api/progreso/' && metodo === 'PUT') {
+      if (registro.fallarGuardado) return json({ error: 'No se pudo guardar.' }, 500)
       const cuerpo = route.request().postDataJSON() as Omit<RegistroApi['guardados'][number], 'carrera'>
       const vp = previsualizar(plan, soloEstados(), cuerpo.cambios)
       if (vp.afectadas.length && !cuerpo.cascadaConfirmada) {

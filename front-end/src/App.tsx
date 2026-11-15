@@ -14,8 +14,9 @@ function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/ingresar" element={<Ingresar />} />
+      {/* /mapa sin código redirige a la carrera elegida (D24). */}
       <Route
-        path="/mapa"
+        path="/mapa/:codigo?"
         element={
           <RutaProtegida>
             <MapaPagina />
