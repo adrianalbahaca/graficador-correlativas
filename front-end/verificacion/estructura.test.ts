@@ -28,6 +28,7 @@ describe('CA-50 / CA-51: estructura de §3.1', () => {
       [
         'App.tsx',
         'api.ts',
+        'dominio/carreras.ts', // paquete E (§12.9)
         'dominio/codigos.ts',
         'dominio/notas.ts',
         'dominio/reglas.ts',
