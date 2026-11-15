@@ -75,10 +75,10 @@ export function MenuUsuario({ usuario, onSalir }: { usuario: Usuario; onSalir: (
   }, [abierto])
 
   return (
-    <div className="menu-usuario" ref={contenedor}>
+    <div className="relative" ref={contenedor}>
       <button
         type="button"
-        className="avatar"
+        className="inline-flex h-[34px] w-[34px] cursor-pointer appearance-none items-center justify-center rounded-[50%] border-2 border-resaltador-violeta bg-[color-mix(in_srgb,var(--color-resaltador-malva)_40%,var(--color-superficie))] p-0 [font-family:inherit] text-[13px] font-bold text-resaltador-violeta"
         title={usuario.email}
         aria-label={`Cuenta de ${usuario.email}`}
         aria-haspopup="menu"
@@ -88,8 +88,11 @@ export function MenuUsuario({ usuario, onSalir }: { usuario: Usuario; onSalir: (
         {usuario.email.charAt(0).toUpperCase()}
       </button>
       {abierto && (
-        <div className="menu-usuario__panel" role="menu">
-          <p className="menu-usuario__email">{usuario.email}</p>
+        <div
+          className="absolute top-[calc(100%+8px)] right-0 z-40 flex min-w-[220px] flex-col items-start gap-1.5 rounded-xl border border-borde bg-superficie-elevada p-3 shadow-card"
+          role="menu"
+        >
+          <p className="m-0 mb-0.5 text-[13px] break-all text-texto-secundario">{usuario.email}</p>
           <button type="button" role="menuitem" className="btn btn--ghost btn--sm" onClick={onSalir}>
             Salir
           </button>

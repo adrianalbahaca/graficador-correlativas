@@ -10,7 +10,6 @@ import {
   type NodeProps,
   type NodeTypes,
 } from '@xyflow/react'
-import '@xyflow/react/dist/style.css'
 import { useEffect, useMemo } from 'react'
 import '../Mapa.css'
 import { progresoDe } from '../dominio/notas.ts'

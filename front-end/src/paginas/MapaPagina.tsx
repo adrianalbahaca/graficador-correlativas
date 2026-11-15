@@ -9,7 +9,6 @@ import { PanelNotas } from '../notas/PanelNotas.tsx'
 import { useProgreso } from '../notas/useProgreso.ts'
 import { BotonTema } from '../tema.tsx'
 import { Marca, MenuUsuario } from '../ui.tsx'
-import './mapa-pagina.css'
 
 // Hoy hay una sola carrera. El selector ya está para cuando haya más.
 const CARRERA = 'LCC'
@@ -60,12 +59,16 @@ export function MapaPagina() {
   }
 
   return (
-    <div className="mapa-shell">
-      <header className="mapa-topbar">
+    <div className="flex h-screen flex-col overflow-hidden">
+      <header className="z-30 flex shrink-0 items-center gap-4 border-b border-borde bg-superficie px-6 py-3 [&_.brand]:text-[16px]!">
         <Marca />
-        <div className="carrera-pill" title="Carrera activa">
+        <div
+          className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-borde bg-fondo px-3 py-1.5 text-[13px] font-semibold text-texto"
+          title="Carrera activa"
+        >
           <span aria-hidden="true">🎓</span>
           <select
+            className="cursor-pointer border-none bg-transparent font-semibold text-inherit outline-none [font:inherit]"
             aria-label="Carrera"
             value={CARRERA}
             onChange={() => {
@@ -76,14 +79,14 @@ export function MapaPagina() {
           </select>
         </div>
         {!cargando && !error && (
-          <p className="resumen">
-            <strong>
+          <p className="ml-1 text-[13px] text-texto-secundario">
+            <strong className="text-texto">
               Aprobadas {resumen.aprobadas} de {resumen.total}
             </strong>{' '}
             · Promedio {formatearPromedio(resumen.promedio)}
           </p>
         )}
-        <div className="mapa-topbar__spacer" />
+        <div className="flex-1" />
         <BotonTema />
         <button
           className="btn btn--primary btn--sm"
@@ -97,15 +100,21 @@ export function MapaPagina() {
         {usuario && <MenuUsuario usuario={usuario} onSalir={cerrarSesion} />}
       </header>
 
-      <div className={panelAbierto ? 'mapa-body mapa-body--drawer-open' : 'mapa-body'}>
-        <div className="mapa-canvas">
+      <div className="relative flex flex-1 overflow-hidden bg-mapa-lienzo">
+        <div className="relative min-w-0 flex-1 overflow-hidden bg-mapa-lienzo bg-[radial-gradient(var(--mapa-puntos)_1.2px,transparent_1.2px)] bg-size-[20px_20px] [&_.react-flow]:absolute [&_.react-flow]:inset-0">
           {cargando && (
-            <p className="mapa-mensaje" role="status">
+            <p
+              className="absolute inset-0 m-0 flex items-center justify-center text-[15px] text-texto-secundario"
+              role="status"
+            >
               Cargando el plan…
             </p>
           )}
           {error && (
-            <p className="mapa-mensaje mapa-mensaje--error" role="alert">
+            <p
+              className="absolute inset-0 m-0 flex items-center justify-center text-[15px] text-error"
+              role="alert"
+            >
               {error}
             </p>
           )}
@@ -119,9 +128,17 @@ export function MapaPagina() {
           )}
           <Leyenda />
           {aviso && (
-            <p className="mapa-aviso" role="alert">
+            <p
+              className="absolute top-4 left-1/2 z-25 m-0 -translate-x-1/2 rounded-[10px] border border-error bg-error-fondo px-3.5 py-2.5 text-[13px] text-error shadow-card"
+              role="alert"
+            >
               {aviso}{' '}
-              <button type="button" onClick={() => setAviso(null)} aria-label="Cerrar aviso">
+              <button
+                type="button"
+                className="ml-2 cursor-pointer border-none bg-transparent font-bold text-inherit [font:inherit]"
+                onClick={() => setAviso(null)}
+                aria-label="Cerrar aviso"
+              >
                 ×
               </button>
             </p>

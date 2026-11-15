@@ -25,6 +25,8 @@
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
+/* Estilos de React Flow en la capa base: los ajustes propios (components y utilidades) les ganan. */
+@import '@xyflow/react/dist/style.css' layer(base);
 
 /* Claro (valores por defecto). static: se emiten siempre, porque el CSS propio los usa con var(). */
 @theme static {
