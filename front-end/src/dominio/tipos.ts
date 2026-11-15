@@ -76,3 +76,18 @@ export interface Cambio {
 
 /** Cómo se pinta una tarjeta del mapa. */
 export type EstadoVisual = 'bloqueada' | 'cursable' | 'regular' | 'aprobada'
+
+/** Materia del plan con el estado y la nota guardados del usuario. */
+export interface Materia extends MateriaPlan {
+  estado: Estado
+  /** Nota de la aprobada (1 a 10). null = pendiente, regular o «aprobada sin nota». */
+  nota: number | null
+}
+
+/** Nombre para mostrar de cada estado visual. */
+export const NOMBRE_ESTADO: Record<EstadoVisual, string> = {
+  bloqueada: 'Bloqueada',
+  cursable: 'Cursable',
+  regular: 'Regular',
+  aprobada: 'Aprobada',
+}

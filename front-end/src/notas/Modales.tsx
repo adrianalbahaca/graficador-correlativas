@@ -1,7 +1,10 @@
+/**
+ * Modales del mapa: la nota al aprobar desde una tarjeta.
+ */
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { MENSAJE_NOTA_INVALIDA, NOTA_MAXIMA, NOTA_MINIMA, parsearNota } from '../dominio/notas.ts'
+import { type Materia } from '../dominio/tipos.ts'
 import { Resaltado } from '../ui.tsx'
-import { type Materia } from '../types/Materia.ts'
-import { MENSAJE_NOTA_INVALIDA, NOTA_MAXIMA, NOTA_MINIMA, parsearNota } from './nota.ts'
 import './modal-nota.css'
 
 interface PropsModal {
@@ -10,12 +13,12 @@ interface PropsModal {
   onCancelar: () => void
 }
 
-// "¿Qué nota sacaste?": se abre al apretar Aprobar en una tarjeta.
+/** «¿Qué nota sacaste?»: se abre al apretar Aprobar en una tarjeta. */
 export function ModalNota({ materia, onConfirmar, onCancelar }: PropsModal) {
   const [nota, setNota] = useState(
-    materia.aprobada === 'aprobada' && materia.nota !== null ? String(materia.nota) : '',
+    materia.estado === 'aprobada' && materia.nota !== null ? String(materia.nota) : '',
   )
-  const [sinNota, setSinNota] = useState(materia.aprobada === 'aprobada' && materia.nota === null)
+  const [sinNota, setSinNota] = useState(materia.estado === 'aprobada' && materia.nota === null)
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const idTitulo = useId()

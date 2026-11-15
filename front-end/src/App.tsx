@@ -1,8 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { RutaProtegida } from './sesion.tsx'
-import { Ingresar } from './pages/Ingresar.tsx'
-import { Landing } from './pages/Landing.tsx'
-import { MapaPagina } from './pages/MapaPagina.tsx'
+import { Ingresar } from './paginas/Ingresar.tsx'
+import { Landing } from './paginas/Landing.tsx'
+import { MapaPagina } from './paginas/MapaPagina.tsx'
 
 // Rutas de la app. Cada página vive en src/pages/; la parte gráfica del mapa
 // (nodos, aristas, layout por cuatrimestre y etiquetas de fila) en src/mapa/;

@@ -1,8 +1,7 @@
 import { Link } from 'react-router'
 import { useSesion } from '../sesion.tsx'
-import { BarraSuperior } from '../ui.tsx'
-import { Resaltado } from '../ui.tsx'
-import { TarjetaMateria } from '../components/TarjetaMateria.tsx'
+import { TarjetaMateria } from '../mapa/NodoMateria.tsx'
+import { BarraSuperior, Resaltado } from '../ui.tsx'
 import './landing.css'
 
 // Página de presentación (/).

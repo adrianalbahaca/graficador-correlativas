@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import { calcularResumen, formatearPromedio, parsearNota, progresoDe } from './notas.ts'
+import type { Materia } from './tipos.ts'
+
+describe('parsearNota', () => {
+  it('vacío es sin nota', () => expect(parsearNota('  ')).toBeNull())
+  it('acepta enteros de 1 a 10', () => {
+    expect(parsearNota('1')).toBe(1)
+    expect(parsearNota(' 10 ')).toBe(10)
+  })
+  it('rechaza lo demás', () => {
+    for (const t of ['0', '11', '7.5', 'siete', '-3']) expect(parsearNota(t)).toBe('invalida')
+  })
+})
+
+const base = {
+  nombre: 'M',
+  cuatrimestre: 1,
+  correlativas: [],
+  requisito: null,
+  requisitosGlobales: [],
+}
+const lista: Materia[] = [
+  { ...base, codigo: 'A', estado: 'aprobada', nota: 8 },
+  { ...base, codigo: 'B', estado: 'aprobada', nota: 7 },
+  { ...base, codigo: 'C', estado: 'aprobada', nota: null },
+  { ...base, codigo: 'D', estado: 'regular', nota: null },
+  { ...base, codigo: 'E', estado: 'pendiente', nota: null },
+]
+
+describe('resumen (TAD §4.6)', () => {
+  it('cuenta aprobadas y promedia solo las que tienen nota', () => {
+    const r = calcularResumen(lista)
+    expect(r).toEqual({ total: 5, aprobadas: 3, regulares: 1, promedio: 7.5, conNota: 2 })
+    expect(formatearPromedio(r.promedio)).toBe('7,5')
+    expect(formatearPromedio(null)).toBe('—')
+  })
+  it('progresoDe omite las pendientes', () => {
+    expect(progresoDe(lista)).toEqual({ A: 'aprobada', B: 'aprobada', C: 'aprobada', D: 'regular' })
+  })
+})

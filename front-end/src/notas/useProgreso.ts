@@ -1,44 +1,50 @@
+/**
+ * Carga y guarda el progreso de una carrera contra la API.
+ */
 import { useCallback, useEffect, useState } from 'react'
-import { ErrorApi } from '../api.ts'
-import { guardarCambios, obtenerMaterias, obtenerProgreso, type Carrera, type ProgresoApi } from '../api.ts'
-import { type Cambio as CambioProgreso, type MateriaPlan as MateriaApi } from '../dominio/tipos.ts'
+import {
+  ErrorApi,
+  guardarCambios,
+  obtenerMaterias,
+  obtenerProgreso,
+  type Carrera,
+  type ProgresoApi,
+} from '../api.ts'
+import type { Cambio, Materia, MateriaPlan } from '../dominio/tipos.ts'
 import { useSesion } from '../sesion.tsx'
-import { type Materia } from '../types/Materia.ts'
 
-// Une las materias del plan con el progreso guardado del usuario.
-function combinar(datos: MateriaApi[], progreso: ProgresoApi['materias']): Materia[] {
-  return datos.map((d, i) => ({
-    id: i,
-    nombre: d.nombre,
-    codigo: d.codigo,
-    correlativas: d.correlativas,
-    cuatrimestre: d.cuatrimestre,
-    requisito: d.requisito,
+/** Une las materias del plan con el progreso guardado del usuario. */
+function combinar(datos: MateriaPlan[], progreso: ProgresoApi['materias']): Materia[] {
+  return datos.map((d) => ({
+    ...d,
     requisitosGlobales: d.requisitosGlobales ?? [],
-    aprobada: progreso[d.codigo]?.estado ?? 'pendiente',
+    estado: progreso[d.codigo]?.estado ?? 'pendiente',
     nota: progreso[d.codigo]?.nota ?? null,
   }))
 }
 
-function conCambios(materias: Materia[], cambios: CambioProgreso[]): Materia[] {
+function conCambios(materias: Materia[], cambios: Cambio[]): Materia[] {
   const porCodigo = new Map(cambios.map((c) => [c.codigo, c]))
   return materias.map((m) => {
     const c = porCodigo.get(m.codigo)
-    return c ? { ...m, aprobada: c.estado, nota: c.nota } : m
+    return c ? { ...m, estado: c.estado, nota: c.nota } : m
   })
 }
 
+/** Lo que devuelve useProgreso(). */
 export interface EstadoProgreso {
   materias: Materia[]
   carrera: Carrera | null
   cargando: boolean
   error: string | null
-  // Guarda cambios en el backend. Actualiza la pantalla al toque y, si el
-  // backend rechaza, vuelve atrás y lanza el error para mostrarlo.
-  guardar: (cambios: CambioProgreso[]) => Promise<void>
+  /**
+   * Guarda cambios. Actualiza la pantalla al toque y, si el back rechaza,
+   * vuelve atrás y lanza el error para mostrarlo.
+   */
+  guardar: (cambios: Cambio[]) => Promise<void>
 }
 
-// Carga y guarda el progreso de una carrera contra la API.
+/** Carga el plan y el progreso de `codigoCarrera` y permite guardar cambios. */
 export function useProgreso(codigoCarrera: string): EstadoProgreso {
   const { olvidarSesion } = useSesion()
   const [materias, setMaterias] = useState<Materia[]>([])
@@ -75,7 +81,7 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
   }, [codigoCarrera, manejarError])
 
   const guardar = useCallback(
-    async (cambios: CambioProgreso[]) => {
+    async (cambios: Cambio[]) => {
       if (cambios.length === 0) return
       let anteriores: Materia[] = []
       setMaterias((actuales) => {
@@ -84,11 +90,11 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
       })
       try {
         const progreso = await guardarCambios(codigoCarrera, cambios)
-        // Nos quedamos con lo que guardó el backend (la fuente de verdad).
+        // Nos quedamos con lo que guardó el back (la fuente de verdad).
         setMaterias((actuales) =>
           actuales.map((m) => ({
             ...m,
-            aprobada: progreso.materias[m.codigo]?.estado ?? 'pendiente',
+            estado: progreso.materias[m.codigo]?.estado ?? 'pendiente',
             nota: progreso.materias[m.codigo]?.nota ?? null,
           })),
         )
