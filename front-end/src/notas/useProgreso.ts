@@ -39,6 +39,8 @@ export interface EstadoProgreso {
   carrera: Carrera | null
   cargando: boolean
   error: string | null
+  /** true mientras hay un guardado o una vista previa en curso (deshabilita el selector, D27). */
+  guardando: boolean
   /**
    * Guarda cambios. Actualiza la pantalla al toque y, si el back rechaza,
    * vuelve atrás y lanza el error para mostrarlo.
@@ -50,7 +52,7 @@ export interface EstadoProgreso {
 
 /** Lo cargado para una carrera; `generacion` cambia cada vez que cambia la carrera. */
 interface Datos {
-  codigo: string
+  codigo: string | null
   generacion: number
   materias: Materia[]
   carrera: Carrera | null
@@ -58,7 +60,7 @@ interface Datos {
   error: string | null
 }
 
-const vacio = (codigo: string, generacion: number): Datos => ({
+const vacio = (codigo: string | null, generacion: number): Datos => ({
   codigo,
   generacion,
   materias: [],
@@ -72,14 +74,22 @@ const vacio = (codigo: string, generacion: number): Datos => ({
  * Al cambiar de carrera vuelve en el mismo render a `{cargando: true, materias: [],
  * error: null}`, y ninguna respuesta pedida para la carrera anterior (carga, guardado
  * o su vuelta atrás) modifica el estado nuevo (especificación §12.5, TAD §8.5).
+ * Con `codigoCarrera = null` (todavía no hay carrera elegida) no pide nada y queda cargando.
  */
-export function useProgreso(codigoCarrera: string): EstadoProgreso {
+export function useProgreso(codigoCarrera: string | null): EstadoProgreso {
   const { olvidarSesion } = useSesion()
   const [datos, setDatos] = useState<Datos>(() => vacio(codigoCarrera, 0))
   // Cambió la carrera: se reinicia durante el render (patrón de React para ajustar estado).
   const vigentes = datos.codigo === codigoCarrera ? datos : vacio(codigoCarrera, datos.generacion + 1)
   if (vigentes !== datos) setDatos(vigentes)
   const { generacion } = vigentes
+  const [enCurso, setEnCurso] = useState(0)
+
+  /** Cuenta el pedido como «guardando» hasta que vuelve (bien o con error). */
+  const contando = useCallback(<T>(pedido: () => Promise<T>): Promise<T> => {
+    setEnCurso((n) => n + 1)
+    return pedido().finally(() => setEnCurso((n) => n - 1))
+  }, [])
 
   const manejarError = useCallback(
     (e: unknown): string => {
@@ -97,6 +107,7 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
   )
 
   useEffect(() => {
+    if (codigoCarrera === null) return
     let vigente = true
     Promise.all([obtenerMaterias(codigoCarrera), obtenerProgreso(codigoCarrera)])
       .then(([materias, progreso]) => {
@@ -118,7 +129,7 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
 
   const guardar = useCallback(
     async (cambios: Cambio[], cascadaConfirmada?: string[]) => {
-      if (cambios.length === 0) return
+      if (cambios.length === 0 || codigoCarrera === null) return
       let anteriores: Materia[] | null = null
       siVigente((d) => {
         anteriores = d.materias
@@ -130,7 +141,7 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
         return { materias: conCambios(d.materias, [...cambios, ...pendientes]) }
       })
       try {
-        const progreso = await guardarCambios(codigoCarrera, cambios, cascadaConfirmada)
+        const progreso = await contando(() => guardarCambios(codigoCarrera, cambios, cascadaConfirmada))
         // Nos quedamos con lo que guardó el back (la fuente de verdad).
         siVigente((d) => ({
           materias: d.materias.map((m) => ({
@@ -148,18 +159,20 @@ export function useProgreso(codigoCarrera: string): EstadoProgreso {
         throw e
       }
     },
-    [codigoCarrera, manejarError, siVigente],
+    [codigoCarrera, manejarError, siVigente, contando],
   )
 
   const previsualizar = useCallback(
-    (cambios: Cambio[]) =>
-      vistaPrevia(codigoCarrera, cambios).catch((e: unknown) => {
+    (cambios: Cambio[]) => {
+      if (codigoCarrera === null) return Promise.reject(new Error('No hay carrera elegida.'))
+      return contando(() => vistaPrevia(codigoCarrera, cambios)).catch((e: unknown) => {
         manejarError(e)
         throw e
-      }),
-    [codigoCarrera, manejarError],
+      })
+    },
+    [codigoCarrera, manejarError, contando],
   )
 
   const { materias, carrera, cargando, error } = vigentes
-  return { materias, carrera, cargando, error, guardar, previsualizar }
+  return { materias, carrera, cargando, error, guardando: enCurso > 0, guardar, previsualizar }
 }
