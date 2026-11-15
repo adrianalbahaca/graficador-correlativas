@@ -4,6 +4,7 @@ models.py: acceso a datos (consultas SQL). Usa reglas.py para las reglas de nego
 Las rutas (routes/) no escriben SQL: llaman a estas funciones.
 """
 
+import secrets
 from dataclasses import dataclass
 
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -144,9 +145,18 @@ def crear_usuario(email, contrasena, largo_minimo):
     return Usuario(cursor.lastrowid, email)
 
 
+# Hash de una contraseña al azar: si el email no existe se verifica igual contra
+# este, para que el tiempo de respuesta no revele qué emails tienen cuenta.
+_HASH_FALSO = generate_password_hash(secrets.token_hex(16))
+
+
 def autenticar(email, contrasena):
-    """Devuelve el usuario si el email y la contraseña coinciden; si no, None."""
+    """
+    Devuelve el usuario si el email y la contraseña coinciden; si no, None.
+    Si el email no existe igual verifica un hash (mismo tiempo, docs/tad.md §6).
+    """
     if not isinstance(email, str) or not isinstance(contrasena, str):
+        check_password_hash(_HASH_FALSO, "")
         return None
     fila = (
         obtener_db()
@@ -156,7 +166,10 @@ def autenticar(email, contrasena):
         )
         .fetchone()
     )
-    if fila is None or not check_password_hash(fila["contrasena_hash"], contrasena):
+    if fila is None:
+        check_password_hash(_HASH_FALSO, contrasena)
+        return None
+    if not check_password_hash(fila["contrasena_hash"], contrasena):
         return None
     return Usuario(fila["id"], fila["email"])
 
