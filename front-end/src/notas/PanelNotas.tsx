@@ -2,13 +2,14 @@
  * Panel lateral «Cargar notas»: edita un borrador (estado y nota de cada
  * materia) y lo guarda todo junto, avisando antes si hay cascada.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { afectadasDelError, type Carrera, type VistaPreviaApi } from '../api.ts'
 import { cuatrimestreDe } from '../dominio/codigos.ts'
 import {
   aplicarBorrador,
   borradorInicial,
   cambiosDelBorrador,
+  contarCambiosSinGuardar,
   hayFilasInvalidas,
   NOTA_MAXIMA,
   NOTA_MINIMA,
@@ -119,6 +120,10 @@ interface PropsPanel {
   onGuardar: (cambios: Cambio[], cascadaConfirmada?: string[]) => Promise<void>
   onPrevisualizar: (cambios: Cambio[]) => Promise<VistaPreviaApi>
   onCerrar: () => void
+  /** Avisa cuántos cambios sin guardar tiene el borrador (para la confirmación de D27). */
+  onPendientes?: (n: number) => void
+  /** Avisa si el aviso de cascada está abierto (deshabilita el selector de carrera, D27). */
+  onCascadaAbierta?: (abierta: boolean) => void
 }
 
 /**
@@ -127,7 +132,15 @@ interface PropsPanel {
  * Guardar pide la vista previa al back: con errores los muestra; con afectadas
  * abre el aviso de cascada; si no, guarda directo.
  */
-export function PanelNotas({ materias, carrera, onGuardar, onPrevisualizar, onCerrar }: PropsPanel) {
+export function PanelNotas({
+  materias,
+  carrera,
+  onGuardar,
+  onPrevisualizar,
+  onCerrar,
+  onPendientes,
+  onCascadaAbierta,
+}: PropsPanel) {
   const [borrador, setBorrador] = useState<Borrador>(() => borradorInicial(materias))
   // Si lo guardado cambia con el panel abierto (una tarjeta, un guardado), el borrador
   // se ajusta: si no, una fila sin tocar quedaba con el estado viejo y Guardar lo revertía.
@@ -152,6 +165,15 @@ export function PanelNotas({ materias, carrera, onGuardar, onPrevisualizar, onCe
     return new Map(vp.afectadas.map((a) => [a.codigo, a.mensaje]))
   }, [plan, materias, cambios])
   const invalido = hayFilasInvalidas(borrador)
+  const pendientes = useMemo(() => contarCambiosSinGuardar(materias, borrador), [materias, borrador])
+  const cascadaAbierta = cascada !== null
+
+  useEffect(() => {
+    onPendientes?.(pendientes)
+  }, [pendientes, onPendientes])
+  useEffect(() => {
+    onCascadaAbierta?.(cascadaAbierta)
+  }, [cascadaAbierta, onCascadaAbierta])
 
   async function guardarDefinitivo(confirmada?: string[]) {
     try {
