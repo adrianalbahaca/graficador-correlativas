@@ -6,6 +6,18 @@ Cambios notables de Mapa de Carrera. La documentación detallada está en [`docs
 
 Rama `v4`. Contrato: [idea](docs/idea.md), [especificación](docs/especificacion.md) y [TAD](docs/tad.md). Entran los paquetes A (reglas en el back y cascada), C (límite de ingreso) y D (código por carrera e importador por comando), la simplificación del front y la migración a Tailwind.
 
+### Correcciones después de la verificación
+
+**Por qué:** el informe del Verificador encontró 8 fallas (F1–F8). Las de especificación (F3–F8) ya están en `docs/especificacion.md` y `docs/tad.md`; acá entra el código.
+
+- **F1:** un CSV con una comilla sin cerrar ya no rompe el importador: da «El archivo tiene comillas sin cerrar (desde la fila N).», sin importar el tamaño. El límite por campo del lector sube al tamaño máximo del archivo y cualquier otro error del lector da «El archivo no es un CSV válido (fila N).» en vez de un traceback.
+- **F2:** cuatrimestre y parámetro de requisito aceptan solo dígitos ASCII (`0-9`); `٣` o `３` ya no valen 3.
+- **F3:** las capturas de Playwright se comparan con `maxDiffPixels: 0` (antes 1 % de tolerancia, que dejaba pasar un cambio real de pantalla).
+- **F7:** singular y plural correctos en todos los mensajes con número: «Probá de nuevo en 1 minuto.», «1 usuario tiene progreso», «se le va a avisar», «la fila tiene 1 columna», «El archivo tiene 1 error.», el resumen del comando y la migración.
+- **F8:** un cambio con `codigo` ausente o que no es texto da 400 «Cada cambio necesita un código de materia.» (antes mostraba «La materia None no existe…»).
+- **CA-81 / D11:** `importar_plan.py --modo actualizar` solo toca las materias; ya no cambia el nombre ni el plan de la carrera, y `--nombre`/`--plan` son opcionales en ese modo (siguen siendo obligatorios con `crear`).
+- `EstadoBase.progresos` (usuario → {código: estado}) quedó documentado en TAD §7.1 y tiene una prueba contra la base.
+
 ### Reglas en el back y cascada (paquete A)
 
 **Por qué:** las correlativas solo se revisaban en el front; con la API directa se podía aprobar una materia bloqueada, y quitar una aprobación dejaba a las que dependían de ella como estaban.
