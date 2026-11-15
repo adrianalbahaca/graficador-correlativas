@@ -3,6 +3,8 @@ Pruebas de /api/progreso/: el back es la autoridad (paquete A).
 Criterios CA-01 a CA-20 de docs/especificacion.md §10.
 """
 
+import random
+
 from conftest import poner_progreso
 
 URL = "/api/progreso/?carrera=LCC"
@@ -134,3 +136,131 @@ def test_put_devuelve_inconsistencias(cliente_logueado):
     r = cliente_logueado.put(URL, json={"cambios": [cambio("R-121", "regular")]})
     assert r.status_code == 200
     assert r.get_json()["inconsistencias"] == []
+
+
+# --- Cascada y vista previa (etapa 2) ---------------------------------------
+
+CADENA = {"R-111": "regular", "R-121": "regular", "R-211": "regular"}
+
+
+def test_ca09_vista_previa(cliente_logueado, ruta_base):
+    poner_progreso(ruta_base, 1, CADENA)
+    r = cliente_logueado.post(VISTA, json={"cambios": [cambio("R-111", "pendiente")]})
+    assert r.status_code == 200
+    datos = r.get_json()
+    assert datos["valido"] is True
+    assert datos["errores"] == []
+    assert [a["codigo"] for a in datos["afectadas"]] == ["R-121", "R-211"]
+    assert datos["afectadas"][0] == {
+        "codigo": "R-121",
+        "nombre": "Álgebra y Geometría Analítica II",
+        "estadoAnterior": "regular",
+        "faltantes": [{"codigo": "R-111", "estadoMinimo": "regular", "origen": "correlativa"}],
+        "mensaje": "R-121: falta regularizar R-111.",
+    }
+    assert set(materias(cliente_logueado)) == set(CADENA)
+
+
+def test_ca10_confirmar_cascada(cliente_logueado, ruta_base):
+    poner_progreso(ruta_base, 1, CADENA)
+    r = cliente_logueado.put(URL, json={"cambios": [cambio("R-111", "pendiente")]})
+    assert r.status_code == 409
+    datos = r.get_json()
+    assert datos["codigo"] == "confirmar_cascada"
+    assert datos["error"] == "Este cambio vuelve a pendiente 2 materias. Confirmalo para seguir."
+    assert [a["codigo"] for a in datos["afectadas"]] == ["R-121", "R-211"]
+    assert set(materias(cliente_logueado)) == set(CADENA)
+
+
+def test_confirmar_cascada_en_singular(cliente_logueado, ruta_base):
+    poner_progreso(ruta_base, 1, {"R-111": "regular", "R-121": "regular"})
+    r = cliente_logueado.put(URL, json={"cambios": [cambio("R-111", "pendiente")]})
+    assert r.get_json()["error"] == (
+        "Este cambio vuelve a pendiente 1 materia. Confirmalo para seguir."
+    )
+
+
+def test_ca11_cascada_confirmada(cliente_logueado, ruta_base):
+    poner_progreso(ruta_base, 1, CADENA)
+    r = cliente_logueado.put(
+        URL,
+        json={"cambios": [cambio("R-111", "pendiente")], "cascadaConfirmada": ["R-121", "R-211"]},
+    )
+    assert r.status_code == 200
+    assert r.get_json()["materias"] == {}
+
+
+def test_ca12_cascada_desactualizada(cliente_logueado, ruta_base):
+    poner_progreso(ruta_base, 1, CADENA)
+    r = cliente_logueado.put(
+        URL, json={"cambios": [cambio("R-111", "pendiente")], "cascadaConfirmada": ["R-121"]}
+    )
+    assert r.status_code == 409
+    assert r.get_json()["codigo"] == "cascada_desactualizada"
+    assert r.get_json()["error"] == "Las materias afectadas cambiaron. Revisá el aviso de nuevo."
+    assert set(materias(cliente_logueado)) == set(CADENA)
+
+
+def test_ca13_ingles_de_aprobada_a_regular(cliente_logueado, ruta_base):
+    aprobadas = [*CA03, "R-314", "R-411"]
+    poner_progreso(ruta_base, 1, {c: "aprobada" for c in aprobadas})
+    r = cliente_logueado.post(VISTA, json={"cambios": [cambio("R-314", "regular")]})
+    assert [a["codigo"] for a in r.get_json()["afectadas"]] == ["R-411"]
+
+
+def test_ca14_explicita_nunca_se_cascadea(cliente_logueado, ruta_base):
+    poner_progreso(ruta_base, 1, {"R-111": "regular"})
+    cambios = [cambio("R-111", "pendiente"), cambio("R-121", "aprobada")]
+    r = cliente_logueado.put(URL, json={"cambios": cambios})
+    assert r.status_code == 409
+    assert r.get_json()["codigo"] == "requisitos_incumplidos"
+    vp = cliente_logueado.post(VISTA, json={"cambios": cambios}).get_json()
+    assert vp["valido"] is False
+    assert [e["codigo"] for e in vp["errores"]] == ["R-121"]
+
+
+def test_ca15_propiedad_put_200_deja_progreso_valido(cliente_logueado, ruta_base):
+    azar = random.Random(2026)
+    codigos = [m["codigo"] for m in cliente_logueado.get("/api/materias/?carrera=LCC").get_json()]
+    for _ in range(60):
+        cambios = [
+            cambio(c, azar.choice(["pendiente", "regular", "aprobada"]))
+            for c in azar.sample(codigos, azar.randint(1, 6))
+        ]
+        vp = cliente_logueado.post(VISTA, json={"cambios": cambios}).get_json()
+        confirmada = [a["codigo"] for a in vp["afectadas"]]
+        r = cliente_logueado.put(URL, json={"cambios": cambios, "cascadaConfirmada": confirmada})
+        assert r.status_code in (200, 409)
+        if r.status_code == 200:
+            assert r.get_json()["inconsistencias"] == []
+        else:
+            assert r.get_json()["codigo"] == "requisitos_incumplidos"
+
+
+def test_inconsistencia_previa_entra_en_la_cascada(cliente_logueado, ruta_base):
+    poner_progreso(ruta_base, 1, {"R-121": "regular"})
+    r = cliente_logueado.put(URL, json={"cambios": [cambio("R-113", "regular")]})
+    assert r.get_json()["codigo"] == "confirmar_cascada"
+    r = cliente_logueado.put(
+        URL, json={"cambios": [cambio("R-113", "regular")], "cascadaConfirmada": ["R-121"]}
+    )
+    assert r.status_code == 200
+    assert r.get_json()["materias"] == {"R-113": {"estado": "regular", "nota": None}}
+
+
+def test_ca18_vista_previa_errores_de_pedido(cliente, cliente_logueado):
+    cambios = {"cambios": [cambio("R-111", "regular")]}
+    otro = cliente.application.test_client()
+    assert otro.post(VISTA, json=cambios).status_code == 401
+    r = cliente_logueado.post("/api/progreso/vista-previa?carrera=XYZ", json=cambios)
+    assert r.status_code == 404
+    r = cliente_logueado.post(VISTA, data="hola", content_type="text/plain")
+    assert r.status_code == 400
+
+
+def test_cascada_confirmada_mal_formada(cliente_logueado):
+    r = cliente_logueado.put(
+        URL, json={"cambios": [cambio("R-121", "regular")], "cascadaConfirmada": "R-121"}
+    )
+    assert r.status_code == 400
+    assert r.get_json()["error"] == "cascadaConfirmada tiene que ser una lista de códigos."

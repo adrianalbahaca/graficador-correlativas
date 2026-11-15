@@ -6,10 +6,15 @@ GET /api/progreso/?carrera=LCC
         "inconsistencias": [...]}
        Las materias que no aparecen están pendientes.
 
+POST /api/progreso/vista-previa?carrera=LCC
+    body: {"cambios": [...]}  ->  {"valido", "afectadas", "errores"}. No escribe.
+
 PUT /api/progreso/?carrera=LCC
-    body: {"cambios": [{"codigo": "R-111", "estado": "aprobada", "nota": 8}, ...]}
-    Valida el formato (400) y las reglas sobre el estado final (409), y guarda
-    todo junto o nada. Devuelve el progreso completo, igual que el GET.
+    body: {"cambios": [{"codigo": "R-111", "estado": "aprobada", "nota": 8}, ...],
+           "cascadaConfirmada": ["R-121", ...]}   (opcional)
+    Valida el formato (400) y las reglas sobre el estado final (409: requisitos
+    incumplidos, cascada sin confirmar o desactualizada), y guarda todo junto o
+    nada. Devuelve el progreso completo, igual que el GET.
 
 Detalle en docs/api.md y docs/tad.md §4.
 """
@@ -44,6 +49,24 @@ def obtener():
     return _respuesta(carrera)
 
 
+@bp.post("/vista-previa")
+@login_requerido
+def vista_previa():
+    """Qué pasaría con estos cambios: afectadas por la cascada y errores. No escribe."""
+    carrera = carrera_pedida()
+    if carrera is None:
+        return error("Esa carrera no existe.", 404)
+    cambios = _cambios_del_pedido(carrera, json_entrada())
+    vp = models.vista_previa(g.usuario.id, carrera, cambios)
+    return jsonify(
+        {
+            "valido": not vp.errores,
+            "afectadas": [a.a_json() for a in vp.afectadas],
+            "errores": [e.a_json() for e in vp.errores],
+        }
+    )
+
+
 @bp.put("/")
 @login_requerido
 def guardar():
@@ -53,5 +76,6 @@ def guardar():
         return error("Esa carrera no existe.", 404)
     datos = json_entrada()
     cambios = _cambios_del_pedido(carrera, datos)
-    models.guardar_progreso(g.usuario.id, carrera, cambios)
+    confirmada = reglas.validar_cascada_confirmada(datos.get("cascadaConfirmada"))
+    models.guardar_progreso(g.usuario.id, carrera, cambios, confirmada)
     return _respuesta(carrera)
