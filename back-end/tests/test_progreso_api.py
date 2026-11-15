@@ -264,3 +264,14 @@ def test_cascada_confirmada_mal_formada(cliente_logueado):
     )
     assert r.status_code == 400
     assert r.get_json()["error"] == "cascadaConfirmada tiene que ser una lista de códigos."
+
+
+def test_codigo_que_no_es_texto_da_400_sin_mostrar_el_valor(cliente_logueado):
+    for codigo in (None, 123):
+        cuerpo = {"cambios": [{"codigo": codigo, "estado": "regular"}]}
+        for r in (
+            cliente_logueado.put(URL, json=cuerpo),
+            cliente_logueado.post(VISTA, json=cuerpo),
+        ):
+            assert r.status_code == 400
+            assert r.get_json() == {"error": "Cada cambio necesita un código de materia."}

@@ -180,6 +180,7 @@ Las materias que no aparecen están **pendientes**. `"nota": null` en una aproba
   - «Mandá una lista de cambios.»
   - «Demasiados cambios en un solo pedido.»
   - «Cada cambio tiene que ser un objeto.»
+  - «Cada cambio necesita un código de materia.» (si `codigo` falta o no es texto)
   - «La materia 'R-999' no existe en esta carrera.»
   - «R-111: el estado tiene que ser pendiente, regular o aprobada.»
   - «R-111: la nota tiene que ser un número entero.»

@@ -228,3 +228,19 @@ def test_validar_cascada_confirmada():
     for malo in ("R-121", [1], ["x"] * 201):
         with pytest.raises(r.ErrorValidacion):
             r.validar_cascada_confirmada(malo)
+
+
+@pytest.mark.parametrize("codigo", [None, 123, 1.5, True, ["R-111"], {"c": 1}])
+def test_codigo_que_no_es_texto(codigo):
+    with pytest.raises(r.ErrorValidacion) as e:
+        r.validar_cambios([{"codigo": codigo, "estado": "regular"}], set(LCC.materias))
+    assert str(e.value) == "Cada cambio necesita un código de materia."
+
+
+def test_codigo_ausente_y_texto_inexistente():
+    with pytest.raises(r.ErrorValidacion, match="^Cada cambio necesita un código de materia\\.$"):
+        r.validar_cambios([{"estado": "regular"}], set(LCC.materias))
+    for codigo in ("", "R-999"):
+        with pytest.raises(r.ErrorValidacion) as e:
+            r.validar_cambios([{"codigo": codigo, "estado": "regular"}], set(LCC.materias))
+        assert str(e.value) == f"La materia {codigo!r} no existe en esta carrera."
