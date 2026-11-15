@@ -6,7 +6,6 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { ErrorApi } from '../api.ts'
 import { useSesion } from '../sesion.tsx'
 import { BarraSuperior, Campo, Resaltado } from '../ui.tsx'
-import './auth.css'
 
 /** Formulario de /ingresar. Si el back rechaza (401 o 429), el error va bajo la contraseña. */
 function FormularioIngreso({ alIngresar }: { alIngresar: () => void }) {
@@ -51,7 +50,7 @@ function FormularioIngreso({ alIngresar }: { alIngresar: () => void }) {
         onChange={(e) => setContrasena(e.target.value)}
         error={error}
       />
-      <button className="btn btn--primary" type="submit" disabled={enviando}>
+      <button className="btn btn--primary mt-2 w-full" type="submit" disabled={enviando}>
         {enviando ? 'Ingresando…' : 'Ingresar'}
       </button>
     </form>
@@ -130,7 +129,7 @@ function FormularioRegistro({ alRegistrarse }: { alRegistrarse: () => void }) {
         onChange={(e) => setConfirmacion(e.target.value)}
         error={errores.confirmacion}
       />
-      <button className="btn btn--primary" type="submit" disabled={enviando}>
+      <button className="btn btn--primary mt-2 w-full" type="submit" disabled={enviando}>
         {enviando ? 'Creando cuenta…' : 'Crear cuenta'}
       </button>
     </form>
@@ -164,16 +163,18 @@ export function Ingresar() {
         )}
       </BarraSuperior>
 
-      <main className="auth-wrap">
-        <div className="auth-card">
+      <main className="flex min-h-[calc(100vh-70px)] items-center justify-center bg-mapa-lienzo bg-[radial-gradient(var(--mapa-puntos)_1.2px,transparent_1.2px)] bg-size-[22px_22px] px-5 py-10">
+        <div className="w-full max-w-[420px] rounded-[18px] border border-borde bg-superficie-elevada px-8 pt-9 pb-8 shadow-card">
           {crear ? (
             <>
-              <h1>
+              <h1 className="m-0 mb-2 text-[28px] tracking-[-0.03em]">
                 Crear <Resaltado>cuenta</Resaltado>
               </h1>
-              <p className="muted">Guardá tus notas y el avance del plan de LCC.</p>
+              <p className="m-0 mb-6 text-[14px] text-texto-secundario">
+                Guardá tus notas y el avance del plan de LCC.
+              </p>
               <FormularioRegistro key="crear" alRegistrarse={irAlMapa} />
-              <p className="auth-footer">
+              <p className="mt-[22px] text-center text-[14px] text-texto-secundario">
                 ¿Ya tenés cuenta?{' '}
                 <Link className="hl-link" to="/ingresar">
                   Ingresar
@@ -182,12 +183,14 @@ export function Ingresar() {
             </>
           ) : (
             <>
-              <h1>
+              <h1 className="m-0 mb-2 text-[28px] tracking-[-0.03em]">
                 <Resaltado>Ingresar</Resaltado>
               </h1>
-              <p className="muted">Volvé a tu mapa con el progreso guardado.</p>
+              <p className="m-0 mb-6 text-[14px] text-texto-secundario">
+                Volvé a tu mapa con el progreso guardado.
+              </p>
               <FormularioIngreso key="ingresar" alIngresar={irAlMapa} />
-              <p className="auth-footer">
+              <p className="mt-[22px] text-center text-[14px] text-texto-secundario">
                 ¿No tenés cuenta?{' '}
                 <Link className="hl-link" to="/ingresar?modo=crear">
                   Crear cuenta
