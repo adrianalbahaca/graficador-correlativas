@@ -28,6 +28,17 @@
 /* Estilos de React Flow en la capa base: los ajustes propios (components y utilidades) les ganan. */
 @import '@xyflow/react/dist/style.css' layer(base);
 
+/* Fuente propia (D29): Noto Sans variable (pesos 400–700), recortada a latín, viaja con la app
+   (public/fuentes/, licencia OFL), así el texto se ve igual en cualquier máquina.
+   El nombre es propio para que nunca la reemplace una «Noto Sans» instalada en el sistema. */
+@font-face {
+  font-family: 'Mapa Noto Sans';
+  src: url('/fuentes/NotoSans-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Claro (valores por defecto). static: se emiten siempre, porque el CSS propio los usa con var(). */
 @theme static {
   --color-fondo: #f8f7fa;
@@ -108,7 +119,7 @@
     --mapa-nodo-ancho: 200px;
     --mapa-nodo-alto: 260px;
     --mapa-radio: 14px;
-    --font: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font: 'Mapa Noto Sans', sans-serif;
   }
 
   /* Oscuro explícito */
@@ -248,6 +259,14 @@
 
   a {
     color: inherit;
+  }
+
+  /* Los controles de formulario no heredan la fuente por defecto (D29). */
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
   }
 
   img {
