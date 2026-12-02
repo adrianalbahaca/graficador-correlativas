@@ -196,7 +196,21 @@ export function SelectorCarrera({
         motivoDeshabilitado ?? (actual ? `Carrera activa: ${actual.nombre} (plan ${actual.plan})` : undefined)
       }
     >
-      <span aria-hidden="true">🎓</span>
+      <svg
+        width="1.25em"
+        height="1.25em"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M22 9 12 4 2 9l10 5 10-5z" />
+        <path d="M6 11v5c3 2.7 9 2.7 12 0v-5" />
+        <path d="M22 9v6" />
+      </svg>
       <label htmlFor={id} className="sr-only">
         Carrera
       </label>

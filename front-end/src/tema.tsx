@@ -83,13 +83,43 @@ export function useTema(): ValorTema {
   return valor
 }
 
+/** Íconos del conmutador en SVG, no caracteres: así no dependen de las fuentes de la máquina (D29). */
+const PROPS_ICONO = {
+  width: '1em',
+  height: '1em',
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+} as const
+
+function IconoSol() {
+  return (
+    <svg {...PROPS_ICONO}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </svg>
+  )
+}
+
+function IconoLuna() {
+  return (
+    <svg {...PROPS_ICONO}>
+      <path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.8 6.8 0 0 0 11 11z" />
+    </svg>
+  )
+}
+
 /** Conmutador claro/oscuro: luna en claro, sol en oscuro. */
 export function BotonTema() {
   const { tema, alternar } = useTema()
   const texto = tema === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'
   return (
     <button type="button" className="btn btn--icon" onClick={alternar} title={texto} aria-label={texto}>
-      <span aria-hidden="true">{tema === 'dark' ? '☀' : '☾'}</span>
+      {tema === 'dark' ? <IconoSol /> : <IconoLuna />}
     </button>
   )
 }

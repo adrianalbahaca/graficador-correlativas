@@ -58,10 +58,23 @@ function ControlesZoom() {
         type="button"
         title="Ver el mapa completo"
         aria-label="Ver el mapa completo"
-        style={{ fontSize: 12 }}
         onClick={() => fitView({ padding: 0.05, duration: 200 })}
       >
-        ⊡
+        {/* Esquinas de encuadre en SVG: «⊡» no está en la fuente de la app (D29). */}
+        <svg
+          className="mx-auto block"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+        </svg>
       </button>
     </div>
   )
