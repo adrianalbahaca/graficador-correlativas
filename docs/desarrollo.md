@@ -95,6 +95,34 @@ npm run test:visual  # playwright: capturas en claro y oscuro, cascada, ingreso 
 
 `npm run test:visual` levanta Vite en el puerto 5199 con una API falsa (`e2e/api-falsa.ts`): no hace falta el back. Por defecto sirve solo LCC (como las capturas); `usarApiFalsa(page, true, 'lcc-ie')` suma IE (sus materias, en `e2e/datos/materias-ie.json`, salen de importar `back-end/tests/datos/planes/ingenieria-electrica.csv`) y `'vacia'` no tiene carreras. Las pruebas del selector de carreras están en `e2e/carreras.spec.ts`. La primera vez: `npx playwright install chromium`. Las capturas de referencia están en `e2e/visual.spec.ts-snapshots/` y se comparan con `maxDiffPixels: 0` (cualquier píxel distinto falla); si un cambio visual es a propósito, se regeneran con `npx playwright test --update-snapshots`.
 
+**Capturas iguales en cualquier máquina (D29).** El resultado de las capturas no depende de las fuentes instaladas ni del escritorio:
+
+- La app trae su fuente (`public/fuentes/NotoSans-latin.woff2`) y los íconos son SVG, no caracteres.
+- El Chromium de las pruebas usa `e2e/fontconfig/fonts.conf` en vez de la configuración del sistema (no ve ninguna fuente instalada; suavizado en gris, sin subpíxel ni hinting) y se lanza con `--disable-lcd-text --font-render-hinting=none` (`e2e/lanzamiento.ts`).
+- Antes de cada captura, `e2e/fuente.ts` falla si la fuente no cargó o si en pantalla hay un carácter que no está en ella (por ejemplo, un emoji nuevo): en ese caso, usá un ícono SVG o sumá el rango a la fuente.
+
+Para comprobarlo en otra máquina sin salir de esta, se puede correr todo en el contenedor oficial de Playwright (con `podman` o `docker`):
+
+```
+podman run --rm --security-opt label=disable --userns=keep-id --ipc=host -v "$PWD":/src:ro \
+  mcr.microsoft.com/playwright:v1.65.1-noble \
+  bash -c 'cp -r /src /tmp/app && cd /tmp/app && rm -rf test-results && npx playwright test'
+```
+
+(desde `front-end/`; la versión de la imagen tiene que ser la de `@playwright/test`).
+
+### Fuente de la app
+
+`public/fuentes/NotoSans-latin.woff2` es Noto Sans variable (pesos 400–700, licencia en `public/fuentes/OFL.txt`) recortada a latín. Se generó con fontTools (sin sumarlo al proyecto):
+
+```
+uvx --from 'fonttools[woff]' pyftsubset 'NotoSans[wght].ttf' \
+  --unicodes='U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD' \
+  --layout-features='*' --flavor=woff2 --output-file=public/fuentes/NotoSans-latin.woff2
+```
+
+El archivo de origen fue el de Fedora (`/usr/share/fonts/google-noto-vf/NotoSans[wght].ttf`, versión 2.015). Si se cambian los rangos, hay que cambiar también `RANGOS` en `e2e/fuente.ts` y regenerar las capturas.
+
 **Estilos:** Tailwind CSS v4 con el plugin de Vite, sin Preflight. Todo está en `src/estilos.css` (tokens, tema oscuro y las pocas clases de componente); el resto son utilidades en los `.tsx`. No uses colores sueltos (`#…`) en los `.tsx`: usá los tokens (`bg-superficie`, `text-texto`, `border-borde`, …).
 
 ### Variables de entorno (front)

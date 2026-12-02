@@ -2,6 +2,17 @@
 
 Cambios notables de Mapa de Carrera. La documentación detallada está en [`docs/`](docs/README.md).
 
+## 2026-12-02 — fuente propia y capturas reproducibles (D29)
+
+Rama `selector-carreras`. Decisión D29 ([especificación §11](docs/especificacion.md#decisiones-tomadas)), aprobada por Adrian el 02/12/2026.
+
+**Por qué:** en otra sesión, al instalar el navegador de Playwright, las 12 capturas fallaban (18 a 164 px cada una) sin ningún cambio en la app. El texto salía con suavizado de subpíxel en color (la configuración de KDE lo activa si `XDG_CURRENT_DESKTOP` contiene `KDE`) y los símbolos ☾ ☀ 🎓 ⊡ los dibujaba la fuente del sistema que los tuviera. Pasar o no dependía de la máquina.
+
+- **Fuente de la app:** Noto Sans variable (400–700) recortada a latín, `public/fuentes/NotoSans-latin.woff2` (35 KB, licencia OFL en `OFL.txt`), precargada en `index.html` y usada como `'Mapa Noto Sans'` en `--font`. Los controles de formulario heredan la fuente.
+- **Íconos en SVG:** luna y sol del conmutador de tema, birrete del selector de carrera (antes el emoji a color) y encuadre del mapa (antes «⊡», con un `style` en línea que se fue). Usan `currentColor`.
+- **Pruebas:** el Chromium de Playwright usa `e2e/fontconfig/fonts.conf` (ninguna fuente del sistema, suavizado en gris, sin hinting) y `--disable-lcd-text --font-render-hinting=none` (`e2e/lanzamiento.ts`, también en `verificacion/playwright-estricto.config.ts`). Antes de cada captura, `e2e/fuente.ts` comprueba que la fuente cargó y que todo el texto visible está en ella.
+- **Capturas:** se regeneraron las 12. Coinciden con `maxDiffPixels: 0` en Fedora KDE (con `XDG_CURRENT_DESKTOP` en `KDE`, `GNOME` o sin definir) y en el contenedor `mcr.microsoft.com/playwright:v1.65.1-noble` (Ubuntu 24.04); la configuración estricta del Verificador (`threshold: 0`) también pasa. CA-61 queda modificado.
+
 ## 2026-11-15 — paquete E: selector de carreras
 
 Rama `selector-carreras` (desde `v4`). Contrato: [especificación §12](docs/especificacion.md#12-paquete-e-selector-de-carreras-pedido-el-15112026) y [TAD §8](docs/tad.md#8-carreraelegida-front), decisiones D22–D28.

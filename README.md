@@ -15,6 +15,7 @@ Este graficador muestra las correlativas a la materia de una carrera, resaltando
 - Selector de carrera en el mapa (🎓): cada carrera tiene su dirección (`/mapa/LCC`, `/mapa/IE`…) y su progreso por separado; se recuerda la última elegida
 - Mapa ordenado por cuatrimestre, con una fila etiquetada por cuatrimestre
 - Tema claro y oscuro
+- Fuente propia (Noto Sans) e íconos SVG: se ve igual en cualquier máquina, y las capturas de las pruebas también
 
 ## Arquitectura
 ---

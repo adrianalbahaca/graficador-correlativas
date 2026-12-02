@@ -20,7 +20,8 @@ Los bocetos de referencia son `bocetos-v3-oscuro/`: `landing.html`, `ingresar.ht
 | Crear cuenta | Variante de `/ingresar` | `/ingresar?modo=crear` (misma página) | Sigue al boceto; el modo se lee de la URL. |
 | Mapa | Sin forma de salir | El avatar abre un menú con el email y **Salir** | Hacía falta cerrar sesión. |
 | Mapa | 3 filas de ejemplo, tarjetas sin requisitos | Plan real (31 materias, 10 filas) con etiqueta por fila y los textos de requisitos en las tarjetas | Datos reales y el cambio del grafo por cuatrimestre. |
-| Mapa | Zoom fijo de 0,74 con el panel | Al entrar se encuadran las 3 primeras filas; ⊡ muestra el mapa completo; se re-encuadra al abrir o cerrar el panel | React Flow en vez de un escenario estático. |
+| Mapa | Zoom fijo de 0,74 con el panel | Al entrar se encuadran las 3 primeras filas; el botón de encuadre (ícono de esquinas, antes «⊡») muestra el mapa completo; se re-encuadra al abrir o cerrar el panel | React Flow en vez de un escenario estático. |
+| Todas | Fuente del sistema; ☾, ☀ y 🎓 como caracteres | Noto Sans propia (`public/fuentes/`) e íconos SVG del color del texto | Que se vea igual en cualquier máquina y que las capturas no dependan de las fuentes instaladas (D29). |
 | Mapa | Sin crédito | Crédito discreto de React Flow arriba a la derecha | Licencia de la librería. |
 | Panel | Nota y «Sin nota» por fila | Cada fila suma un selector **Pendiente / Regular / Aprobada** (la nota y «Sin nota» solo con Aprobada). Una materia bloqueada que estaba pendiente no se puede editar hasta que el borrador la habilite; las regulares o aprobadas siempre, para poder bajarlas. Las filas que caerían en cascada se marcan «Vuelve a pendiente» | Coherencia con las correlativas y la cascada (v4). |
 | Panel | Guardar directo | Si el cambio baja otras materias, antes de guardar aparece el aviso de cascada con la lista y el motivo | No perder progreso sin avisar (v4). |
@@ -36,7 +37,6 @@ Los bocetos de referencia son `bocetos-v3-oscuro/`: `landing.html`, `ingresar.ht
 - **Nombres de las filas:** el panel agrupa por cuatrimestre absoluto («3.º cuatrimestre», como el boceto), mientras que el mapa rotula por año y cuatrimestre («2.º año, 1.º cuatrimestre»). Son la misma fila con dos nombres; convendría unificarlos.
 - **Del informe de verificación (sin implementar):**
   - `npm audit` marca 9 vulnerabilidades moderadas, todas en dependencias de desarrollo (`minimatch` vía `typescript-eslint`); no llegan al build. Actualizar cuando salga la versión arreglada.
-  - `front-end/src/mapa/Grafo.tsx` tiene un estilo en línea, `style={{ fontSize: 12 }}`. No es un color (no viola CA-63), pero se podría pasar a una clase.
   - CA-64 (resaltador) es manual y no se revisó a ojo; las capturas idénticas píxel a píxel no reemplazan esa revisión.
   - La afirmación de que Preflight cambia las 12 capturas no la volvió a probar el Verificador.
   - En los errores de CSV, «fila N» cuenta registros, no líneas físicas: si un nombre entre comillas tiene saltos de línea, la fila informada puede no coincidir con la línea del editor.
@@ -49,6 +49,12 @@ Los bocetos de referencia son `bocetos-v3-oscuro/`: `landing.html`, `ingresar.ht
   6. **Aviso «La carrera X no existe; se muestra Y.»:** la misma caja de aviso del lienzo, colores neutros, `role="status"`, × «Cerrar aviso» (§12.3, CA-98).
   7. **«Guardando» incluye la vista previa** del panel (TAD §8, CA-102).
 - **Del paquete E, fuera de alcance:** «Atrás», cerrar la pestaña o escribir otra URL con cambios sin guardar no preguntan (Riesgos de §12.10; se podría sumar con `useBlocker`).
+
+### Resueltos el 02/12/2026 (D29)
+
+- Las capturas dependían de la máquina (fuentes del sistema y suavizado de subpíxel de KDE): la app trae su fuente, los íconos son SVG y el Chromium de las pruebas usa su propia configuración de fuentes. Coinciden en Fedora KDE y en el contenedor de Playwright (Ubuntu).
+- El estilo en línea `style={{ fontSize: 12 }}` de `Grafo.tsx` se fue con el ícono ⊡, que ahora es SVG.
+- El birrete del selector de carrera ya no es el emoji 🎓 a color: es un ícono de línea del color del texto.
 
 ### Resueltos en v4
 
