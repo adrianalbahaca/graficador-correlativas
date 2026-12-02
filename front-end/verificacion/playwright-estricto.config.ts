@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { LANZAMIENTO_FIJO } from '../e2e/lanzamiento.ts'
 
 /**
  * Verificador: las mismas capturas de e2e/visual.spec.ts pero sin tolerancia (0 píxeles distintos),
@@ -15,7 +16,14 @@ export default defineConfig({
   },
   use: { baseURL: 'http://localhost:5196', viewport: { width: 1280, height: 800 } },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 800 },
+        launchOptions: LANZAMIENTO_FIJO,
+      },
+    },
   ],
   webServer: {
     command: 'npm run dev -- --port 5196 --strictPort',
